@@ -1,6 +1,6 @@
 ---
 name: altercpa-lite-api
-description: AlterCPA Lite tracker - the full API reference plus the user guide. Use whenever making calls to the tracker API, building integrations or writing code against it, and whenever explaining how the tracker works (flows and ways, split tests, traffic processing methods, domain parking, postbacks and pixels, goals, leads and statistics, teams, site storage, visit filtering/cloaking, blacklists, spend analytics). Triggers on any mention of tracker API endpoints, postbacks, flows, domains, filter/cloaking, campaign copy, visit journal, statistics, journal clearing, IP/network/header blacklists, click tracking, a single lead with its status history, API-request and postback logs, API key reset, ad-spend connectors (Facebook, TikTok, BIGO Ads, VK, MGid, LuckyAds, Dolphin, FBtool, MixAdvert, AdPartner), and the hack APIs - Facebook Conversions API pixels (fbpix), TikTok Events API pixels (ttpix), Google Ads offline conversions (gclid), Postback 2.0 HTTP/Telegram postbacks (p2b).
+description: AlterCPA Lite tracker - the full API reference plus the user guide. Use whenever making calls to the tracker API, building integrations or writing code against it, and whenever explaining how the tracker works (flows and ways, split tests, traffic processing, domain parking, postbacks and pixels, goals, leads and statistics, teams, site storage and files, visit filtering/cloaking, blacklists, spend analytics). Triggers on any mention of tracker API endpoints, postbacks, flows, domains, filter/cloaking, visit journal, statistics, IP/network/header blacklists, click tracking, a lead with its status history, reading and changing the tracker configuration (storage, PrivateFlare, domain notices, goals, events), team management (create, join, members, invitation key), the site file manager (list, read, write, delete files in a site), API-request and postback logs, API key reset, ad-spend connectors (Facebook, TikTok, VK and others), and the hack APIs - fbpix, ttpix, gclid, p2b.
 ---
 
 # AlterCPA Lite — API Reference
@@ -62,7 +62,7 @@ Most `/api/` endpoints accept an optional `scope` GET parameter:
 
 Error `scope` is returned when the caller lacks permission for the requested scope.
 
-In the tracker app `stats`, `leads`, `lead`, `clicks` and `spend` honour `scope` (`gangs/*` are the same functions with `scope=gang` forced after the guard); `tracker/settings` reads `scope` from the POST body instead, and only `gang` is special (see `references/tracker.md`, section 2a).
+In the tracker app `stats`, `leads`, `lead`, `clicks` and `spend` honour `scope` (`gangs/*` are the same functions with `scope=gang` forced after the guard); `tracker/settings` reads `scope` from the POST body instead, and only `gang` is special (see `references/tracker.md`, section 2a). `tracker/config` and `tracker/reconf` read `scope` from the query string and choose one owner by it (section 9a). The `gangs` team-management functions (`info`, `make`, `join`, `leave`, `edit`, `kick`, `reset`, `del`) take no `scope` at all: they work on the caller's own team (`references/teams.md`).
 
 **Note:** the `adv` app's ownership is strictly binary (owned by a user XOR by a team) — its `gang` scope does not honor the `user=` sub-filter (no per-member visibility marker). See `references/adv.md`.
 
@@ -170,9 +170,13 @@ Read `references/tracker.md` for full spec.
 | `api/tracker/spend.json` | `api/gangs/spend.json` | Import click spend (`scope=gang`: owner `wm`, else `user`, else the whole team; `scope=admin` with no `user`/`gang` reprices every owner; no plan check) |
 | `api/tracker/templates.json` | — | CPA-network postback templates (reference book) |
 | `api/tracker/networks.json` | — | Traffic-source presets (reference book) |
-| `api/tracker/settings.json` | — | Update storage/control settings (`scope=gang` in the POST body needs a team admin, else `scope`) |
+| `api/tracker/settings.json` | — | Legacy writer of five storage/control keys (`scope=gang` in the POST body needs a team admin, else `scope`); stays as is — prefer `config`/`reconf` |
+| `api/tracker/config.json` | — | Read the tracker configuration of one owner (storage, PrivateFlare, domain notices, goal/event slots) as flat fields; owner by `scope` (`user` / `gang` / `admin` with exactly one of `user`/`gang`) |
+| `api/tracker/reconf.json` | — | Partial update of the same configuration (unknown keys ignored, whole request validated, one save); the reply is the fresh configuration; `duplicate-goal` / `duplicate-event` refuse one code in two slots |
 
 Short-form postback route: `POST /postbacks/{flow_key}` (positive key = user, negative = gang).
+
+Team management (`gangs/info` … `gangs/del`) is a separate set — see **Teams** below.
 
 ### Sites Storage
 Read `references/sites-domains.md` for full spec.
@@ -184,6 +188,7 @@ Read `references/sites-domains.md` for full spec.
 | `api/sites/edit.json` | Edit site name/content |
 | `api/sites/del.json` | Delete site |
 | `api/sites/download.json` | Download site as ZIP |
+| `api/sites/manager.json` | Site file manager: one function, `act` = `dir` (list) · `get` (read a file / ZIP a folder) · `put` (write) · `add` (empty file) · `mkd` (folder) · `del` (file or folder); `file` = full path inside the site, plain names only (`bad-path`); do not send a parameter called `action` |
 
 ### Parked Domains
 Read `references/sites-domains.md` for full spec.
@@ -200,6 +205,22 @@ Read `references/sites-domains.md` for full spec.
 | `api/domains/change.json` | Rename/rewrite a confirmation file |
 | `api/domains/remove.json` | Delete a confirmation file |
 | `api/domains/dns.json` | Parking IPs and the DNS records (`A`/`AAAA`) to point a domain at |
+
+### Teams (gangs)
+Read `references/teams.md` for full spec.
+
+Management of the caller's **own** team (no team ID is passed, except by `join`; no `scope`; no plan check). Replies are `{status, data}`. The older team-scope wrappers `gangs/postback|stats|leads|lead|clicks|spend` are in the Tracker table above and `references/tracker.md`, section 10.
+
+| Endpoint | Who | Description |
+|---|---|---|
+| `api/gangs/info.json` | anyone | The team card (members and invitation key for a teamlead); without a team `{id:0, make}` |
+| `api/gangs/make.json` | no team | Create a team (`name`); the caller becomes boss |
+| `api/gangs/join.json` | no team | Join (`gang` ID + invitation `key`) |
+| `api/gangs/leave.json` | plain member | Leave the team (refused for a teamlead, for a hidden team, when the team page is closed to members) |
+| `api/gangs/edit.json` | teamlead | Partial update: `name`, `descr`, flags `home`/`users`/`stats`/`filter`, list of other teamleads `admin` |
+| `api/gangs/kick.json` | teamlead | Remove a member (`user`); not oneself, not the boss |
+| `api/gangs/reset.json` | teamlead | New invitation key and link (`{key, url}`); the old one stops working |
+| `api/gangs/del.json` | teamlead | Delete the team, releasing every member |
 
 ### Ad-Spend Connectors (adv)
 Read `references/adv.md` for full spec.
@@ -269,8 +290,9 @@ partial edit, response shape). The entity id is passed in an **entity-named** pa
 | `references/filter.md` | Filter campaigns CRUD and copy, visit journal, statistics and journal clearing, `/fltr/` cloaking endpoint |
 | `references/blacklist.md` | Blacklists: lists and entries CRUD, emptying a list, import/export, header IDs |
 | `references/flows.md` | Flow and way CRUD, all parameters, caps |
-| `references/tracker.md` | Postback, stats, leads, single lead, clicks, spend, settings, click API (TDS) |
-| `references/sites-domains.md` | Sites storage, parked domains, domain confirmation files, parking DNS records |
+| `references/tracker.md` | Postback, stats, leads, single lead, clicks, spend, settings, config/reconf, click API (TDS) |
+| `references/teams.md` | Team management: `gangs/info`, `make`, `join`, `leave`, `edit`, `kick`, `reset`, `del`, the team card |
+| `references/sites-domains.md` | Sites storage (incl. the `sites/manager` file manager), parked domains, domain confirmation files, parking DNS records |
 | `references/adv.md` | Ad-spend connector catalogue, CRUD, scheduling, request log |
 | `references/profile-sys.md` | Profile management (info, partial edit, API key reset), system endpoints |
 | `references/logs.md` | API-request journal, outgoing-postback journal |
@@ -282,7 +304,7 @@ When writing code that calls the API, always read the relevant reference file fi
 
 The API reference says *which call*. For *how the tracker behaves* — what a setting does, why traffic went where it did, how a feature fits together — read the matching user-guide page. Pages are short (2–12 KB): open the one or two that fit the question, not the whole set.
 
-- **Exact parameters, types and error codes live in `references/` and `spec/`**; they win when a guide page says otherwise. The guide is written for the web interface ("click…", screens, screenshots); images are not shipped.
+- **Exact parameters, types and error codes live in `references/` and `spec/`** (the specs miss some newer functions, see **OpenAPI Specs**); they win when a guide page says otherwise. The guide is written for the web interface ("click…", screens, screenshots); images are not shipped.
 - Guide links to `api.md` / `api-*.md` and root-relative links such as `/profile` are not shipped: the first point to material that is in `references/` (`api-tracker.md` → `references/tracker.md`), the second to screens of the user's own tracker.
 - **Two things are called filtering.** A flow's own filtering (`filter.md`) is a few switches inside a flow or way, optionally attached to a filtering campaign. A *filtering campaign* (`start.md`, `code.md`, `tracker.md`, `blacklist.md`) is a standalone product with its own domain, file and statistics — the one `api/filter/*` and `/fltr/` manage. Blacklists are shared by both kinds and managed by `api/blacklist/*` (`references/blacklist.md`).
 
@@ -321,7 +343,7 @@ The API reference says *which call*. For *how the tracker behaves* — what a se
 
 ## OpenAPI Specs
 
-Machine-readable OpenAPI 3.1.0 specs are in `spec/`. Thirteen files, one per domain:
+Machine-readable OpenAPI 3.1.0 specs are in `spec/`. Thirteen files, one per domain. The specs predate `gangs/info` … `gangs/del`, `sites/manager`, `tracker/config` and `tracker/reconf`, which they do not describe; for those the `references/` pages (`teams.md`, `sites-domains.md`, `tracker.md`) are authoritative.
 
 | File | Covers |
 |---|---|

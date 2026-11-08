@@ -11,8 +11,9 @@
 6. tracker/spend — Import click spend
 7. tracker/templates — CPA-network postback templates
 8. tracker/networks — Traffic-source presets
-9. tracker/settings — Tracker configuration
-10. gangs/* — Team-scope wrappers
+9. tracker/settings — Tracker configuration (legacy writer)
+9a. tracker/config, tracker/reconf — Read and change the configuration (owner by `scope`)
+10. gangs/* — Team-scope wrappers (the team-management functions `gangs/info` … `gangs/del` are in `teams.md`)
 11. Internal endpoints — checkdom, domains, client
 
 ---
@@ -257,7 +258,7 @@ The `/postbacks/{flow_key}` route decodes the key: positive value = user postbac
 
 ## 2a. Owner scope — stats, leads, lead, clicks, spend
 
-`tracker/stats`, `tracker/leads`, `tracker/lead`, `tracker/clicks` and `tracker/spend` take whose data they work with from the `scope` parameter, like the platform's other API apps. `postback`, `settings` and the other tracker functions do not use it. The `gangs/*` versions of these five functions are the same functions with `scope=gang` forced (section 10).
+`tracker/stats`, `tracker/leads`, `tracker/lead`, `tracker/clicks` and `tracker/spend` take whose data they work with from the `scope` parameter, like the platform's other API apps. `postback`, `settings` and the other tracker functions do not use it (`config` and `reconf` choose their owner by `scope` with rules of their own, section 9a). The `gangs/*` versions of these five functions are the same functions with `scope=gang` forced (section 10).
 
 ```
 api/tracker/{func}.json?id={token}[&scope=user|gang|admin][&user={id}][&gang={id}]
@@ -849,19 +850,19 @@ Value templates may embed `[[placeholder]]` macros, substituted when the source 
 
 ---
 
-## 9. tracker/settings — Update tracker config
+## 9. tracker/settings — Update tracker config (legacy writer)
 
 ```
 POST api/tracker/settings.json?id={token}
 ```
 
-Saves per-user (or per-team) tracker storage configuration. At least one setting parameter is required. The settings go to the caller's own block (the effective user after `uu`), or with `scope=gang` to the team's block. The function has no plan check and does not use the owner scope of section 2a: `scope` is a field of the **POST body** here, a `scope` in the query string is ignored, and only the literal `gang` is special (`team` and the other owner-scope words are not aliases; any other value, or none, writes the caller's own block). With `scope=gang` the caller must have a team and be one of its admins; otherwise the call is refused with `scope` and nothing is written.
+Saves per-user (or per-team) tracker storage configuration. At least one setting parameter is required. The settings go to the caller's own block (the effective user after `uu`), or with `scope=gang` to the team's block. The function has no plan check and does not use the owner scope of section 2a: `scope` is a field of the **POST body** here, a `scope` in the query string is ignored, and only the word `gang` is special — `scope` goes through `text->link` (trimmed, lower-cased), so `GANG` or ` Gang ` also select team scope (`team` and the other owner-scope words are not aliases; any other value, or none, writes the caller's own block). With `scope=gang` the caller must have a team and be one of its admins; otherwise the call is refused with `scope` and nothing is written.
 
 **Parameters (all POST):**
 
 | Name | Type | Description |
 |---|---|---|
-| `scope` | string | `gang` — save the team's config; the caller must have a team and be its admin, else error `scope` (HTTP 400). Any other value, or absent: the caller's own block. Read from the POST body, not from the query string |
+| `scope` | string | `gang` (also `GANG`, ` Gang `) — save the team's config; the caller must have a team and be its admin, else error `scope` (HTTP 400). Any other value, or absent: the caller's own block. Read from the POST body, not from the query string |
 | `storage` | truthy | Enable external storage server |
 | `domain` | string | Storage domain name |
 | `control` | string | Control script URL |
@@ -872,13 +873,103 @@ Saves per-user (or per-team) tracker storage configuration. At least one setting
 
 **Errors:** `scope` (HTTP 400) — `scope=gang` by a caller who has no team or is not its admin (nothing is written; checked before `no-params`); `no-params` (HTTP 400) — no recognized keys provided. There is no `access` error here.
 
-**Note:** No `gangs` alias. Team admins use `scope=gang` in the POST body of this endpoint.
+**Note:** No `gangs` alias. Team admins use `scope=gang` in the POST body of this endpoint. `settings` stays as the legacy writer of these five storage keys with exactly this contract; to read the configuration, or to change more than these keys, use `tracker/config` and `tracker/reconf` (section 9a), which take the owner from the query-string `scope` like the other owner-scope functions.
+
+---
+
+## 9a. tracker/config and tracker/reconf — Read and change the configuration
+
+```
+GET  api/tracker/config.json?id={token}[&scope=user|gang|admin][&user={id}][&gang={id}]
+POST api/tracker/reconf.json?id={token}[&scope=user|gang|admin][&user={id}][&gang={id}]
+```
+
+The improved siblings of `tracker/settings` (section 9). `config` **reads** the tracker configuration of one owner; `reconf` **changes** it — a partial update — and answers with the fresh configuration. Both work on **one list of fields**: every field `reconf` accepts is returned by `config`, and the other way round. `settings` is unchanged and stays the legacy writer of its five storage keys.
+
+**Owner.** One request addresses one configuration: a user's or a team's. `scope` is read from the **query string only** (section 2a); a `user`/`gang` sent in user scope is ignored.
+
+| `scope` | Owner | Answered `scope` when |
+|---|---|---|
+| `user` (default) | the caller | — |
+| `gang` (alias `team`) | the caller's team (its admin only) | `user` names a team member — a member's settings are his own |
+| `admin` (staff) | the user `user=N` **or** the team `gang=G` | neither or both is given — there is no "all" configuration |
+
+Staff naming a user or a team that does not exist get `not-found`. A team member who is not its admin gets `scope` from `scope=gang`, as everywhere.
+
+**Plan check.** `payment-required` (HTTP 400) when the caller's plan does not allow the tracker; skipped for `scope=admin`. It comes before every parameter error, in `config` too.
+
+**The fields.** Switches are read as booleans (`true`/`false`).
+
+| Group | Fields | Owner |
+|---|---|---|
+| Storage | `storage` (switch: external storage server on), `domain` (storage domain, code form), `control` (control script URL), `key` (control script key), `ips` (allowed control IPs) | user, team |
+| PrivateFlare — **only where PrivateFlare sync is enabled for users** | `pf` (switch: sync parked domains), `pfkey` (API key), `pfnodes`, `pfimgcv`, `pfminif`, `pfhttps` (switches: fetch parking node IPs · convert images to WEBP · minify resources · redirect to HTTPS), `pfcache` (number `0` off · `1` default, static without query · `2` advanced, query included) | user, team |
+| Domain notices | `domem` (switch: e-mail on domain status change), `domtg` (Telegram on status change), `domeme` (e-mail digest of expiring domains), `domtge` (Telegram digest), `domtgk` (Telegram bot token), `domtgc` (Telegram chat ID) | user, team |
+| Goals, slots `i` = 1..5 | `g{i}a` (switch: goal active), `g{i}c` (goal code, code form: `Reg` is stored as `reg`), `g{i}n` (goal name) | **user only** |
+| Events, slots `i` = 1..5 | `e{i}a` (switch), `e{i}c` (event code, code form: `Reg` is stored as `reg`), `e{i}n` (event name) | **user only** |
+
+Goals and events exist for a user only: a team's configuration neither returns nor accepts them (they are unknown keys there). Not in the list: the table-column preferences and every other key of the stored configuration. **`key`, `pfkey` and `domtgk` are returned in clear** (the caller is the owner, the team admin or staff); a client that edits them needs to see them.
+
+### tracker/config
+
+No parameters beyond the owner choice. **Response:** `{"status":"ok","data":{…}}` — `data` holds `user` and `gang` (the owner; one of them is `0`), then every field of the owner's list.
+
+```json
+{
+    "status": "ok",
+    "data": {
+        "user": 7, "gang": 0,
+        "storage": true, "domain": "files.example.com", "control": "https://files.example.com/server.php", "key": "{control_key}", "ips": "",
+        "domem": true, "domeme": false, "domtg": false, "domtge": false, "domtgk": "", "domtgc": "",
+        "g1a": true, "g1c": "reg", "g1n": "Registration", "g2a": false, "g2c": "", "g2n": "",
+        "e1a": false, "e1c": "", "e1n": ""
+    }
+}
+```
+
+(The goal and event slots 2–5 and the PrivateFlare fields follow the same pattern; shortened here.)
+
+**Errors:** `scope`, `payment-required`, `not-found`.
+
+### tracker/reconf
+
+A **partial update**: only the fields sent are written; the rest of the configuration is kept. The request is validated as a whole first and saved in one step, so a refused request changes nothing. A GET works, but send `key`, `pfkey` and `domtgk` in a POST body, not in a URL.
+
+| Name | Type | Description |
+|---|---|---|
+| any field of the owner's list | per the table above | Switch: **on** when the value is not empty and not `0`. `control` must be empty or a valid URL. `pfcache` is `0`, `1` or `2`. Free-text values are stored as single-line text; `domain` and the goal and event codes (`g{i}c`, `e{i}c`) go through `text->link` (code form: trimmed, lower-cased, only `a-z 0-9 - _ .` kept — `Reg` is stored as `reg`). |
+| `scope`, `user`, `gang` | | The owner, as above. |
+
+- **Unknown keys are ignored**, not refused: the transport words (`id`, `uu`, `scope`, `format`, …), a PrivateFlare field where the feature is off, a goal or event slot on a team, a slot beyond 5. The reply shows what stuck.
+- **An array value is the same as no value** (`key[]=x`): it cannot erase a stored key.
+- A request with none of the owner's fields is `no-params`.
+
+**Response:** `{"status":"ok","data":{…}}` — the configuration as `config` returns it, fresh.
+
+**Errors:**
+
+| `error` | When |
+|---|---|
+| `scope` | The owner rules above. |
+| `payment-required` | The plan check. |
+| `not-found` | Staff named a user or a team that does not exist (HTTP 404). |
+| `no-params` | No field of the owner's list in the request. |
+| `bad-control` | `control` is not empty and not a URL. |
+| `bad-pfcache` | `pfcache` is outside 0–2. |
+| `duplicate-goal`, `duplicate-event` | The same goal code in two slots, or the same event code in two switched-on slots; the reply carries `slots`, the two slot numbers. |
+
+**One code in two slots.** The check runs on the stored configuration with the request laid over it, but only when **the request touched one of the pair's slots** (`g{i}c` for a goal; `e{i}c` or `e{i}a` for an event). An unrelated change is not blocked by an old duplicate that is already stored. An emptied code stays `''`: two switched-on event slots with empty codes give `duplicate-event` when the request touches one of them (goal slots with an empty code are skipped, so they never give `duplicate-goal`).
+
+```
+POST api/tracker/reconf.json?id={token}&scope=gang
+domem=1&domtg=1&domtgk={bot_token}&domtgc={chat_id}
+```
 
 ---
 
 ## 10. gangs/* — Team-scope wrappers
 
-**Available gang functions:** `postback`, `stats`, `leads`, `lead`, `clicks`, `spend`
+**Available gang functions:** `postback`, `stats`, `leads`, `lead`, `clicks`, `spend`. The `gangs` app also holds eight team-management functions (`info`, `make`, `join`, `leave`, `edit`, `kick`, `reset`, `del`) — they are not wrappers and are documented in `references/teams.md`.
 
 **Requirements (checked first, before the tracker function runs):**
 - Caller must be assigned to a team (gang) — else `no-gang` (HTTP 400)

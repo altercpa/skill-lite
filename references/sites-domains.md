@@ -2,7 +2,7 @@
 
 ## Sites Storage
 
-The `sites` app manages landing page storage: listing, uploading, editing, deleting, and downloading sites. The API performs scope checks and ownership validation and returns unified JSON responses.
+The `sites` app manages landing page storage: listing, uploading, editing, deleting, and downloading sites, and (`sites/manager`) browsing and editing the individual files inside a site. The API performs scope checks and ownership validation and returns unified JSON responses.
 
 Base URL: `api/sites/{func}.json?id={token}[&scope=...]`
 
@@ -186,6 +186,93 @@ Content-Disposition: attachment; filename=site.zip
 **Response (error):** JSON as usual.
 
 **Errors:** `scope`, `unpaid`, `no-id`, `bad-id`, `auth`, `download` (storage unreachable / ZIP not produced)
+
+---
+
+### sites/manager — Site file manager
+
+```
+GET|POST api/sites/manager.json?id={token}&uid={site}&act={dir|get|put|add|mkd|del}[&file={path}][&scope=...]
+```
+
+**One function, six verbs** (`act`) for the single files and folders inside one stored site — what `sites/add`/`edit`/`download` only do for the whole ZIP. It works on the site's storage directly. Site selection, scope, ownership and billing are exactly those of `sites/download` (same `uid`/`sid`, same `scope`/`user`/`gang`, the same errors, and the same order: scope → billing → site → ownership, all before the verb is looked at). Every `scope=gang` call, reads included, needs a team admin (checked up front by `scope()`; anyone else gets `scope`); in user scope a plain member gets `auth` on a team's site.
+
+GET and POST are merged. **Do not send a parameter named `action`**: the platform discards the POST body of a request that carries it without a same-host referrer — that is why the verb is called `act`.
+
+**Parameters:**
+
+| Name | Type | Required | Description |
+|---|---|---|---|
+| `uid` or `sid` | int | yes | Site ID, as in `sites/download`. |
+| `act` | string | yes | `dir`, `get`, `put`, `add`, `mkd` or `del` (see below). |
+| `file` | string | see below | **Full path inside the site**, `/`-separated, plain names only (see *Path rules*). Missing, `''` or `.` = the site root, which only `dir` and `get` accept. |
+| `code` | string | `put` | The file text, **POST only** (never from the query string). Exactly one of `code` / `upload`. |
+| `upload` | file | `put` | One file, multipart. Exactly one of `code` / `upload`. |
+| `zip` | presence | no | `get` only: appends `.zip` to the download name. It is tested with `isset`, so any `zip` present (even `zip=0` or empty) selects the ZIP — not a 0/1 flag; send it when `file` is a folder, omit it otherwise. |
+| `scope`, `user`, `gang` | | no | As every `sites/*`; `scope` in the query string. |
+
+Verbs (`act`):
+
+- `dir` — list a folder (the root when `file` is omitted).
+- `get` — read a file, or ZIP a folder or the whole site (the root).
+- `put` — write a file: create or overwrite, from `code` or `upload`.
+- `add` — create an **empty** file (an existing path → `exist`).
+- `mkd` — create a folder.
+- `del` — delete a file, or a folder **with all its contents**.
+
+`put`, `add`, `mkd` and `del` need a `file` that is not the root (`no-path`). `file` is always the target itself: the new item's full path, not "folder + name"; a client names what it writes (the browser file name of an upload is not used).
+
+**Path rules.** `file` is used **exactly as given or refused** (`bad-path`) — it is never cleaned or lowercased, so another file than the one named can never be reached:
+
+- a string of `/`-separated segments; each segment is one or more characters of `A-Z a-z 0-9 - _ .` only (upper case is allowed, so an existing `Index.HTML` is reachable);
+- no `..` anywhere (`a..b` too), no `.` segment, no empty segment (`a//b`, `a/`, a leading `/`);
+- a segment over 255 characters or a whole path over 1024 characters is refused; exactly 255 / 1024 pass;
+- refused: non-ASCII, space, quotes, `< > \ ? * : %`, control characters; the single string `0` (`00`, `0/a` are fine); an array or object (`file[]=x`, a JSON array) — only a missing `file`, `''` or `.` is the root.
+- In a JSON body `null` and `false` arrive as `''` (the root), `true` as the path `1` and a number `5` as the path `5`; only arrays and objects are refused.
+
+**Data rules (`put`).** `code` — POST text (an empty string makes an empty file); `upload` — one multipart file. Neither → `no-data`; both, an array `code`, a failed upload, or any data field on another verb → `bad-data`. All checks run before the storage is called, so a write never starts from a half-valid request.
+
+**Response.** Success is `{"status":"ok","data":{…}}`:
+
+| `act` | `data` |
+|---|---|
+| `dir` | `{"dir": [folder names], "file": [{"name","time","size"}, …]}` (`time` — file modification time as a Unix timestamp, `size` — bytes). |
+| `put`, `add`, `mkd`, `del` | `{"path": "<file as given>"}`. |
+
+`get` success is **not JSON**: the raw bytes as `application/octet-stream` with `Content-Disposition: attachment; filename="<last segment>"` (`site.zip` for the root; `<name>.zip` when a folder is fetched with `zip`) — a client handles `get` like `sites/download`. A **failure** of `get` is the normal JSON error. A response body under 1 KB that is itself an error envelope is read as an error, so a stored file whose entire content is such an envelope is reported as an error instead of served.
+
+```json
+{
+    "status": "ok",
+    "data": {
+        "dir": ["css", "img"],
+        "file": [ { "name": "index.html", "time": 1714723200, "size": 2048 } ]
+    }
+}
+```
+
+```json
+{ "status": "error", "error": "bad-path" }
+```
+
+**Errors:**
+
+| `error` | HTTP | Cause |
+|---|---|---|
+| `scope`, `unpaid`, `no-id`, `bad-id`, `auth` | 400, 402, 404, 404, 401 | As `sites/download` (`unpaid` is never returned for `scope=admin`). |
+| `no-act`, `bad-act` | 400 | `act` missing / not one of the six verbs. |
+| `bad-path` | 400 | `file` is not a plain-name string (an array, `0`, a name over 255 or a path over 1024 characters included). |
+| `no-path` | 400 | `put`, `add`, `mkd` or `del` was given the root. |
+| `no-data`, `bad-data` | 400 | `put` without data; both data fields, a bad/array value, or data on another verb. |
+| `failed` | 400 | The temporary file for `code` could not be made. |
+| `storage` | 400 | The storage is unreachable, not configured, or answered something that is not a JSON object. |
+| `exist`, `no-file`, `is-file`, `is-dir`, `no-upload`, `bad-upload`, `bad-file` | 400 | The storage's own, per verb: `exist` — `add`/`mkd` on an existing path · `no-file` — `get` or `del` of a missing path · `is-file` — `dir` of anything that is not a folder, **a missing path included** (not `no-file`) · `is-dir` — `put` over a folder · `no-upload`, `bad-upload` — `put`'s upload checks · `bad-file` — the upload could not be moved. |
+
+**Notes:**
+
+- Every error not listed with another status in the first row is HTTP 400. A storage error code is passed through, so the client sees the cause.
+- `add`, `mkd` and `put` do **not** check that the parent folder exists: `put` into a missing folder fails (`storage` or `bad-file`). `add` and `mkd` can report `ok` without the storage having created the item (a missing parent folder, for instance); verify with `dir` when it matters.
+- In the API-request journal (`logs/requests`) the posted `code` is stored as `[<n> bytes]` — the file text is never in a journal row. A body sent in another field, or `code` in the query string, fails with `no-data` but is logged as sent.
 
 ---
 
