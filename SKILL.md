@@ -250,7 +250,7 @@ Read `references/profile-sys.md` for full spec.
 | `api/profile/info.json` | Yes | Get profile data (avatar URL, team card, contact fields, time zones) |
 | `api/profile/edit.json` | Yes | Edit profile (partial update: only the sent fields change) |
 | `api/profile/reset.json` | Yes | Issue a new API key (the old one stops working) |
-| `api/profile/login.json` | Session (no token) | Get current session user |
+| `api/profile/login.json` | Session (no token) | Sign in or get the signed-in user |
 | `api/profile/register.json` | No | Register new user |
 | `api/profile/recover.json` | No | Request password recovery email |
 | `api/sys/ping.json` | Yes | Liveness check |

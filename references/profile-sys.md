@@ -12,15 +12,23 @@ Base URL: `api/profile/{func}.json`
 
 ---
 
-### profile/login — Get current session user
+### profile/login — Sign in or get the signed-in user
 
 ```
-GET api/profile/login.json
+GET  api/profile/login.json     (browser session cookie)
+POST api/profile/login.json     (credentials)
+Body: in_user=john@example.com&in_pass=secret&code2fa=123456
 ```
 
-Returns the user from the current session (cookie-based). No API token required.
+Returns the signed-in user, including the API key. No API token required. The user comes from the session cookie of a web sign-in, or from credentials sent in the request.
 
-**Special:** POSTing `in_user=email&in_pass=password` to this endpoint triggers a credential login — establishes a session as a side effect.
+**Parameters** (POST only, form-encoded or JSON; a GET with the session cookie takes none):
+
+| Name | Type | Required | Description |
+|---|---|---|---|
+| `in_user` | string | for a credential sign-in | Account email |
+| `in_pass` | string | for a credential sign-in | Password |
+| `code2fa` | string | if the account has two-factor authentication | Current six-digit code from the authenticator app, sent in the same request. White space is ignored and leading zeros may be omitted, so a JSON number works. Ignored for accounts without two-factor authentication |
 
 **Success response:**
 ```json
@@ -36,7 +44,13 @@ Returns the user from the current session (cookie-based). No API token required.
 
 Note: `ban` is boolean (not int like in other endpoints).
 
-**Errors:** `bad-auth` (no active session)
+**Errors:** `bad-auth` (HTTP 400) — no signed-in session and no credentials, wrong email or password, a missing or wrong two-factor code, or the attempt limit; the answer does not say which.
+
+**Session:**
+- A sign-in by credentials lasts for this request only: it creates no signed-in session and completes none. Use the returned `id` and `api` as the token (`{id}-{api}`) for further calls.
+- A browser session that has passed the password but not yet the code gets `bad-auth`. A `code2fa` POSTed with its cookie makes that one request succeed; the session keeps waiting for the code.
+
+**Attempt limit:** wrong passwords and wrong codes share one counter per account. After repeated failures sign-in is refused for a while, even with the right password and code, and every further attempt prolongs it — stop retrying on `bad-auth` and try again some minutes later. A missing or empty `code2fa` is not counted as a wrong code. Calls authenticated with an API token never ask for a code.
 
 ---
 
@@ -213,7 +227,7 @@ Contact meta fields configured in the tracker's registration settings may also b
 ```
 
 **Notes:**
-- No session is created — caller must call `profile/login` (with credentials) or use the returned `id`/`api` directly.
+- No session is created. Use the returned `id` and `api` as the token (`{id}-{api}`).
 - No welcome email is sent.
 
 ---

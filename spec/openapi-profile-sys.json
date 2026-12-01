@@ -408,7 +408,7 @@
           "Profile"
         ],
         "security": [],
-        "description": "Returns the user from the current session (cookie-based). No API token required.\n\nSpecial: POSTing in_user=email&in_pass=password triggers credential login and establishes a session as a side effect.\n\nNote: ban field is boolean here (unlike integer in profile/info).\n\nError codes by HTTP status: 400 bad-auth.",
+        "description": "Returns the signed-in user of the browser session (cookie-based). No API token required. A session that has passed the password but not yet the two-factor code answers bad-auth. To sign in with credentials use POST.\n\nNote: ban field is boolean here (unlike integer in profile/info).\n\nError codes by HTTP status: 400 bad-auth.",
         "responses": {
           "200": {
             "description": "Session user data.",
@@ -476,12 +476,12 @@
       },
       "post": {
         "operationId": "profileLoginPost",
-        "summary": "Login with credentials (establishes session)",
+        "summary": "Sign in with credentials (this request only)",
         "tags": [
           "Profile"
         ],
         "security": [],
-        "description": "POST in_user + in_pass to perform credential login and get the session user. Error codes by HTTP status: 400 bad-auth.",
+        "description": "Send in_user and in_pass, plus code2fa when the account has two-factor authentication, in one request; the answer is the signed-in user with the API key. The sign-in lasts for this request only: it creates no signed-in session and completes none, so use the returned id and api as the token {id}-{api}. A code2fa sent with the cookie of a session still waiting for the code makes that one request succeed.\n\nbad-auth does not tell apart a wrong email or password, a missing or wrong code and the attempt limit. Wrong passwords and wrong codes share one counter per account. After repeated failures sign-in is refused for a while, even with the right password and code, and every further attempt prolongs it: stop retrying on bad-auth and try again some minutes later. A missing or empty code2fa is not counted as a wrong code. Calls authenticated with an API token never ask for a code.\n\nError codes by HTTP status: 400 bad-auth.",
         "requestBody": {
           "content": {
             "application/x-www-form-urlencoded": {
@@ -495,6 +495,32 @@
                   "in_pass": {
                     "type": "string",
                     "description": "Plaintext password"
+                  },
+                  "code2fa": {
+                    "type": "string",
+                    "description": "Current six-digit code from the authenticator app, needed when the account has two-factor authentication. White space is ignored and leading zeros may be omitted. Ignored for accounts without it."
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "in_user": {
+                    "type": "string",
+                    "description": "Email address"
+                  },
+                  "in_pass": {
+                    "type": "string",
+                    "description": "Plaintext password"
+                  },
+                  "code2fa": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "description": "Same as in the form body; a number works too."
                   }
                 }
               }
@@ -503,7 +529,7 @@
         },
         "responses": {
           "200": {
-            "description": "Same response as GET — session user."
+            "description": "Same response body as GET: the signed-in user."
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -905,7 +931,7 @@
           "Profile"
         ],
         "security": [],
-        "description": "Creates a new account. Gated by the tracker's registration-disabled and captcha settings (both collapse to 'disabled' error — client can't tell which is active). Admin callers (passing a valid ?id= of an admin account) bypass these gates.\n\nNo session is created — call profile/login afterwards.\n\nError codes by HTTP status: 400 disabled, email-exist, short-pass, short-name, required; 500 db.",
+        "description": "Creates a new account. Gated by the tracker's registration-disabled and captcha settings (both collapse to 'disabled' error — client can't tell which is active). Admin callers (passing a valid ?id= of an admin account) bypass these gates.\n\nNo session is created; use the returned id and api as the token {id}-{api}.\n\nError codes by HTTP status: 400 disabled, email-exist, short-pass, short-name, required; 500 db.",
         "requestBody": {
           "required": true,
           "content": {
