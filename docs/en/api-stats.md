@@ -1,147 +1,179 @@
-# Statistics of tracker
+# Tracker statistics API
 
-Statistics functions provide access to reports on leads and clicks.
+These functions fetch leads, clicks and summary statistics from the tracker. This page covers the [leads list](#leads), the [details of one lead](#lead) with its status history, the [click statistics](#stats) and the [click list](#clicks). The token, request format, errors and workspaces are described in [API interface](api.md).
+
+<a id="common"></a>
+## General rules
+
+Each function has two addresses. The user URL returns your own data, the team URL returns your team's data and works with the token of any team lead. The `scope`, `user` and `gang` parameters choose the workspace; the general rules are in [Workspaces and permissions](api.md#scope).
+
+| Field | Description |
+| --- | --- |
+| `scope` | Workspace. `user` - your own data; this is the default, and any unknown value falls back to it. `gang` or `team` - your team's data, for the team lead only. The team URL always returns team data and ignores `scope`. `admin`, `sys`, `system` or `all` - data of all users, for the administrator only; the subscription is not checked then. |
+| `user` | User ID. With `scope=gang` and on the team URL, picks one member of your team; `0` or an empty value means the whole team. A member of another team or an unknown user gives the `scope` error. With `scope=admin`, picks any single user. Ignored with `scope=user`. |
+| `gang` | Team ID. Only with `scope=admin`: picks one team, and can be combined with `user`. Ignored otherwise. |
+
+A member's data counts in the team statistics only for the time they were in the team. See [Team work](team.md) for details. You cannot pick a former member with `user`: you get the `scope` error, though the data from their time in the team stays in the team totals.
+
+> [!NOTE]
+> Amounts and ratios (`price`, `cost`, `spend`, `cr` and others) come as a number when the value is whole. A fractional value comes as a string with a fixed number of decimals, for example `"34.2575"`. Convert them to numbers on your side.
 
 <a id="leads"></a>
 ## Leads list
 
-**URL for user**: `https://domain.com/api/tracker/leads.json?id={token}`
+**User URL**: `https://domain.com/api/tracker/leads.json?id={token}`
 
-**URL for team**: `https://domain.com/api/gangs/leads.json?id={token}`
+**Team URL**: `https://domain.com/api/gangs/leads.json?id={token}`
 
-The function retrieves the list of leads and returns it as an associative array in the `leads` field. Parameters may be passed via GET or POST (`form-urlencoded` or JSON). Use the `show` and `page` parameters for page navigation; without `show`, all matching leads are returned at once (capped at 10000 rows). It is not recommended to load more than a thousand leads at a time — if you get a 500 error, there was not enough memory for your request, so reduce the request period or use pagination. Use the `sort` and `order` parameters to control the order of returned leads; without `sort`, leads are returned in natural (insertion) order.
+**Method**: GET or POST.
 
-The function can accept the following GET or POST filtering parameters as input:
+Returns leads in the `leads` field. Without `show` you get all matching leads, up to 10000. Use `show` and `page` for pagination, `sort` and `order` for the order. Do not fetch more than a thousand leads at once: a 500 error means the request ran out of memory. If that happens, shorten the period or paginate.
+
+An unknown status, flow or click, or a malformed date or IP address is not applied and does not narrow the result. A numeric filter with a non-number value counts as `0`.
+
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `from` | Report start date in `YYYY-MM-DD` format and tracker timezone. |
-| `to` | Report end date in `YYYY-MM-DD` format and tracker timezone. |
-| `ufrom` | Report start date in Unix Timestamp format. |
-| `uto` | Report end date in Unix Timestamp format. |
-| `status` | Character status of the lead (see below) |
-| `geo` | Two-letter ISO code of lead country. |
-| `flow` | Character flow ID. |
-| `way` | Numeric way ID. |
+| `from` | Period start, `YYYY-MM-DD` in the tracker time zone. |
+| `to` | Period end, `YYYY-MM-DD` in the tracker time zone. |
+| `ufrom` | Period start, Unix Timestamp. |
+| `uto` | Period end, Unix Timestamp. |
+| `status` | Lead status, see the list below. |
+| `st` | Lead status as a number: `1` new, `2` on hold, `3` approved, `4` declined, `5` trash. |
+| `geo` | Lead country, two-letter ISO code. |
+| `flow` | Flow character code. |
+| `f` | Numeric flow ID. |
+| `way` | Way ID. |
 | `click` | Character click ID. |
-| `site` | Numeric site ID. |
-| `goal` | Character goal ID. |
-| `filter` | The result of the filters (see below) |
-| `mobile` | Traffic type: `0` for desktop traffic or `1` for mobile traffic. |
-| `os` | Operating system numeric ID (see the list below). |
-| `browser` | Browser numeric ID (see the list below). |
-| `hour` | Hour of the day when the lead arrived (number from 0 to 23), counted in the tracker time zone, the same as `from` and `to`. |
-| `domain` | The domain from which the lead was sent. |
+| `c` | Numeric click ID, the `id` of the [click list](#clicks). |
+| `site` | Site ID. |
+| `goal` | Character code of an enabled goal. An unknown or disabled goal is ignored. The code is looked up in your goal settings, or in those of the member named in `user`. In the team and `admin` workspaces, pass `user` if members use different codes. |
+| `gl` | Goal number, `1` to `5`; `0` - leads without a goal. |
+| `filter` | Filter result, see the list below. |
+| `mobile` | Traffic type: `0` - desktop, `1` - mobile. |
+| `os` | Operating system ID, see the list below. |
+| `browser` | Browser ID, see the list below. |
+| `hour` | Hour the lead arrived, 0 to 23, in the same time zone as `from` and `to`. |
+| `domain` | Domain the lead was sent from. |
 | `ip` | Lead IP address. |
-| `utm_source` | The value of **UTM Source** tag. |
-| `utm_campaign` | The value of **UTM Campaign** tag. |
-| `utm_content` | The value of **UTM Content** tag. |
-| `utm_term` | The value of **UTM Term** tag. |
-| `utm_medium` | The value of **UTM Medium** tag. |
-| `subid` | The value of **SubID** tag. |
-| `customer` | The value of **Customer** tag. |
-| `sort` | Column to sort leads by (see below). Without it, leads are returned in natural (insertion) order. |
-| `order` | Sort direction: `asc` or `desc`. By default `desc`. |
-| `user` | User ID in team. |
-| `show` | Number of leads per page, at most `1000`: a larger value is reduced to `1000`, and `1000` is returned in the response. Enables pagination. Without it, or with a value below `1`, all matching leads are returned (capped at 10000 rows) and `show` is `-1` in the response. |
-| `page` | Page number, starting from `1` (used together with `show`). |
+| `utm_source` | **UTM Source** tag. |
+| `utm_campaign` | **UTM Campaign** tag. |
+| `utm_content` | **UTM Content** tag. |
+| `utm_term` | **UTM Term** tag. |
+| `utm_medium` | **UTM Medium** tag. |
+| `subid` | **SubID** tag. |
+| `customer` | **Customer** tag. |
+| `sort` | Field to sort by, see the list below. Without it, leads come in the order they were added. |
+| `order` | Sort direction: `asc` or `desc`. Has no effect without `sort`. Default: `desc`. |
+| `user` | Team member ID. On the team URL, returns only this member's leads, see [General rules](#common). |
+| `show` | Leads per page, at most `1000`. A larger value is cut to `1000`, and the response shows `1000`. Enables pagination. Without it, or with a value below `1`, you get all matching leads, up to 10000, and `show` is `-1` in the response. |
+| `page` | Page number, starting from `1`. Works together with `show`. |
 
-Character statuses of the lead (`status`):
+Lead statuses (`status`):
 
-- `new` - new leads.
-- `hold` - leads in the hold.
-- `approve` - approved leads.
-- `cancel` - cancelled leads.
-- `trash` - leads in trash.
-- `valid` - valid leads (virtual status, everything except trash).
-- `wait` - pending leads (virtual status, new and hold).
-- `good` - good leads (virtual status, hold and approve).
-- `bad` - bad leads (virtual status, cancelled and trash). 
+- `new` - new.
+- `hold` - on hold.
+- `approve` - approved.
+- `cancel` - declined.
+- `trash` - in trash.
+- `valid` - valid, a virtual status: everything except trash.
+- `wait` - pending, a virtual status: new and on hold.
+- `good` - good, a virtual status: on hold and approved.
+- `bad` - bad, a virtual status: declined and trash.
 
-The result of the filters (`filter`):
+Filter result (`filter`):
 
 - `0` - target visits.
 - `1` - blocked: bot.
 - `2` - blocked: blacklist.
 - `3` - blocked: country.
 - `4` - blocked: language.
-- `5` - blocked: filtering campaign.
+- `5` - blocked: filter campaign.
+- `6` - trafficback: no way of the flow fitted the visit.
+- `7` - blocked: no ad click ID.
 
-Columns available for `sort` (`sort`):
+Sort fields (`sort`):
 
-- `id` — lead ID (default; also used when an unrecognized value is passed).
-- `time` / `date` — lead arrival time.
-- `status` — lead status.
-- `filter` — filter result.
-- `goal` — goal ID.
-- `price` — lead price.
-- `cost` — lead cost.
-- `geo` — lead country.
-- `flow` — flow ID.
-- `way` — way ID.
-- `site` — site ID.
+- `id` / `lead_id` - lead ID; also used when `sort` has an unknown value.
+- `time` / `date` - lead arrival time.
+- `status` - lead status.
+- `filter` - filter result.
+- `goal` - goal ID.
+- `price` - lead price.
+- `cost` - lead check amount.
+- `geo` - lead country.
+- `flow` - flow ID.
+- `way` - way ID.
+- `site` - site ID.
 
-The result of the function is an associative array:
-
-| Field | Description |
-| --- | --- |
-| `status` | The result of the operation: `ok` in case of success, `error` in case of an error. |
-| `leads` | An array of leads, the composition of the fields is analyzed further. |
-| `page` | Current page number (echoes the request, `1` by default). |
-| `show` | Page size actually used (not more than `1000`), or `-1` when pagination was not requested. |
-| `total` | Total number of matching leads. When paginated it is the full count; otherwise it equals the number of returned leads. |
-| `error` | Error code for status `error` with value from the list:
-						
-`access` - you are trying to access data that does not belong to you.
-`payment-required` - your subscription has expired, [renew your subscription](/payments). |
-
-Inside the `leads` field, leads are represented by an associative array with fields:
+The function returns:
 
 | Field | Description |
 | --- | --- |
-| `id` | Lead numeric ID. |
-| `user` | User ID in team. |
-| `time` | Lead arrival time in UNIX Timestamp format. |
+| `status` | `ok` on success, `error` on failure. |
+| `leads` | Leads, the fields are described below. |
+| `page` | Current page number, as in the request. Default: `1`. |
+| `show` | Page size, at most `1000`, or `-1` if pagination was not requested. |
+| `total` | Number of matching leads. With pagination it is the full count, otherwise the number of leads returned. |
+| `error` | Error code, only when `status` is `error`. The codes are listed below. |
+
+Error codes:
+
+- `scope` - the `scope` workspace is not available to you, see [General rules](#common).
+- `no-gang` - you are not in a team; team URL only.
+- `access` - you are not a team lead; team URL only.
+- `payment-required` - your subscription has expired, renew it.
+
+Fields of a `leads` item:
+
+| Field | Description |
+| --- | --- |
+| `id` | Lead ID. |
+| `user` | ID of the user who owns the lead. |
+| `time` | Lead arrival time, Unix Timestamp. |
 | `click` | Character click ID. |
-| `uid` | Unique lead identifier on the advertiser's side. |
-| `flow` | Character flow ID. |
-| `way` | Numeric way ID. |
-| `site` | Numeric site ID. |
+| `uid` | Lead ID on the advertiser's side. |
+| `flow` | Flow character code. |
+| `way` | Way ID. |
+| `site` | Site ID. |
 | `siteurl` | Site URL. |
-| `filter` | The result of the filters (see above) |
-| `status` | Character status of the lead (see above) |
-| `custom` | Real statustext of the lead sent by the advertiser. |
-| `goal` | Character goal ID. |
-| `price` | Lead price (always available regardless of status). |
-| `currency` | Lead price currency, by default `usd`. |
-| `cost` | Lead cost (not the commission price, it's above). |
-| `costcur` | Lead cost currency, by default `usd`. |
+| `filter` | Filter result, see the list above. |
+| `status` | Lead status, see the list above. |
+| `custom` | Lead status as text, exactly as the advertiser sent it. |
+| `goal` | Goal character code, from the same settings as the `goal` filter. |
+| `price` | Lead price. Present in any status. |
+| `currency` | Lead price currency. Default: `usd`. |
+| `cost` | Lead check amount, not your payout. |
+| `costcur` | Check amount currency. Default: `usd`. |
 | `ip` | Lead IP address. |
-| `geo` | Two-letter ISO code of lead country. |
+| `geo` | Lead country, two-letter ISO code. |
 | `name` | Customer's name. |
-| `phone` | Customer's phone (without validation and correction). |
-| `email` | Customer's email (without validation and correction). |
+| `phone` | Customer's phone as entered, not checked or corrected. |
+| `email` | Customer's email as entered, not checked or corrected. |
 | `comment` | Lead comment. |
-| `meta` | Array of additional lead fields. |
-| `os` | Operating system numeric ID, detected from the `ua` field (see the list below). `0` if no user-agent was stored. |
-| `browser` | Browser numeric ID, detected from the `ua` field (see the list below). `0` if no user-agent was stored. |
-| `ua` | Browser User Agent |
-| `adid` | Ad click ID (`fbclid`, `gclid`, `adclid`, `clid`, `adid`). |
+| `meta` | Additional lead fields. |
+| `os` | Operating system ID detected from `ua`, see the list below. `0` if no User Agent was stored. |
+| `browser` | Browser ID detected from `ua`, see the list below. `0` if no User Agent was stored. |
+| `ua` | Browser User Agent. |
+| `adid` | Ad click ID: `fbclid`, `gclid`, `adclid`, `clid` or `adid`. |
 | `data1` | Custom data 1. |
 | `data2` | Custom data 2. |
 | `data3` | Custom data 3. |
 | `data4` | Custom data 4. |
 | `data5` | Custom data 5. |
-| `domain` | The domain from which the lead was sent. |
-| `utm_source` | The value of UTM Source tag. |
-| `utm_campaign` | The value of UTM Campaign tag. |
-| `utm_content` | The value of UTM Content tag. |
-| `utm_term` | The value of UTM Term tag. |
-| `utm_medium` | The value of UTM Medium tag. |
-| `customer` | The value of Customer tag. |
-| `subid` | The value of `subid` tag. |
+| `utm_source` | UTM Source tag. |
+| `utm_campaign` | UTM Campaign tag. |
+| `utm_content` | UTM Content tag. |
+| `utm_term` | UTM Term tag. |
+| `utm_medium` | UTM Medium tag. |
+| `domain` | Domain the lead was sent from. |
+| `subid` | `subid` tag. |
+| `customer` | Customer tag. |
 
-Operating system (`os`):
+A value the lead does not have comes as `false`, and an empty `meta` comes as an empty array.
+
+Operating systems (`os`):
 
 - `0` - Other
 - `1` - Windows
@@ -168,7 +200,13 @@ Browsers (`browser`):
 - `10` - WebView
 - `11` - Bot
 
-**Example of a successful server response:**
+**Request example:**
+
+```bash
+curl "https://domain.com/api/tracker/leads.json?id={token}&status=approve&from=2026-08-01&to=2026-08-31&show=100"
+```
+
+**Successful response example:**
 
 ```json
 {
@@ -181,9 +219,9 @@ Browsers (`browser`):
             "id": 1,
             "user": 13,
             "time": 1691303223,
-            "click": "ac13",
+            "click": "5f3a9c1d7b2e4a60",
             "uid": "c1vvkg272m16",
-            "flow": "ecb4",
+            "flow": "8d2e6b1c0a94f375",
             "way": 123,
             "site": 42,
             "siteurl": "https://meow.pro/c8/cfb72fe561f0/",
@@ -207,25 +245,28 @@ Browsers (`browser`):
             },
             "os": 2,
             "browser": 4,
-            "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Safari\605.1.15",
+            "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Safari/605.1.15",
             "adid": "bf9d4aa8-4979-11ee-94c6-005056aec456",
             "data1": "wj80b89eit8epaarikhe2oge",
             "data2": false,
+            "data3": false,
+            "data4": false,
+            "data5": false,
             "utm_source": "fb",
             "utm_campaign": "1013444211662",
             "utm_content": "432211555332166",
             "utm_term": false,
             "utm_medium": false,
             "domain": "meow.pro",
-            "customer": "vendoso",
-            "subid": "purr"
+            "subid": "purr",
+            "customer": "vendoso"
         },
         ...
     ]
 }
 ```
 
-**Example of a server response with an error:**
+**Error response example:**
 
 ```json
 {
@@ -237,131 +278,142 @@ Browsers (`browser`):
 <a id="lead"></a>
 ## Lead details
 
-**URL for user**: `https://domain.com/api/tracker/lead.json?id={token}&lead={lead_id}`
+**User URL**: `https://domain.com/api/tracker/lead.json?id={token}&lead={lead_id}`
 
-**URL for team**: `https://domain.com/api/gangs/lead.json?id={token}&lead={lead_id}`
+**Team URL**: `https://domain.com/api/gangs/lead.json?id={token}&lead={lead_id}`
 
-The function returns one lead by its numeric ID together with the history of its status changes. Use it when you need the full card of a single lead, for example to see how its status, price and cost changed over time. Parameters may be passed via GET or POST (`form-urlencoded` or JSON).
+**Method**: GET or POST.
 
-The function accepts the following input parameters:
+Returns the full card of one lead by its ID, with the history of changes: how its status, price and check amount changed.
 
-| Field | Description |
-| --- | --- |
-| `lead`* | Numeric lead ID. Required parameter. |
-| `user` | User ID in team. Used with the team URL: the lead must belong to this team member. |
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below) |
-| `data` | The lead, the composition of the fields is analyzed further. |
+| `lead`\* | Required. Lead ID. |
+| `user` | Team member ID. On the team URL, the lead must belong to this member. |
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. The codes are listed below. |
+| `data` | The lead, the fields are described below. |
 
 Error codes:
 
-- `payment-required` - your subscription has expired, [renew your subscription](/payments).
+- `scope` - the `scope` workspace is not available to you, see [General rules](#common).
+- `payment-required` - your subscription has expired, renew it.
 - `no-lead` - the `lead` parameter is missing or empty.
-- `not-found` - there is no such lead, or it does not belong to you (with the team URL — to your team).
-- `no-gang` - you are not a member of a team (team URL only).
-- `access` - you are not a leader of the team (team URL only).
+- `not-found` - there is no such lead or it is not yours; on the team URL, not your team's.
+- `no-gang` - you are not in a team; team URL only.
+- `access` - you are not a team lead; team URL only.
 
-Inside the `data` field, the lead is represented by an associative array with fields:
+Fields of `data`:
 
 | Field | Description |
 | --- | --- |
-| `id` | Lead numeric ID. |
-| `user` | User ID in team. |
-| `gang` | ID of the team the lead belongs to, `0` if there is none. |
-| `time` | Lead arrival time in UNIX Timestamp format. |
+| `id` | Lead ID. |
+| `user` | ID of the user who owns the lead. |
+| `gang` | ID of the team the lead belongs to, or `0` if there is none. |
+| `time` | Lead arrival time, Unix Timestamp. |
 | `date` | Lead arrival date as a number in `YYYYMMDD` format. |
-| `status` | Character status of the lead (see the [leads list](#leads)) |
-| `custom` | Real statustext of the lead sent by the advertiser. |
-| `goal` | Character goal ID. |
-| `price` | Lead price (always available regardless of status). |
-| `currency` | Lead price currency, by default `usd`. |
-| `source` | Where the lead came from, an array described below. |
-| `buyer` | Customer data, an array described below. |
-| `visitor` | Visitor data, an array described below. |
-| `tags` | Tags of the lead, an array described below. |
-| `meta` | Array of additional lead fields. |
-| `changes` | List of the lead's status changes, oldest first; an empty list if there were none. Composition detailed below. |
+| `status` | Lead status, see [Leads list](#leads). |
+| `custom` | Lead status as text, exactly as the advertiser sent it. |
+| `goal` | Goal character code, from the goal settings of the lead's owner. |
+| `price` | Lead price. Present in any status. |
+| `currency` | Lead price currency. Default: `usd`. |
+| `source` | Where the lead came from, the fields are described below. |
+| `buyer` | Customer data, the fields are described below. |
+| `visitor` | Visitor data, the fields are described below. |
+| `tags` | Lead tags, the fields are described below. |
+| `meta` | Additional lead fields. |
+| `changes` | Changes of the lead, oldest first, the fields are described below. An empty list if there were none. |
+
+A value the lead does not have comes as `false`, and an empty `meta` comes as an empty array.
 
 Fields of `source`:
 
 | Field | Description |
 | --- | --- |
 | `click` | Character click ID. |
-| `uid` | Unique lead identifier on the advertiser's side. |
-| `flow` | Character flow ID. |
-| `way` | Numeric way ID. |
-| `site` | Numeric site ID. |
+| `uid` | Lead ID on the advertiser's side. |
+| `flow` | Flow character code. |
+| `way` | Way ID. |
+| `site` | Site ID. |
 | `siteurl` | Site URL. |
-| `filter` | The result of the filters (see the [leads list](#leads)) |
+| `filter` | Filter result, see [Leads list](#leads). |
 
 Fields of `buyer`:
 
 | Field | Description |
 | --- | --- |
 | `name` | Customer's name. |
-| `phone` | Customer's phone (without validation and correction). |
-| `email` | Customer's email (without validation and correction). |
+| `phone` | Customer's phone as entered, not checked or corrected. |
+| `email` | Customer's email as entered, not checked or corrected. |
 | `comment` | Lead comment. |
-| `cost` | Lead cost (not the commission price, it's above). |
-| `costcur` | Lead cost currency, by default `usd`. |
+| `cost` | Lead check amount, not your payout. |
+| `costcur` | Check amount currency. Default: `usd`. |
 
 Fields of `visitor`:
 
 | Field | Description |
 | --- | --- |
 | `ip` | Lead IP address. |
-| `geo` | Two-letter ISO code of lead country. |
-| `mobile` | Traffic type: `0` for desktop traffic or `1` for mobile traffic. |
-| `os` | Operating system numeric ID, detected from the `ua` field (see the [leads list](#leads)). `0` if no user-agent was stored. |
-| `browser` | Browser numeric ID, detected from the `ua` field (see the [leads list](#leads)). `0` if no user-agent was stored. |
-| `ua` | Browser User Agent |
+| `geo` | Lead country, two-letter ISO code. |
+| `mobile` | Traffic type: `0` - desktop, `1` - mobile. |
+| `os` | Operating system ID detected from `ua`, see [Leads list](#leads). `0` if no User Agent was stored. |
+| `browser` | Browser ID detected from `ua`, see [Leads list](#leads). `0` if no User Agent was stored. |
+| `ua` | Browser User Agent. |
 
 Fields of `tags`:
 
 | Field | Description |
 | --- | --- |
-| `adid` | Ad click ID (`fbclid`, `gclid`, `adclid`, `clid`, `adid`). |
+| `adid` | Ad click ID: `fbclid`, `gclid`, `adclid`, `clid` or `adid`. |
 | `data1` | Custom data 1. |
 | `data2` | Custom data 2. |
 | `data3` | Custom data 3. |
 | `data4` | Custom data 4. |
 | `data5` | Custom data 5. |
-| `utm_source` | The value of UTM Source tag. |
-| `utm_campaign` | The value of UTM Campaign tag. |
-| `utm_content` | The value of UTM Content tag. |
-| `utm_term` | The value of UTM Term tag. |
-| `utm_medium` | The value of UTM Medium tag. |
-| `domain` | The domain from which the lead was sent. |
-| `subid` | The value of `subid` tag. |
-| `customer` | The value of Customer tag. |
+| `utm_source` | UTM Source tag. |
+| `utm_campaign` | UTM Campaign tag. |
+| `utm_content` | UTM Content tag. |
+| `utm_term` | UTM Term tag. |
+| `utm_medium` | UTM Medium tag. |
+| `domain` | Domain the lead was sent from. |
+| `subid` | `subid` tag. |
+| `customer` | Customer tag. |
 
-A change is recorded when the status, the price or the cost of the lead changes. Each element of `changes` is an associative array with fields:
+A `changes` entry appears when the lead's status, price or check amount changes. Fields of a `changes` item:
 
 | Field | Description |
 | --- | --- |
-| `id` | Change numeric ID. |
-| `time` | Time of the change in UNIX Timestamp format. |
-| `from` | Status number before the change (see below). |
-| `to` | Status number after the change (see below). It equals `from` if only the price or the cost changed. |
-| `from_status` | Character status before the change (see the [leads list](#leads)), `false` if unknown. |
-| `to_status` | Character status after the change (see the [leads list](#leads)), `false` if unknown. |
+| `id` | Change ID. |
+| `time` | Time of the change, Unix Timestamp. |
+| `from` | Status number before the change, see the list below. |
+| `to` | Status number after the change, see the list below. Equals `from` if only the price or check amount changed. |
+| `from_status` | Status before the change, see [Leads list](#leads). `false` if unknown. |
+| `to_status` | Status after the change, see [Leads list](#leads). `false` if unknown. |
 | `price` | Lead price after the change. |
-| `cost` | Lead cost after the change. |
+| `cost` | Lead check amount after the change. |
 
 Status numbers (`from`, `to`):
 
 - `1` - new.
-- `2` - hold.
-- `3` - approve.
-- `4` - cancel.
+- `2` - on hold.
+- `3` - approved.
+- `4` - declined.
 - `5` - trash.
 
-**Example of a successful server response:**
+**Request example:**
+
+```bash
+curl "https://domain.com/api/tracker/lead.json?id={token}&lead=77"
+```
+
+**Successful response example:**
 
 ```json
 {
@@ -378,9 +430,9 @@ Status numbers (`from`, `to`):
         "price": 18,
         "currency": "usd",
         "source": {
-            "click": "ca1337",
+            "click": "c47be0913f6a28d5",
             "uid": "c1vvkg272m16",
-            "flow": "ef1c",
+            "flow": "8d2e6b1c0a94f375",
             "way": 123,
             "site": 42,
             "siteurl": "https://meow.pro/c8/cfb72fe561f0/",
@@ -447,7 +499,7 @@ Status numbers (`from`, `to`):
 }
 ```
 
-**Example of a server response with an error:**
+**Error response example:**
 
 ```json
 {
@@ -459,50 +511,56 @@ Status numbers (`from`, `to`):
 <a id="stats"></a>
 ## Click statistics
 
-**URL for user**: `https://domain.com/api/tracker/stats.json?id={token}`
+**User URL**: `https://domain.com/api/tracker/stats.json?id={token}`
 
-**URL for team**: `https://domain.com/api/gangs/stats.json?id={token}`
+**Team URL**: `https://domain.com/api/gangs/stats.json?id={token}`
 
-The function collects general statistics on the number of clicks and leads, broken down by goals for the selected period according to the specified criterion. Parameters may be passed via GET or POST (`form-urlencoded` or JSON). Use the `show` and `page` parameters for page navigation. Use the `sort` and `order` parameters to control the order of the grouping rows; sorting is applied to the entire result set before it is split into pages, so paginated results stay correctly ordered across page boundaries.
+**Method**: GET or POST.
 
-The function can accept the following GET or POST filtering parameters as input:
+Returns a summary of clicks and leads for a period, grouped by the field you choose and broken down by goals. [Goal](goal.md) and [event](event.md) statistics are added to the rows only when the data belongs to one user: your own data, or a request with `user`. Use `show` and `page` for pagination, `sort` and `order` for the row order. The whole result is sorted first and only then split into pages.
+
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `from`* | Report start date in `YYYY-MM-DD` format (required). |
-| `to`* | Report end date in `YYYY-MM-DD` format (required). |
-| `item`* | Element by which statistics are grouped (required, see below) |
-| `geo` | Two-letter ISO code of lead country. |
-| `flow` | Character flow ID. |
-| `way` | Numeric way ID. |
-| `site` | Numeric site ID. |
-| `filter` | The result of the filters (see below) |
-| `hour` | Lead arrival hour (number from 0 to 23). |
-| `mobile` | Traffic type: `0` for desktop traffic or `1` for mobile traffic. |
-| `os` | Operating system (see below) |
-| `browser` | Browser (see below) |
-| `domain` | The domain from which the lead was sent. |
+| `from`\* | Required. Period start, `YYYY-MM-DD`. |
+| `to`\* | Required. Period end, `YYYY-MM-DD`. |
+| `tz` | Report time zone, for example `Europe/Moscow`. Applies to the `from` and `to` dates, the `hour` filter and the `date` and `hour` groupings. An unknown zone gives the `bad-tz` error. Default: the tracker time zone. |
+| `item`\* | Required. What to group by, see the list below. |
+| `geo` | Lead country, two-letter ISO code. |
+| `flow` | Flow character code. |
+| `f` | Numeric flow ID, takes priority over `flow`. |
+| `way` | Way ID. |
+| `site` | ID of the first-step or second-step site. |
+| `filter` | Filter result, see the list below. |
+| `hour` | Hour of the click and lead, 0 to 23, in the same time zone as `from` and `to`. |
+| `mobile` | Traffic type: `0` - desktop, `1` - mobile. |
+| `os` | Operating system ID, see the list below. |
+| `browser` | Browser ID, see the list below. |
+| `domain` | Domain the lead was sent from. |
 | `ip` | Lead IP address. |
-| `utm_source` | The value of UTM Source tag. |
-| `utm_campaign` | The value of UTM Campaign tag. |
-| `utm_content` | The value of UTM Content tag. |
-| `utm_term` | The value of UTM Term tag. |
-| `utm_medium` | The value of UTM Medium tag. |
-| `customer` | The value of Customer tag. |
-| `subid` | The value of `subid` tag. |
-| `sort` | Column to sort the grouping rows by: `name`, `id`, `click`, `unique`, `spend`, `next`, `cn`, `ch`, `ca`, `cc`, `ct`, `cv`, `total`, `mt`, `mh`, `ma`, `mmt`, `mmh`, `mma`, `mct`, `mch`, `mca`, `ur`, `cr`, `crt`, `epc`, `epl`, `appr`, `app`, `per`, `cpc`, `cpa`, `cpv`, `cpl`, `profit`, or `roi` — the same names as the fields of the `stats`/`total` object below (see below). Any other value falls back to `name`. Without `sort`, rows are returned in natural (insertion) order. |
-| `order` | Sort direction: `asc` or `desc`. By default `desc`. |
-| `show` | Number of grouping rows per page. Enables pagination. Without it, all rows are returned and `show` is `-1` in the response. |
-| `page` | Page number, starting from `1` (used together with `show`). |
+| `utm_source` | UTM Source tag. |
+| `utm_campaign` | UTM Campaign tag. |
+| `utm_content` | UTM Content tag. |
+| `utm_term` | UTM Term tag. |
+| `utm_medium` | UTM Medium tag. |
+| `customer` | Customer tag. |
+| `subid` | `subid` tag. |
+| `user` | Team member ID. On the team URL, counts this member only, see [General rules](#common). |
+| `currency` | ISO currency code: earnings, check amounts and expenses are converted to it. The names `curr` and `cur` are accepted too. Without it, amounts in different currencies are added up as they are. With an unknown code, expenses come as `0`, and earnings and check amounts are converted to US dollars. |
+| `sort` | Field to sort the rows by: `name`, `id`, `click`, `unique`, `spend`, `next`, `cn`, `ch`, `ca`, `cc`, `ct`, `cv`, `total`, `mt`, `mh`, `ma`, `mmt`, `mmh`, `mma`, `mct`, `mch`, `mca`, `ur`, `cr`, `crt`, `epc`, `epl`, `eplv`, `eplt`, `appr`, `app`, `per`, `cpc`, `cpa`, `cpv`, `cpl`, `profit` or `roi`. These are the field names of `stats`/`total` below. Any other value sorts by `name`. Without `sort`, dates go from newest to oldest, hours ascending, other groupings by name. |
+| `order` | Sort direction: `asc` or `desc`. Has no effect without `sort`. Default: `desc`. |
+| `show` | Rows per page. Enables pagination; `0` means `100`. Without it, you get all rows and `show` is `-1` in the response. |
+| `page` | Page number, starting from `1`. Works together with `show`. |
 
-Statistic groupping elements (`item`):
+Groupings (`item`):
 
-- `date` - the date the click and lead were received.
+- `date` - date of the click and lead.
 - `hour` - hour of the click and lead.
-- `flow` - flow ID.
-- `way` - way ID.
-- `site` - site ID.
-- `filter` - filtering results.
+- `flow` - flow.
+- `way` - way.
+- `site` - site.
+- `filter` - filter result.
 - `geo` - country.
 - `mobile` - device type.
 - `os` - operating system.
@@ -516,18 +574,23 @@ Statistic groupping elements (`item`):
 - `utmn` - UTM Content tag.
 - `utmt` - UTM Term tag.
 - `utmm` - UTM Medium tag.
-- `user` - user ID in team.
+- `user` - team member, the `name` field holds their email.
 
-The result of the filters (`filter`):
+An unknown `item` gives no error, just an empty result.
+
+Filter result (`filter`):
 
 - `0` - target visits.
 - `1` - blocked: bot.
 - `2` - blocked: blacklist.
 - `3` - blocked: country.
 - `4` - blocked: language.
-- `5` - blocked: filtering campaign.
+- `5` - blocked: filter campaign.
+- `6` - trafficback: no way of the flow fitted the visit.
+- `7` - blocked: no ad click ID.
+- `-1` - any blocked visit (every value except `0`).
 
-Operating system (`os`):
+Operating systems (`os`):
 
 - `0` - Other
 - `1` - Windows
@@ -554,121 +617,261 @@ Browsers (`browser`):
 - `10` - WebView
 - `11` - Bot
 
-The result of the function is an associative array:
+The function returns:
 
 | Field | Description |
 | --- | --- |
-| `status` | The result of the operation: `ok` in case of success, `error` in case of an error. |
-| `stats` | The array of statistics results, the composition of the fields is analyzed further. |
-| `total` | The total results for the entire query. |
-| `page` | Current page number (echoes the request, `1` by default). |
-| `show` | Page size, or `-1` when pagination was not requested. |
-| `items` | Total number of grouping rows before pagination (use it to calculate the number of pages). |
-| `error` | Error code for status `error` (see below) |
+| `status` | `ok` on success, `error` on failure. |
+| `stats` | Statistics rows, the fields are described below. It is an object keyed by row ID. When the IDs run `0`, `1`, `2` without gaps (hours, for example), it comes as a JSON list. So iterate over the values and take the ID from the `id` field. |
+| `total` | Totals for the whole request, not just the current page. |
+| `page` | Current page number, as in the request. Default: `1`. |
+| `show` | Page size, or `-1` if pagination was not requested. |
+| `items` | Number of rows before pagination. Use it to count the pages. |
+| `error` | Error code, only when `status` is `error`. The codes are listed below. |
 
-Error codes: 
+Error codes:
 
-- `access` - you are trying to access data that does not belong to you.
-- `no-item` - the criterion by which statistics should be groupped is not specified.
-- `no-from` - start date of statistics period is not specified.
-- `no-to` - end date of statistics period is not specified.
-- `payment-required` - your subscription has expired, [renew your subscription](/payments).
+- `scope` - the `scope` workspace is not available to you, see [General rules](#common).
+- `no-gang` - you are not in a team; team URL only.
+- `access` - you are not a team lead; team URL only.
+- `no-item` - the grouping is not set.
+- `no-from` - the period start date is missing or invalid.
+- `no-to` - the period end date is missing or invalid.
+- `bad-tz` - unknown time zone.
+- `payment-required` - your subscription has expired, renew it.
 
-The `stats` array and the `total` field are an associative array:
+Fields of a `stats` row and of `total`:
 
 | Field | Description |
 | --- | --- |
-| `id` | Statistics element ID. |
-| `name` | Statistics element name. |
-| `click` | Total clicks amount. |
-| `unique` | Unique clicks amount. |
-| `next` | Amount of clicks moved to next step. |
-| `per` | Percent of clicks moved to next step. |
-| `ur` | Unique clicks ratio: the ratio of unique clicks to all clicks, as a percentage. |
-| `total` | Total leads number. |
-| `cv` | Valid leads number. |
-| `cn` | New leads number. |
-| `ch` | Hold leads number. |
-| `ca` | Approved leads number. |
-| `cc` | Cancelled leads number. |
-| `ct` | Trash leads number. |
-| `mt` | Total earnings. |
-| `mh` | Holded leads earnings. |
-| `ma` | Approved leads earnings. |
-| `mct` | Total cost. |
-| `mch` | Holded leads cost. |
-| `mca` | Approved leads cost. |
-| `mmt` | Avarage (mean) cost. |
-| `mmh` | Holded leads avarage (mean) cost. |
-| `mma` | Approved leads avarage (mean) cost. |
-| `cr` | Conversion: the ratio of valid leads to unique clicks. |
-| `crt` | Total conversion: the ratio of all the leads to unique clicks. |
-| `epc` | EPC: the ratio of all earnings to unique clicks. |
-| `epl` | EPL: earn per approved and holded leads. |
-| `appr` | Approve: the ratio of approved leads to valid ones. |
-| `app` | Total approve: the ratio of approved leads to all leads. |
-| `cpc` | Average cost per click. |
+| `id` | Row ID: a flow, way or site ID, a date as the number `YYYYMMDD`, an hour from 0 to 23, a country code, a tag value and so on. |
+| `name` | Row name: the name of a flow, way, site or country, a date `YYYY-MM-DD`, an hour range and so on. Standard names come in the user's language. |
+| `click` | Total number of clicks. |
+| `unique` | Number of unique clicks. |
+| `next` | Number of clicks that moved to the second step. |
+| `per` | Moves to the second step as a percentage of unique clicks. |
+| `ur` | Unique clicks as a percentage of all clicks. |
+| `total` | Total number of leads. |
+| `cv` | Number of valid leads. |
+| `cn` | Number of new leads. |
+| `ch` | Number of leads on hold. |
+| `ca` | Number of approved leads. |
+| `cc` | Number of cancelled leads. |
+| `ct` | Number of leads in trash. |
+| `mt` | Earnings from leads on hold and approved. |
+| `mh` | Earnings from leads on hold. |
+| `ma` | Earnings from approved leads. |
+| `mct` | Check amount of leads on hold and approved. |
+| `mch` | Check amount of leads on hold. |
+| `mca` | Check amount of approved leads. |
+| `mmt` | Average check amount of leads on hold and approved. |
+| `mmh` | Average check amount of leads on hold. |
+| `mma` | Average check amount of approved leads. |
+| `cr` | Conversion: valid leads to unique clicks, as a percentage. |
+| `crt` | Total conversion: all leads to unique clicks, as a percentage. |
+| `epc` | EPC: total earnings per unique click. |
+| `epl` | EPL: average earnings per lead on hold or approved. |
+| `eplv` | EPL by valid leads: total earnings per valid lead. |
+| `eplt` | EPL by all leads: total earnings per lead. |
+| `appr` | Approval rate: leads on hold and approved to valid leads, as a percentage. |
+| `app` | Total approval rate: leads on hold and approved to all leads, as a percentage. |
+| `cpc` | Average cost per unique click. |
 | `cpl` | Average cost per lead in any status. |
 | `cpv` | Average cost per valid lead. |
 | `cpa` | Average cost per approved lead. |
-| `spend` | Total cost for all clicks. |
-| `profit` | Earnings: amount for approved leads minus expenses. |
-| `roi` | ROI as a percentage, where a positive number represents profit, zero represents a full return on investment, and -100 represents a complete loss. |
-| `goal` | The array with statistics for each individual goal. Contains the same fields as the rest of the statistics. |
+| `spend` | Expenses on all clicks. |
+| `profit` | Profit: earnings from approved leads minus expenses. |
+| `roi` | ROI as a percentage. Above zero is profit, zero means you broke even, -100 means everything was lost. |
+| `roic` | ROI label for styling: `green` for a positive ROI, `red` for a negative one, `gray` for zero. |
+| `goal` | Statistics for each enabled [goal](goal.md): an object keyed by goal number, `1` to `5`; the fields are described below. Present only when the data belongs to one user. |
+| `event` | Statistics for each enabled [event](event.md): an object keyed by event number, `1` to `5`; the fields are described below. Present only when the data belongs to one user. |
 
-**Example of a successful server response:**
+`total` has the same fields as a `stats` row, except `id` and `name`.
+
+Fields of a goal inside `goal`:
+
+| Field | Description |
+| --- | --- |
+| `code` | Goal character code. |
+| `name` | Goal name. |
+| `part` | This goal's share of the row's leads, as a percentage rounded to a whole number. In `total` it is the share of all the leads of the request. |
+| `cn`, `ch`, `ca`, `cc`, `ct`, `cv`, `total`, `mt`, `mh`, `ma`, `mct`, `mch`, `mca`, `mmt`, `mmh`, `mma`, `epl`, `eplv`, `eplt`, `appr`, `app` | The same figures as for the row, but for this goal's leads only. |
+| `unique` | Unique clicks of the whole row: the base of the goal's `cr`, `crt` and `epc`. |
+| `cr`, `crt`, `epc` | The same ratios as for the row, for this goal's leads. |
+| `ur`, `per` | Always `0`: clicks are not tied to a goal. |
+
+Fields of an event inside `event`:
+
+| Field | Description |
+| --- | --- |
+| `code` | Event character code. |
+| `name` | Event name. |
+| `total` | Number of events. |
+| `cr` | Percentage of the row's unique clicks, at most `1000`. |
+| `crt` | Percentage of all the row's clicks, at most `1000`. |
+| `crn` | Percentage of the moves to the second step, at most `1000`. |
+| `dr` | How far `cr` is from `100`: `100 - cr`. |
+| `drt` | The same for `crt`: `100 - crt`. |
+| `drn` | The same for `crn`: `100 - crn`. |
+
+**Request example:**
+
+```bash
+curl "https://domain.com/api/tracker/stats.json?id={token}&item=date&from=2026-08-01&to=2026-08-31&show=100"
+```
+
+**Successful response example:**
 
 ```json
 {
     "status": "ok",
     "stats": {
-        "20230805": {
-            "id": 20230805,
-            "name": "2023-08-05",
-            "click": 44,
-            "unique": 22,
-            "total": 6,
-            "cv": 4,
+        "20260805": {
+            "click": 55,
+            "unique": 50,
+            "spend": 11,
+            "next": 10,
             "cn": 1,
             "ch": 1,
             "ca": 2,
             "cc": 0,
             "ct": 2,
-            "mh": 20.0,
-            "ma": 135.0,
-            "mt": 155.0,
-            "cr": 18.2,
-            "epc": 6.75,
-            "appr": 66.7,
-            "app": 33.3
+            "mh": 20,
+            "ma": 135,
+            "mch": 25,
+            "mca": 100,
+            "id": 20260805,
+            "name": "2026-08-05",
+            "mt": 155,
+            "mmt": "41.67",
+            "mmh": 25,
+            "mma": 50,
+            "mct": 125,
+            "cv": 4,
+            "total": 6,
+            "ur": "90.9",
+            "cr": 8,
+            "crt": 12,
+            "epc": "3.10",
+            "epl": "51.67",
+            "eplv": "38.75",
+            "eplt": "25.83",
+            "appr": 75,
+            "app": 50,
+            "per": 20,
+            "cpc": "0.220",
+            "cpa": "5.500",
+            "cpv": "2.750",
+            "cpl": "1.833",
+            "profit": 124,
+            "roi": 1128,
+            "roic": "green"
         },
         ...
     },
     "total": {
         "click": 175,
-        "unique": 58,
-        "total": 25,
-        "cv": 23,
-        "cn": 11,
-        "ch": 8,
-        "ca": 9,
-        "cc": 0,
-        "ct": 2,
-        "mh": 160.0,
-        "ma": 1200.0,
-        "mt": 1360.0,
-        "cr": 5.17,
-        "epc": 12.3,
-        "appr": 46.7,
-        "app": 31.0
+        "unique": 160,
+        "spend": "35.20",
+        "next": 30,
+        "cn": 3,
+        "ch": 4,
+        "ca": 6,
+        "cc": 1,
+        "ct": 5,
+        "mh": 80,
+        "ma": 420,
+        "mch": 95,
+        "mca": 300,
+        "mt": 500,
+        "mmt": "39.50",
+        "mmh": "23.75",
+        "mma": 50,
+        "mct": 395,
+        "cv": 14,
+        "total": 19,
+        "ur": "91.4",
+        "cr": "8.75",
+        "crt": "11.88",
+        "epc": "3.13",
+        "epl": 50,
+        "eplv": "35.71",
+        "eplt": "26.32",
+        "appr": "71.4",
+        "app": "52.6",
+        "per": "18.8",
+        "cpc": "0.220",
+        "cpa": "5.867",
+        "cpv": "2.514",
+        "cpl": "1.853",
+        "profit": "384.80",
+        "roi": 1094,
+        "roic": "green"
     },
     "page": 1,
     "show": 100,
-    "items": 37
+    "items": 12
 }
 ```
 
-**Example of a server response with an error:**
+Example of a `stats` row with the `goal` and `event` blocks:
+
+```json
+{
+    "id": 20260805,
+    "name": "2026-08-05",
+    ...
+    "event": {
+        "1": {
+            "total": 30,
+            "code": "pageview",
+            "name": "Page View",
+            "cr": 60,
+            "crt": "54.55",
+            "crn": 300,
+            "dr": 40,
+            "drt": 45.45,
+            "drn": -200
+        }
+    },
+    "goal": {
+        "1": {
+            "cn": 1,
+            "ch": 1,
+            "ca": 1,
+            "cc": 0,
+            "ct": 1,
+            "mh": 20,
+            "ma": 75,
+            "mch": 25,
+            "mca": 50,
+            "code": "reg",
+            "name": "Registration",
+            "mt": 95,
+            "mmt": "37.50",
+            "mmh": 25,
+            "mma": 50,
+            "mct": 75,
+            "cv": 3,
+            "total": 4,
+            "unique": 50,
+            "ur": 0,
+            "cr": 6,
+            "crt": 8,
+            "epc": "1.90",
+            "epl": "47.50",
+            "eplv": "31.67",
+            "eplt": "23.75",
+            "appr": "66.7",
+            "app": 50,
+            "per": 0,
+            "part": 67
+        }
+    }
+}
+```
+
+**Error response example:**
 
 ```json
 {
@@ -680,58 +883,64 @@ The `stats` array and the `total` field are an associative array:
 <a id="clicks"></a>
 ## Click list
 
-**URL for user**: `https://domain.com/api/tracker/clicks.json?id={token}`
+**User URL**: `https://domain.com/api/tracker/clicks.json?id={token}`
 
-**URL for team**: `https://domain.com/api/gangs/clicks.json?id={token}`
+**Team URL**: `https://domain.com/api/gangs/clicks.json?id={token}`
 
-The function retrieves the list of raw clicks — every visit that hit a flow, whether or not it produced a lead — and returns it as an associative array in the `data` field (note: `data`, not `leads`, unlike the leads list function above). Parameters may be passed via GET or POST (`form-urlencoded` or JSON). Use the `show` and `page` parameters for page navigation; without `show`, all matching clicks are returned at once (capped at 10000 rows). Use the `sort` and `order` parameters to control the order of returned clicks; without `sort`, clicks are returned in natural (insertion) order.
+**Method**: GET or POST.
 
-The function can accept the following GET or POST filtering parameters as input:
+Returns clicks: every visit that reached a flow, with or without a lead. The clicks come in the `data` field, not in `leads` as in the leads list. Without `show` you get all matching clicks, up to 10000. Use `show` and `page` for pagination, `sort` and `order` for the order.
+
+The list holds recent clicks only. Clicks older than "Fast clicks time" in the tracker settings (15 days by default) move to the archive and leave the list, but the [click statistics](#stats) still count them. An unknown flow or click, or a malformed date or IP address is not applied and does not narrow the result. A numeric filter with a non-number value counts as `0`.
+
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `from` | Report start date in `YYYY-MM-DD` format and tracker timezone. |
-| `to` | Report end date in `YYYY-MM-DD` format and tracker timezone. |
-| `ufrom` | Report start date in Unix Timestamp format. |
-| `uto` | Report end date in Unix Timestamp format. |
-| `geo` | Two-letter ISO code of click country. |
+| `from` | Period start, `YYYY-MM-DD` in the tracker time zone. |
+| `to` | Period end, `YYYY-MM-DD` in the tracker time zone. |
+| `ufrom` | Period start, Unix Timestamp. |
+| `uto` | Period end, Unix Timestamp. |
+| `geo` | Click country, two-letter ISO code. |
 | `ip` | Click IP address. |
-| `flow` | Character flow ID. |
-| `way` | Numeric way ID. |
-| `site` | Numeric site ID. |
-| `offer` | Numeric offer ID. |
+| `flow` | Flow character code. |
+| `f` | Numeric flow ID. |
+| `way` | Way ID. |
+| `site` | Site ID. |
 | `click` | Character click ID. |
-| `filter` | The result of the filters (see below) |
-| `mobile` | Traffic type: `0` for desktop traffic or `1` for mobile traffic. |
-| `os` | Operating system (see below) |
-| `browser` | Browser (see below) |
-| `unique` | Numeric flag: `1` for unique clicks only, `0` for repeated clicks only. |
-| `next` | Numeric flag: `1` for clicks that moved to the second step, `0` for clicks that did not. |
-| `hour` | Hour of the day when the click arrived (number from 0 to 23), counted in the tracker time zone, the same as `from` and `to`. |
-| `domain` | The domain from which the click arrived. |
-| `utm_source` | The value of **UTM Source** tag. |
-| `utm_campaign` | The value of **UTM Campaign** tag. |
-| `utm_content` | The value of **UTM Content** tag. |
-| `utm_term` | The value of **UTM Term** tag. |
-| `utm_medium` | The value of **UTM Medium** tag. |
-| `subid` | The value of **SubID** tag. |
-| `customer` | The value of **Customer** tag. |
-| `sort` | Column to sort clicks by (see below). Without it, clicks are returned in natural (insertion) order. |
-| `order` | Sort direction: `asc` or `desc`. By default `desc`. |
-| `user` | User ID in team. |
-| `show` | Number of clicks per page, at most `1000`: a larger value is reduced to `1000`, and `1000` is returned in the response. Enables pagination. Without it, or with a value below `1`, all matching clicks are returned (capped at 10000 rows) and `show` is `-1` in the response. |
-| `page` | Page number, starting from `1` (used together with `show`). |
+| `filter` | Filter result, see the list below. |
+| `mobile` | Traffic type: `0` - desktop, `1` - mobile. |
+| `os` | Operating system ID, see the list below. |
+| `browser` | Browser ID, see the list below. |
+| `unique` | `1` - unique clicks only, `0` - repeat clicks only. |
+| `next` | `1` - clicks that moved to the second step, `0` - the rest. |
+| `hour` | Hour of the click, 0 to 23, in the same time zone as `from` and `to`. |
+| `domain` | Domain the click came from. |
+| `utm_source` | **UTM Source** tag. |
+| `utm_campaign` | **UTM Campaign** tag. |
+| `utm_content` | **UTM Content** tag. |
+| `utm_term` | **UTM Term** tag. |
+| `utm_medium` | **UTM Medium** tag. |
+| `subid` | **SubID** tag. |
+| `customer` | **Customer** tag. |
+| `sort` | Field to sort by, see the list below. Without it, clicks come in the order they were added. |
+| `order` | Sort direction: `asc` or `desc`. Has no effect without `sort`. Default: `desc`. |
+| `user` | Team member ID. On the team URL, returns only this member's clicks, see [General rules](#common). |
+| `show` | Clicks per page, at most `1000`. A larger value is cut to `1000`, and the response shows `1000`. Enables pagination. Without it, or with a value below `1`, you get all matching clicks, up to 10000, and `show` is `-1` in the response. |
+| `page` | Page number, starting from `1`. Works together with `show`. |
 
-The result of the filters (`filter`):
+Filter result (`filter`):
 
 - `0` - target visits.
 - `1` - blocked: bot.
 - `2` - blocked: blacklist.
 - `3` - blocked: country.
 - `4` - blocked: language.
-- `5` - blocked: filtering campaign.
+- `5` - blocked: filter campaign.
+- `6` - trafficback: no way of the flow fitted the visit.
+- `7` - blocked: no ad click ID.
 
-Operating system (`os`):
+Operating systems (`os`):
 
 - `0` - Other
 - `1` - Windows
@@ -758,76 +967,85 @@ Browsers (`browser`):
 - `10` - WebView
 - `11` - Bot
 
-Columns available for `sort` (`sort`):
+Sort fields (`sort`):
 
-- `id` — click ID (default; also used when an unrecognized value is passed).
-- `time` / `date` — click time.
-- `filter` — filter result.
-- `price` — click price.
-- `geo` — click country.
-- `mobile` — device type.
-- `os` — operating system.
-- `browser` — browser.
-- `flow` — flow ID.
-- `way` — way ID.
-- `site` — site ID.
+- `id` / `click_id` - click ID; also used when `sort` has an unknown value.
+- `time` / `date` - click time.
+- `filter` - filter result.
+- `price` - click price.
+- `geo` - click country.
+- `mobile` - device type.
+- `os` - operating system.
+- `browser` - browser.
+- `flow` - flow ID.
+- `way` - way ID.
+- `site` - site ID.
 
-The result of the function is an associative array:
-
-| Field | Description |
-| --- | --- |
-| `status` | The result of the operation: `ok` in case of success, `error` in case of an error. |
-| `data` | An array of clicks, the composition of the fields is analyzed further. |
-| `page` | Current page number (echoes the request, `1` by default). |
-| `show` | Page size actually used (not more than `1000`), or `-1` when pagination was not requested. |
-| `total` | Total number of matching clicks. When paginated it is the full count; otherwise it equals the number of returned clicks. |
-| `error` | Error code for status `error` with value from the list:
-
-`payment-required` - your subscription has expired, [renew your subscription](/payments). |
-
-Inside the `data` field, clicks are represented by an associative array with fields:
+The function returns:
 
 | Field | Description |
 | --- | --- |
-| `id` | Click numeric ID. |
-| `user` | User ID in team. |
-| `time` | Click arrival time in UNIX Timestamp format. |
+| `status` | `ok` on success, `error` on failure. |
+| `data` | Clicks, the fields are described below. |
+| `page` | Current page number, as in the request. Default: `1`. |
+| `show` | Page size, at most `1000`, or `-1` if pagination was not requested. |
+| `total` | Number of matching clicks. With pagination it is the full count, otherwise the number of clicks returned. |
+| `error` | Error code, only when `status` is `error`. The codes are listed below. |
+
+Error codes:
+
+- `scope` - the `scope` workspace is not available to you, see [General rules](#common).
+- `no-gang` - you are not in a team; team URL only.
+- `access` - you are not a team lead; team URL only.
+- `payment-required` - your subscription has expired, renew it.
+
+Fields of a `data` item:
+
+| Field | Description |
+| --- | --- |
+| `id` | Numeric click ID. |
+| `user` | ID of the user who owns the click. |
+| `time` | Click time, Unix Timestamp. |
 | `click` | Character click ID. |
-| `flow` | Character flow ID. |
-| `offer` | Numeric offer ID. |
-| `way` | Numeric way ID. |
-| `site` | Numeric site ID. |
-| `sitenext` | Numeric ID of the site shown on the second step, when applicable. |
-| `siteurl` | Site URL, or `false` when the click has no site. |
-| `filter` | The result of the filters (see above) |
-| `unique` | Whether this is a unique click. |
-| `next` | Whether this click moved to the second step. |
+| `flow` | Flow character code. |
+| `offer` | Offer ID, always `0` in the tracker. |
+| `way` | Way ID. |
+| `site` | Site ID. |
+| `sitenext` | ID of the site shown on the second step, if there was one. |
+| `siteurl` | Site URL, or `false` if the click has no site. |
+| `filter` | Filter result, see the list above. |
+| `unique` | Whether the click is unique: `true` or `false`. |
+| `next` | Whether the click moved to the second step: `true` or `false`. |
 | `price` | Click price. |
-| `currency` | Click price currency, by default `usd`. |
+| `currency` | Click price currency. Default: `usd`. |
 | `ip` | Click IP address. |
-| `geo` | Two-letter ISO code of click country. |
-| `mobile` | Whether the click came from a mobile device. |
-| `os` | Operating system numeric ID, detected from the `ua` field (see the list above). `0` if no user-agent was stored. |
-| `browser` | Browser numeric ID, detected from the `ua` field (see the list above). `0` if no user-agent was stored. |
-| `ua` | Browser User Agent, or `false` if not stored. |
-| `adid` | Ad click ID (`fbclid`, `gclid`, `adclid`, `clid`, `adid`). |
+| `geo` | Click country, two-letter ISO code. |
+| `mobile` | Whether the click came from a mobile device: `true` or `false`. |
+| `os` | Operating system ID detected from `ua`, see the list above. `0` if no User Agent was stored. |
+| `browser` | Browser ID detected from `ua`, see the list above. `0` if no User Agent was stored. |
+| `ua` | Browser User Agent, or `false` if it was not stored. |
+| `adid` | Ad click ID: `fbclid`, `gclid`, `adclid`, `clid` or `adid`. |
 | `data1` | Custom data 1. |
 | `data2` | Custom data 2. |
 | `data3` | Custom data 3. |
 | `data4` | Custom data 4. |
 | `data5` | Custom data 5. |
-| `domain` | The domain from which the click arrived. |
-| `utm_source` | The value of UTM Source tag. |
-| `utm_campaign` | The value of UTM Campaign tag. |
-| `utm_content` | The value of UTM Content tag. |
-| `utm_term` | The value of UTM Term tag. |
-| `utm_medium` | The value of UTM Medium tag. |
-| `customer` | The value of Customer tag. |
-| `subid` | The value of `subid` tag. |
+| `utm_source` | UTM Source tag. |
+| `utm_campaign` | UTM Campaign tag. |
+| `utm_content` | UTM Content tag. |
+| `utm_term` | UTM Term tag. |
+| `utm_medium` | UTM Medium tag. |
+| `domain` | Domain the click came from. |
+| `subid` | `subid` tag. |
+| `customer` | Customer tag. |
 
-Unlike the leads list, click objects carry no lead-status, custom-status, goal, or customer-contact fields (`name`/`phone`/`email`/`comment`/`meta`) — this is raw traffic, not a converted lead.
+**Request example:**
 
-**Example of a successful server response:**
+```bash
+curl "https://domain.com/api/tracker/clicks.json?id={token}&from=2026-08-01&to=2026-08-31&show=100"
+```
+
+**Successful response example:**
 
 ```json
 {
@@ -840,9 +1058,9 @@ Unlike the leads list, click objects carry no lead-status, custom-status, goal, 
             "id": 4821,
             "user": 13,
             "time": 1691303001,
-            "click": "ac13",
-            "flow": "ecb4",
-            "offer": 7,
+            "click": "5f3a9c1d7b2e4a60",
+            "flow": "8d2e6b1c0a94f375",
+            "offer": 0,
             "way": 123,
             "site": 42,
             "sitenext": 0,
@@ -850,7 +1068,7 @@ Unlike the leads list, click objects carry no lead-status, custom-status, goal, 
             "filter": 0,
             "unique": true,
             "next": false,
-            "price": 0.15,
+            "price": "0.150000",
             "currency": "usd",
             "ip": "12.34.56.78",
             "geo": "de",
@@ -870,15 +1088,15 @@ Unlike the leads list, click objects carry no lead-status, custom-status, goal, 
             "utm_term": false,
             "utm_medium": false,
             "domain": "meow.pro",
-            "customer": false,
-            "subid": "purr"
+            "subid": "purr",
+            "customer": false
         },
         ...
     ]
 }
 ```
 
-**Example of a server response with an error:**
+**Error response example:**
 
 ```json
 {

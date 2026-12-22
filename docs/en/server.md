@@ -7,7 +7,7 @@ You can use any VPS on any virtualization system. System requirements depend on 
 - **10000-50000 clicks** per day (hard work) - server with 4-8 GB RAM and 4 cores, from $20 per month.
 - **From 50000 clicks** per day (affiliate networks) - multiple servers recommended.
 
-**Recommended OS:** Debian 11
+**Supported OS:** Debian 11 for PHP 7.4, Debian 12 for PHP 8.2, Debian 13 for PHP 8.4.
 
 <a id="inferno"></a>
 ## Inferno
@@ -25,6 +25,7 @@ I don't remember anything from the minuses at all. Recommended, definitely!
 
 We have been working with Inferno for a long time in various projects. Impressions are only positive. But I recommend to warn the support that there may be complaints about you. Like this:
 
+> [!NOTE]
 > Hello! I am engaged in affiliate marketing (arbitrageur) and work with weight loss. Theoretically, they can complain about me from Germany. Tell me, what is the best way to make everyone feel good?
 
 Most likely, you will immediately outline a plan of action and advise how to organize everything.
@@ -32,7 +33,7 @@ Most likely, you will immediately outline a plan of action and advise how to org
 <a id="hetzner"></a>
 ## Hetzner
 
-Perfert provider for workng white and shiny and more or less bright verticals.
+Perfect provider for working white and shiny and more or less bright verticals.
 
 **Pros**: lowest prices with great configurations, very high performance, fast channels, good geography, instant deployment, IPv6 support.
 
@@ -40,7 +41,7 @@ Perfert provider for workng white and shiny and more or less bright verticals.
 
 [Go and buy it](https://hetzner.cloud/?ref=H2e2ZCmU6L67)
 
-<a id="bulletproof"></a>
+<a id="bullerproof"></a>
 ## BulletProof
 
 A bulletproof provider for maximum protection in pleasant locations.

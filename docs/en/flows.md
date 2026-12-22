@@ -2,16 +2,17 @@
 
 Flows are the backbone of the tracker. We pass all traffic through flows. The number of available flows is not limited at all. The amount of traffic is only limited by the power of your main server.
 
+<a id="create"></a>
 ## Creating a flow
 
-Working with flows is done in the "[Flows](/track-flows)" section of the tracker.
+Working with flows is done in the "Flows" section of the tracker.
 
-![Flows list](assets/img/en-flows.png)
+![Flows list](img/flows.png)
 
 It presents a table with created flows, which indicates:
 
 - **Flow name**: used for convenience.
-- **Flow character code:** is used in links and [API](api.md), never changes.
+- **Flow character code:** is used in links and [API](../../references/api.md), never changes.
 - **Conversion, EPC, and approval**: live traffic metrics for the last three days.
 - **Amount**: the total earnings for the flow for the entire time of its operation.
 - **URL** and **Copy**: flow link for traffic based on the domain and a button to open the link in a new window or copy it to clipboard.
@@ -22,17 +23,19 @@ It presents a table with created flows, which indicates:
 
 To add a flow, click on "Create new flow" above the table. You need to enter its name and set up the first way that traffic will go to. The way can be [site](sites.md) or a link with the selected [working method](method.md).
 
-![Add new flow](assets/img/en-adds.png)
+![Add new flow](img/adds.png)
 
 After creating a flow, you will be redirected to its settings page. Here you can add new ways, configure [traffic filters](filter.md), setup [integration](postback.md) with affiliate network, add [postbacks and tags](tags.md).
 
+> [!NOTE]
 > You can create a flow in a simplified mode, without split testing mode. In this configuration, you will only have access to one way in the flow without any additional settings. This is convenient for beginners. You can switch the flow to full mode at any time with a single button.
 
+<a id="ways"></a>
 ## Ways in the flow
 
 A flow consists of one or [several ways](split.md). The first way is added automatically when the flow is created. To change its link, site or method of operation, click on the edit button in the list of ways.
 
-![Ways in the flow](assets/img/en-ways.png)
+![Ways in the flow](img/ways.png)
 
 To add a way in the flow, click on "Create new way" below the table. You will need to provide a title, select [site from the repository](sites.md) or provide a link and its [working method](method.md).
 
@@ -60,32 +63,35 @@ Below the table with the list of ways are [way rotation settings](split.md). You
 
 [Learn more about ways and split tests](split.md)
 
+<a id="link"></a>
 ## Link and local file
 
 There are two main methods for using a flow: working with a link and working with a local file.
 
-![Link and local file](assets/img/en-link.png)
+![Link and local file](img/link.png)
 
 Both a local file, a link through the main server, and a link through the site store work the same way and use the same implementation mechanism. You can use any option you like with the same result.
 
-- **When running from a link**, you are using a flow link to fill traffic. It can use any of the [domains](domain.md) you parked. Links can be pasted to the main page of the domain. The central server or your [site repository](sites.md).
+- **When running from a link**, you are using a flow link to fill traffic. It can use any of the [domains](domain.md) you parked. Links can be pasted to the main page of the domain. The central server or your [site repository](sites.md) is responsible for maintaining the link.
 - **When working with a local file**, you download the client file and place it on your server or regular hosting. The tracker itself is responsible for the analytics of visits, the file on the server is responsible for downloading content and displaying content. A very convenient option for distributing responsibility to different servers.
 
+<a id="domains"></a>
 ## Domains and glue
 
 When using a link, it is not recommended to use the system domain - it may be blacklisted by advertising networks. Be sure to [park your own domains](domain.md) to send traffic.
 
-![Glue domain to the flow](assets/img/en-glue.png)
+![Glue domain to the flow](img/glue.png)
 
 Select a parked domain in the flow settings and the link will be changed to the new domain. You can also bind a domain to a flow. This will open the flow on the main page of the domain without specifying additional characters in the way.
 
 [Learn more about domain parking](domain.md)
 
+<a id="filtering"></a>
 ## Traffic filtering
 
 You can enable [traffic filters](filter.md) in the flow and send unwanted visits to trafficback.
 
-![Filter settings](assets/img/en-filter.png)
+![Filter settings](img/filter.png)
 
 Available filtering options:
 
@@ -97,11 +103,12 @@ Available filtering options:
 
 [Learn more about traffic filters](filter.md)
 
+<a id="integration"></a>
 ## Integration with affiliate networks
 
 The main task of the tracker is receiving notifications about successful actions in target networks. To do this, you need to set up links and sites to pass the click ID, and [postback](postback.md) to the target affiliate network.
 
-![Postback settings](assets/img/en-postback.png)
+![Postback settings](img/postback.png)
 
 Select the affiliate network you need in the "Integration" section and check the "Automatically add click ID to link" checkbox. Copy the received [postbacks](postback.md) and install them in the affiliate network.
 
@@ -109,6 +116,7 @@ If your network doesn't support server postbacks, you can enable tracking [using
 
 [Learn more about incoming postbacks](postback.md)
 
+<a id="tags"></a>
 ## Postbacks and tags
 
 In the flow settings, you can specify tags and macros to track traffic. The following parameters are available to you, which are collected in statistics:
@@ -123,7 +131,7 @@ In the flow settings, you can specify tags and macros to track traffic. The foll
 
 Statistics are generated only for these six tags. Other parameters and tags are ignored when recording a visit and do not participate in the creation of statistics. It makes no sense to use some `sub1` or `s2`, we will ignore them.
 
-![Tags and postbacks](assets/img/en-tags.png)
+![Tags and postbacks](img/tags.png)
 
 You can also use additional parameters that are not used in statistics, but can be used in postbacks, for example, to optimize mobile applications or ad networks:
 
@@ -145,7 +153,6 @@ You can also use hidden data. This data isn't displayed in the link and can only
 [Learn more about outgoing postbacks](tags.md)
 
 <a id="macros"></a>
-
 ## Macros in the link
 
 In the URL field in ways and trafficback, you can use macros. They will be replaced by the corresponding parameters at the time of transition.
@@ -189,4 +196,5 @@ In the URL field in ways and trafficback, you can use macros. They will be repla
 - `{hide5}` - hidden flow or way data field 5.
 - `{hide6}` - hidden flow or way data field 6.
 
+> [!TIP]
 > **Lifehack:** when working with local files, you can use the `{geo}` parameter in the link to open different files depending on the visitor's country, for example: `pages/{geo}.html`.

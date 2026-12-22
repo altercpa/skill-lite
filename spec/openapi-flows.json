@@ -1,2292 +1,3999 @@
 {
-  "openapi": "3.1.0",
-  "info": {
-    "title": "AlterCPA Lite — Flows & Ways API",
-    "version": "1.0.0",
-    "description": "Manage flows (traffic channels) and ways (destination paths within flows). All endpoints support scope parameter (must be in GET query string even when POSTing JSON). Success is HTTP 200; an error is answered with the HTTP status of its error code (400 generic, 401 key/auth, 402 unpaid, 403 access/ban, 404 no-id/bad-id/not-found, 500 app/func/db; bot answers 418) and repeated in the X-API-Status and X-API-Error headers."
-  },
-  "servers": [
-    {
-      "url": "https://{tracker}",
-      "variables": {
-        "tracker": {
-          "default": "example.com"
-        }
-      }
+ "openapi": "3.1.0",
+ "info": {
+  "title": "AlterCPA Lite API: flows",
+  "version": "1.0.0",
+  "description": "Generated from the reference pages. A parameter without a type has none stated there; nested response fields are described only in the reference. Outside /api a failure may come with HTTP status 200: read `status` and `error`."
+ },
+ "servers": [
+  {
+   "url": "https://{tracker}",
+   "variables": {
+    "tracker": {
+     "default": "domain.com",
+     "description": "The host of your tracker"
     }
-  ],
-  "security": [
-    {
-      "ApiToken": []
-    }
-  ],
-  "components": {
-    "securitySchemes": {
-      "ApiToken": {
-        "type": "apiKey",
-        "in": "query",
-        "name": "id",
-        "description": "Format: {user_id}-{api_key}"
-      }
-    },
-    "parameters": {
-      "Scope": {
-        "name": "scope",
-        "in": "query",
-        "schema": {
-          "type": "string",
-          "enum": [
-            "user",
-            "gang",
-            "team",
-            "admin",
-            "sys",
-            "system",
-            "all"
-          ]
-        },
-        "description": "Access scope. Must be in GET query string even when body is JSON. Default: user."
+   }
+  }
+ ],
+ "security": [
+  {
+   "token": []
+  }
+ ],
+ "paths": {
+  "/api/flows/list.json": {
+   "get": {
+    "operationId": "flowsListGet",
+    "summary": "Flow list",
+    "description": "Returns the list of flows page by page, newest first. The list can be filtered. In the administrator workspace without the `user` and `gang` filters, you get every flow on the server.\n\nReference: references/api-flows.md#list",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
       },
-      "FlowId": {
-        "name": "fid",
-        "in": "query",
-        "schema": {
-          "type": "integer"
-        },
-        "description": "Numeric flow ID. Alternative: flow= (symbolic code like ef1c)."
-      },
-      "FlowCode": {
-        "name": "flow",
-        "in": "query",
-        "schema": {
-          "type": "string"
-        },
-        "description": "Symbolic flow code (e.g. ef1c). Alternative: fid= (numeric)."
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "flow",
+      "in": "query",
+      "description": "Flow character code: return only this flow.",
+      "schema": {}
+     },
+     {
+      "name": "fid",
+      "in": "query",
+      "description": "Numeric flow ID: return only this flow.",
+      "schema": {
+       "type": "integer"
       }
-    },
-    "headers": {
-      "XApiStatus": {
-        "schema": {
-          "type": "string",
-          "enum": [
-            "ok",
-            "error"
-          ]
-        },
-        "description": "Result status repeated from the body"
-      },
-      "XApiError": {
-        "schema": {
-          "type": "string"
-        },
-        "description": "Error code repeated from the body"
+     },
+     {
+      "name": "uid",
+      "in": "query",
+      "description": "The same as `fid`.",
+      "schema": {}
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Filter by owner. In the team workspace, a member of your team; any other user gives the `scope` error. In the administrator workspace, any user. Ignored in the user workspace.",
+      "schema": {}
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "Filter by team. Administrator workspace only.",
+      "schema": {}
+     },
+     {
+      "name": "domain",
+      "in": "query",
+      "description": "Numeric ID of a parked domain: only the flows that use this domain.",
+      "schema": {
+       "type": "integer"
       }
-    },
+     },
+     {
+      "name": "search",
+      "in": "query",
+      "description": "Words to look for in the flow name.",
+      "schema": {}
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "description": "Page number, from 1. Default: 1.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "show",
+      "in": "query",
+      "description": "Flows per page. Zero or a negative number means 100. Default: 100.",
+      "schema": {}
+     },
+     {
+      "name": "short",
+      "in": "query",
+      "description": "`1` - only the main fields of a flow, see below. Default: the full format.",
+      "schema": {}
+     }
+    ],
     "responses": {
-      "BadRequest": {
-        "description": "Function-level error (HTTP 400): scope, user-required, limit-reached, no-name, no-way, create, add, access-denied, wrong-user, wrong-way; any error code not listed for another status.",
-        "headers": {
-          "X-API-Status": {
-            "$ref": "#/components/headers/XApiStatus"
-          },
-          "X-API-Error": {
-            "$ref": "#/components/headers/XApiError"
-          }
-        },
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ErrorResponse"
-            },
-            "example": {
-              "status": "error",
-              "error": "scope"
-            }
-          }
-        }
-      },
-      "Unauthorized": {
-        "description": "Error key (API key missing or wrong) or auth.",
-        "headers": {
-          "X-API-Status": {
-            "$ref": "#/components/headers/XApiStatus"
-          },
-          "X-API-Error": {
-            "$ref": "#/components/headers/XApiError"
-          }
-        },
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ErrorResponse"
-            },
-            "example": {
-              "status": "error",
-              "error": "key"
-            }
-          }
-        }
-      },
-      "PaymentRequired": {
-        "description": "Error unpaid (active subscription required).",
-        "headers": {
-          "X-API-Status": {
-            "$ref": "#/components/headers/XApiStatus"
-          },
-          "X-API-Error": {
-            "$ref": "#/components/headers/XApiError"
-          }
-        },
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ErrorResponse"
-            },
-            "example": {
-              "status": "error",
-              "error": "unpaid"
-            }
-          }
-        }
-      },
-      "Forbidden": {
-        "description": "Error ban (user banned or inactive) or access.",
-        "headers": {
-          "X-API-Status": {
-            "$ref": "#/components/headers/XApiStatus"
-          },
-          "X-API-Error": {
-            "$ref": "#/components/headers/XApiError"
-          }
-        },
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ErrorResponse"
-            },
-            "example": {
-              "status": "error",
-              "error": "ban"
-            }
-          }
-        }
-      },
-      "NotFound": {
-        "description": "no-id (flow or way id missing), bad-id (flow not found).",
-        "headers": {
-          "X-API-Status": {
-            "$ref": "#/components/headers/XApiStatus"
-          },
-          "X-API-Error": {
-            "$ref": "#/components/headers/XApiError"
-          }
-        },
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ErrorResponse"
-            },
-            "example": {
-              "status": "error",
-              "error": "bad-id"
-            }
-          }
-        }
-      },
-      "ServerError": {
-        "description": "Error db (database failure); framework errors func/app.",
-        "headers": {
-          "X-API-Status": {
-            "$ref": "#/components/headers/XApiStatus"
-          },
-          "X-API-Error": {
-            "$ref": "#/components/headers/XApiError"
-          }
-        },
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ErrorResponse"
-            },
-            "example": {
-              "status": "error",
-              "error": "db"
-            }
-          }
-        }
-      }
-    },
-    "schemas": {
-      "ErrorResponse": {
-        "type": "object",
-        "required": [
-          "status",
-          "error"
-        ],
-        "properties": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
           "status": {
-            "type": "string",
-            "enum": [
-              "error"
-            ]
+           "description": "`ok` on success, `error` on failure."
           },
           "error": {
-            "type": "string",
-            "description": "scope, unpaid, no-id, bad-id, wrong-way, access-denied, wrong-user, no-name, no-way, limit-reached, user-required, create, add"
-          }
-        }
-      },
-      "FlowFilter": {
-        "type": "object",
-        "properties": {
-          "filter": {
-            "type": "integer",
-            "description": "Cloaking filter campaign ID"
-          },
-          "bots": {
-            "type": "boolean"
-          },
-          "filters": {
-            "type": "boolean"
-          },
-          "geo": {
-            "type": "boolean"
-          },
-          "lang": {
-            "type": "boolean"
-          },
-          "adid": {
-            "type": "boolean"
-          },
-          "geos": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Allowed country codes"
-          },
-          "url": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          },
-          "site": {
-            "type": "integer",
-            "description": "Traffic-back site ID"
-          },
-          "spath": {
-            "type": [
-              "boolean",
-              "string"
-            ],
-            "description": "Path to white site on storage"
-          },
-          "method": {
-            "type": "integer"
-          }
-        }
-      },
-      "FlowTags": {
-        "type": "object",
-        "properties": {
-          "source": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          },
-          "campaign": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          },
-          "content": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          },
-          "term": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          },
-          "medium": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          },
-          "subid": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          },
-          "data1": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          },
-          "data2": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          },
-          "data3": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          },
-          "data4": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          },
-          "data5": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          },
-          "hide1": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          },
-          "hide2": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          },
-          "hide3": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          },
-          "hide4": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          },
-          "hide5": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          },
-          "hide6": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          },
-          "cpc": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          },
-          "cur": {
-            "type": "string",
-            "default": "usd"
-          }
-        }
-      },
-      "FlowStats": {
-        "type": "object",
-        "properties": {
-          "cr": {
-            "type": "number"
-          },
-          "epc": {
-            "type": "number"
-          },
-          "appr": {
-            "type": "number"
-          },
-          "money": {
-            "type": "number"
-          }
-        }
-      },
-      "FlowPostback": {
-        "type": "object",
-        "properties": {
-          "global": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          },
-          "new": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          },
-          "hold": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          },
-          "approve": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          },
-          "cancel": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          },
-          "trash": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          }
-        }
-      },
-      "Flow": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "integer"
-          },
-          "user": {
-            "type": "integer"
-          },
-          "gang": {
-            "type": "integer"
-          },
-          "name": {
-            "type": "string"
-          },
-          "domain": {
-            "type": "integer",
-            "description": "Parked domain ID (0 = none)"
-          },
-          "code": {
-            "type": "string",
-            "description": "Symbolic flow code (e.g. ef1c)"
-          },
-          "url": {
-            "type": "string",
-            "description": "Click URL"
-          },
-          "gif": {
-            "type": "string",
-            "description": "Pixel img tag HTML"
-          },
-          "algo": {
-            "type": "integer",
-            "description": "0=Round-robin, 1=Random, 2=CR, 3=EPC, 4=Best-CR, 5=Best-EPC, 6=Weighted, 7=Manual, 8=Smart"
-          },
-          "direct": {
-            "type": "integer",
-            "description": "% traffic to best way (0-100)"
-          },
-          "rotor": {
-            "type": "integer"
-          },
-          "template": {
-            "type": "integer"
-          },
-          "nostore": {
-            "type": "integer"
-          },
-          "simple": {
-            "type": "boolean"
-          },
-          "autourl": {
-            "type": "boolean"
-          },
-          "nocookie": {
-            "type": "integer",
-            "enum": [
-              0,
-              1,
-              2
-            ]
-          },
-          "pixel": {
-            "type": "boolean"
-          },
-          "filter": {
-            "$ref": "#/components/schemas/FlowFilter"
-          },
-          "tags": {
-            "$ref": "#/components/schemas/FlowTags"
-          },
-          "stats": {
-            "$ref": "#/components/schemas/FlowStats"
-          },
-          "postback": {
-            "$ref": "#/components/schemas/FlowPostback"
-          }
-        }
-      },
-      "FlowShort": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "integer"
-          },
-          "user": {
-            "type": "integer"
-          },
-          "gang": {
-            "type": "integer"
-          },
-          "name": {
-            "type": "string"
-          },
-          "code": {
-            "type": "string"
-          },
-          "url": {
-            "type": "string"
-          }
-        }
-      },
-      "Way": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "integer"
-          },
-          "flow": {
-            "type": "integer",
-            "description": "Parent flow ID"
-          },
-          "name": {
-            "type": "string"
-          },
-          "active": {
-            "type": "boolean"
-          },
-          "nostore": {
-            "type": "integer"
-          },
-          "prio": {
-            "type": "integer",
-            "minimum": -9,
-            "maximum": 9
-          },
-          "site": {
-            "type": "integer",
-            "description": "Site ID from storage"
-          },
-          "spath": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          },
-          "url": {
-            "type": "string",
-            "description": "Destination URL (macros supported)"
-          },
-          "method": {
-            "type": "string",
-            "enum": [
-              "http302",
-              "http301",
-              "redirect",
-              "jsgo",
-              "iframe",
-              "proxy",
-              "curl",
-              "local",
-              "site",
-              "error",
-              "blank",
-              "raw"
-            ]
-          },
-          "nxsite": {
-            "type": "integer"
-          },
-          "nxpath": {
-            "type": [
-              "boolean",
-              "string"
-            ]
-          },
-          "nxurl": {
-            "type": "string"
-          },
-          "nxmethod": {
-            "type": "string"
-          },
-          "pos": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "Traffic weight"
-          },
-          "w1": {
-            "type": "boolean",
-            "description": "Monday"
-          },
-          "w2": {
-            "type": "boolean",
-            "description": "Tuesday"
-          },
-          "w3": {
-            "type": "boolean",
-            "description": "Wednesday"
-          },
-          "w4": {
-            "type": "boolean",
-            "description": "Thursday"
-          },
-          "w5": {
-            "type": "boolean",
-            "description": "Friday"
-          },
-          "w6": {
-            "type": "boolean",
-            "description": "Saturday"
-          },
-          "w7": {
-            "type": "boolean",
-            "description": "Sunday"
-          },
-          "from": {
-            "type": "string",
-            "description": "Schedule start time HH:MM"
-          },
-          "to": {
-            "type": "string",
-            "description": "Schedule end time HH:MM"
-          },
-          "tz": {
-            "type": "string",
-            "description": "Timezone identifier"
-          },
-          "shift": {
-            "type": "integer"
-          },
-          "limit": {
-            "type": "integer",
-            "description": "Cap period: 0=no, 1=day, 2=week, 3=month, 4=total, 5=hour, 6=15min, 7=30min"
-          },
-          "cap": {
-            "type": "integer",
-            "description": "Lead limit per period (0=unlimited)"
-          },
-          "goal": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "Cap goal encoding: 0 = any lead (no goal condition), 1 = leads with no goal, n+1 = leads tagged with goal slot n. The cap counts the leads whose own goal equals max(0, goal - 1)."
-          },
-          "status": {
-            "type": "integer"
-          },
-          "geo": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "nogeo": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "mobile": {
-            "type": "integer",
-            "enum": [
-              0,
-              1,
-              2,
-              3,
-              4
-            ]
-          },
-          "bots": {
-            "type": "boolean"
-          },
-          "adid": {
-            "type": "boolean"
-          },
-          "filter": {
-            "type": "integer"
-          },
-          "filters": {
-            "type": "boolean"
-          },
-          "lang": {
-            "type": "boolean"
-          },
-          "uwl": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "ubl": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "cr": {
-            "type": "number"
-          },
-          "epc": {
-            "type": "number"
-          },
-          "appr": {
-            "type": "number"
-          },
-          "money": {
-            "type": "number"
-          },
-          "crg": {
-            "type": "object",
-            "description": "CR by geo (JSON map)"
-          },
-          "epcg": {
-            "type": "object",
-            "description": "EPC by geo"
-          },
-          "hide1": {
-            "type": "string"
-          },
-          "hide2": {
-            "type": "string"
-          },
-          "hide3": {
-            "type": "string"
-          },
-          "hide4": {
-            "type": "string"
-          },
-          "hide5": {
-            "type": "string"
-          },
-          "hide6": {
-            "type": "string"
-          }
-        }
-      },
-      "FlowWithWays": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/Flow"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "ways": {
-                "type": "object",
-                "additionalProperties": {
-                  "$ref": "#/components/schemas/Way"
-                },
-                "description": "Ways keyed by way ID"
-              }
-            }
-          }
-        ]
-      },
-      "FlowListResponse": {
-        "type": "object",
-        "required": [
-          "status",
-          "total",
-          "page",
-          "show",
-          "data"
-        ],
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "ok"
-            ]
+           "description": "Error code, only when `status` is `error`."
           },
           "total": {
-            "type": "integer"
+           "type": "integer",
+           "description": "Number of flows that match the filters."
           },
           "page": {
-            "type": "integer"
+           "description": "Current page."
           },
           "show": {
-            "type": "integer"
+           "description": "Page size."
           },
           "data": {
-            "type": "object",
-            "additionalProperties": {
-              "oneOf": [
-                {
-                  "$ref": "#/components/schemas/Flow"
-                },
-                {
-                  "$ref": "#/components/schemas/FlowShort"
-                }
-              ]
-            },
-            "description": "Flows keyed by flow ID"
+           "description": "Flows: an object keyed by numeric flow ID. If nothing is found, an empty list `[]`. Item fields are described below."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "total": 1,
+         "page": 1,
+         "show": 100,
+         "data": {
+          "12345": {
+           "id": 12345,
+           "user": 7,
+           "gang": 0,
+           "name": "My flow",
+           "domain": 0,
+           "code": "a1b2c3d4e5f60718",
+           "url": "https://click.domain.com/a1b2c3d4e5f60718?utm_source=fb&utm_campaign=spring&subid=s1&cpc=0.4",
+           "algo": 3,
+           "direct": 50,
+           "rotor": 0,
+           "template": 0,
+           "nostore": 0,
+           "simple": false,
+           "autourl": true,
+           "nocookie": 0,
+           "pixel": true,
+           "filter": {
+            "filter": 0,
+            "bots": true,
+            "filters": false,
+            "geo": true,
+            "lang": false,
+            "adid": false,
+            "geos": [
+             "us",
+             "ca"
+            ],
+            "url": false,
+            "site": 0,
+            "spath": false,
+            "method": 0
+           },
+           "tags": {
+            "source": "fb",
+            "campaign": "spring",
+            "content": false,
+            "term": false,
+            "medium": false,
+            "subid": "s1",
+            "data1": false,
+            "data2": false,
+            "cpc": "0.4",
+            "cur": "usd"
+           },
+           "stats": {
+            "cr": 2.4,
+            "epc": 0.18,
+            "appr": 61.5,
+            "money": 1204.5
+           },
+           "postback": {
+            "global": false,
+            "new": "https://tracker.example.com/pb?lead={click}",
+            "hold": false,
+            "approve": false,
+            "cancel": false,
+            "trash": false
+           }
+          }
+         }
         }
+       }
       }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
     }
+   },
+   "post": {
+    "operationId": "flowsListPost",
+    "summary": "Flow list",
+    "description": "Returns the list of flows page by page, newest first. The list can be filtered. In the administrator workspace without the `user` and `gang` filters, you get every flow on the server.\n\nReference: references/api-flows.md#list",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "flow": {
+          "description": "Flow character code: return only this flow."
+         },
+         "fid": {
+          "type": "integer",
+          "description": "Numeric flow ID: return only this flow."
+         },
+         "uid": {
+          "description": "The same as `fid`."
+         },
+         "user": {
+          "description": "Filter by owner. In the team workspace, a member of your team; any other user gives the `scope` error. In the administrator workspace, any user. Ignored in the user workspace."
+         },
+         "gang": {
+          "description": "Filter by team. Administrator workspace only."
+         },
+         "domain": {
+          "type": "integer",
+          "description": "Numeric ID of a parked domain: only the flows that use this domain."
+         },
+         "search": {
+          "description": "Words to look for in the flow name."
+         },
+         "page": {
+          "type": "integer",
+          "description": "Page number, from 1. Default: 1."
+         },
+         "show": {
+          "description": "Flows per page. Zero or a negative number means 100. Default: 100."
+         },
+         "short": {
+          "description": "`1` - only the main fields of a flow, see below. Default: the full format."
+         }
+        }
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "flow": {
+          "description": "Flow character code: return only this flow."
+         },
+         "fid": {
+          "type": "integer",
+          "description": "Numeric flow ID: return only this flow."
+         },
+         "uid": {
+          "description": "The same as `fid`."
+         },
+         "user": {
+          "description": "Filter by owner. In the team workspace, a member of your team; any other user gives the `scope` error. In the administrator workspace, any user. Ignored in the user workspace."
+         },
+         "gang": {
+          "description": "Filter by team. Administrator workspace only."
+         },
+         "domain": {
+          "type": "integer",
+          "description": "Numeric ID of a parked domain: only the flows that use this domain."
+         },
+         "search": {
+          "description": "Words to look for in the flow name."
+         },
+         "page": {
+          "type": "integer",
+          "description": "Page number, from 1. Default: 1."
+         },
+         "show": {
+          "description": "Flows per page. Zero or a negative number means 100. Default: 100."
+         },
+         "short": {
+          "description": "`1` - only the main fields of a flow, see below. Default: the full format."
+         }
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "total": {
+           "type": "integer",
+           "description": "Number of flows that match the filters."
+          },
+          "page": {
+           "description": "Current page."
+          },
+          "show": {
+           "description": "Page size."
+          },
+          "data": {
+           "description": "Flows: an object keyed by numeric flow ID. If nothing is found, an empty list `[]`. Item fields are described below."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "total": 1,
+         "page": 1,
+         "show": 100,
+         "data": {
+          "12345": {
+           "id": 12345,
+           "user": 7,
+           "gang": 0,
+           "name": "My flow",
+           "domain": 0,
+           "code": "a1b2c3d4e5f60718",
+           "url": "https://click.domain.com/a1b2c3d4e5f60718?utm_source=fb&utm_campaign=spring&subid=s1&cpc=0.4",
+           "algo": 3,
+           "direct": 50,
+           "rotor": 0,
+           "template": 0,
+           "nostore": 0,
+           "simple": false,
+           "autourl": true,
+           "nocookie": 0,
+           "pixel": true,
+           "filter": {
+            "filter": 0,
+            "bots": true,
+            "filters": false,
+            "geo": true,
+            "lang": false,
+            "adid": false,
+            "geos": [
+             "us",
+             "ca"
+            ],
+            "url": false,
+            "site": 0,
+            "spath": false,
+            "method": 0
+           },
+           "tags": {
+            "source": "fb",
+            "campaign": "spring",
+            "content": false,
+            "term": false,
+            "medium": false,
+            "subid": "s1",
+            "data1": false,
+            "data2": false,
+            "cpc": "0.4",
+            "cur": "usd"
+           },
+           "stats": {
+            "cr": 2.4,
+            "epc": 0.18,
+            "appr": 61.5,
+            "money": 1204.5
+           },
+           "postback": {
+            "global": false,
+            "new": "https://tracker.example.com/pb?lead={click}",
+            "hold": false,
+            "approve": false,
+            "cancel": false,
+            "trash": false
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
   },
-  "paths": {
-    "/api/flows/list.json": {
-      "get": {
-        "operationId": "flowsList",
-        "summary": "Paginated flow list",
-        "tags": [
-          "Flows"
-        ],
-        "description": "Error codes by HTTP status: 400 scope; 402 unpaid.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          },
-          {
-            "name": "user",
-            "in": "query",
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "name": "gang",
-            "in": "query",
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "name": "flow",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Symbolic flow code filter"
-          },
-          {
-            "name": "fid",
-            "in": "query",
-            "schema": {
-              "type": "integer"
-            },
-            "description": "Numeric flow ID filter"
-          },
-          {
-            "name": "uid",
-            "in": "query",
-            "schema": {
-              "type": "integer"
-            },
-            "description": "Alias for fid"
-          },
-          {
-            "name": "domain",
-            "in": "query",
-            "schema": {
-              "type": "integer"
-            },
-            "description": "Filter by parked domain ID"
-          },
-          {
-            "name": "search",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "default": 1
-            }
-          },
-          {
-            "name": "show",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "default": 100
-            },
-            "description": "0 is replaced with 100"
-          },
-          {
-            "name": "short",
-            "in": "query",
-            "schema": {
-              "type": "boolean"
-            },
-            "description": "Short format: only id, user, gang, name, code, url"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Flow list.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FlowListResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "402": {
-            "$ref": "#/components/responses/PaymentRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
+  "/api/flows/get.json": {
+   "get": {
+    "operationId": "flowsGetGet",
+    "summary": "Get flow",
+    "description": "Returns a flow with all its settings and all its ways.\n\nReference: references/api-flows.md#get",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "flow",
+      "in": "query",
+      "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used.",
+      "schema": {}
+     },
+     {
+      "name": "fid",
+      "in": "query",
+      "description": "Numeric flow ID. Required unless `flow` is given.",
+      "schema": {
+       "type": "integer"
       }
-    },
-    "/api/flows/get.json": {
-      "get": {
-        "operationId": "flowsGet",
-        "summary": "Get single flow with ways",
-        "tags": [
-          "Flows"
-        ],
-        "description": "Error codes by HTTP status: 400 scope, access-denied, wrong-user; 402 unpaid; 404 no-id, bad-id.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
           },
-          {
-            "$ref": "#/components/parameters/FlowCode"
+          "error": {
+           "description": "Error code, only when `status` is `error`."
           },
-          {
-            "$ref": "#/components/parameters/FlowId"
-          },
-          {
-            "name": "user",
-            "in": "query",
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "name": "gang",
-            "in": "query",
-            "schema": {
-              "type": "integer"
-            }
+          "data": {
+           "description": "The flow with its ways, see below."
           }
-        ],
-        "responses": {
-          "200": {
-            "description": "Flow with ways.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/FlowWithWays"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "402": {
-            "$ref": "#/components/responses/PaymentRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    },
-    "/api/flows/file.json": {
-      "get": {
-        "operationId": "flowsFile",
-        "summary": "Get TDS client PHP file",
-        "tags": [
-          "Flows"
-        ],
-        "description": "Use .raw extension for file download. Other formats return file content as string in data field. Error codes by HTTP status: 400 scope, access-denied, wrong-user; 402 unpaid; 404 no-id, bad-id.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          },
-          {
-            "$ref": "#/components/parameters/FlowCode"
-          },
-          {
-            "$ref": "#/components/parameters/FlowId"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "File content as string, or file download (raw format).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
-                    },
-                    "data": {
-                      "type": "string",
-                      "description": "PHP file content"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "402": {
-            "$ref": "#/components/responses/PaymentRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    },
-    "/api/flows/caps.json": {
-      "get": {
-        "operationId": "flowsCaps",
-        "summary": "Current lead caps per way",
-        "tags": [
-          "Flows"
-        ],
-        "description": "Error codes by HTTP status: 400 scope, access-denied, wrong-user; 402 unpaid; 404 no-id, bad-id.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          },
-          {
-            "$ref": "#/components/parameters/FlowCode"
-          },
-          {
-            "$ref": "#/components/parameters/FlowId"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Cap status by way ID.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
-                    },
-                    "data": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "integer"
-                          },
-                          "name": {
-                            "type": "string"
-                          },
-                          "active": {
-                            "type": "boolean"
-                          },
-                          "available": {
-                            "type": "boolean",
-                            "description": "false when cap > 0 and leads >= cap"
-                          },
-                          "cap": {
-                            "type": "integer",
-                            "description": "Configured limit (0=unlimited)"
-                          },
-                          "leads": {
-                            "type": "integer",
-                            "description": "Current leads in period (0 if cap not set)"
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "402": {
-            "$ref": "#/components/responses/PaymentRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    },
-    "/api/flows/create.json": {
-      "post": {
-        "operationId": "flowsCreate",
-        "summary": "Create new flow",
-        "tags": [
-          "Flows"
-        ],
-        "description": "Error codes by HTTP status: 400 scope, user-required, limit-reached, no-name, no-way, create; 402 unpaid.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "name"
-                ],
-                "properties": {
-                  "name": {
-                    "type": "string"
-                  },
-                  "url": {
-                    "type": "string",
-                    "description": "Initial way URL (required if site not provided)"
-                  },
-                  "site": {
-                    "type": "integer",
-                    "description": "Initial way site ID from storage (required if url not provided)"
-                  },
-                  "method": {
-                    "type": "integer",
-                    "enum": [
-                      0,
-                      1,
-                      2,
-                      3,
-                      4,
-                      5,
-                      6,
-                      7,
-                      8,
-                      9
-                    ],
-                    "description": "0=http302, 1=http301, 2=redirect, 3=iframe, 4=proxy, 5=curl, 6=local, 7=error, 8=blank, 9=jsgo",
-                    "default": 0
-                  },
-                  "simple": {
-                    "type": [
-                      "integer",
-                      "boolean"
-                    ],
-                    "description": "Simplified mode — single way named Default"
-                  },
-                  "user": {
-                    "type": "integer",
-                    "description": "Owner user ID (required for admin/gang scope)"
-                  },
-                  "gang": {
-                    "type": "integer",
-                    "description": "For admin scope"
-                  }
-                }
-              }
-            },
-            "application/json": {
-              "schema": {
-                "type": "object"
-              }
-            }
-          }
+         }
         },
-        "responses": {
-          "200": {
-            "description": "Created flow with ways.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/FlowWithWays"
-                    }
-                  }
-                }
-              }
-            }
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12345,
+          "user": 7,
+          "gang": 0,
+          "name": "My flow",
+          "domain": 0,
+          "code": "a1b2c3d4e5f60718",
+          "url": "https://click.domain.com/a1b2c3d4e5f60718?utm_source=fb&utm_campaign=spring&subid=s1&cpc=0.4",
+          "gif": "<img src=\"https://click.domain.com/a1b2c3d4e5f60718/pixel.gif\" alt=\"\" width=\"1\" height=\"1\" />",
+          "algo": 3,
+          "direct": 50,
+          "rotor": 0,
+          "template": 0,
+          "nostore": 0,
+          "simple": false,
+          "autourl": true,
+          "nocookie": 0,
+          "pixel": true,
+          "filter": {
+           "filter": 0,
+           "bots": true,
+           "filters": false,
+           "geo": true,
+           "lang": false,
+           "adid": false,
+           "geos": [
+            "us",
+            "ca"
+           ],
+           "url": false,
+           "site": 0,
+           "spath": false,
+           "method": 0
           },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
+          "tags": {
+           "source": "fb",
+           "campaign": "spring",
+           "content": false,
+           "term": false,
+           "medium": false,
+           "subid": "s1",
+           "data1": false,
+           "data2": false,
+           "data3": false,
+           "data4": false,
+           "data5": false,
+           "hide1": false,
+           "hide2": false,
+           "hide3": false,
+           "hide4": false,
+           "hide5": false,
+           "hide6": false,
+           "cpc": "0.4",
+           "cur": "usd"
           },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
+          "stats": {
+           "cr": 2.4,
+           "epc": 0.18,
+           "appr": 61.5,
+           "money": 1204.5
           },
-          "402": {
-            "$ref": "#/components/responses/PaymentRequired"
+          "postback": {
+           "global": false,
+           "new": "https://tracker.example.com/pb?lead={click}",
+           "hold": false,
+           "approve": false,
+           "cancel": false,
+           "trash": false
           },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    },
-    "/api/flows/clone.json": {
-      "post": {
-        "operationId": "flowsClone",
-        "summary": "Clone existing flow",
-        "tags": [
-          "Flows"
-        ],
-        "description": "Error codes by HTTP status: 400 scope, access-denied, wrong-user, limit-reached, no-name, create; 402 unpaid; 404 no-id, bad-id.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "name"
-                ],
-                "properties": {
-                  "flow": {
-                    "type": "string",
-                    "description": "Source flow symbolic code"
-                  },
-                  "fid": {
-                    "type": "integer",
-                    "description": "Source flow numeric ID"
-                  },
-                  "name": {
-                    "type": "string",
-                    "description": "New flow name"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Cloned flow with ways.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/FlowWithWays"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "402": {
-            "$ref": "#/components/responses/PaymentRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    },
-    "/api/flows/change.json": {
-      "post": {
-        "operationId": "flowsChange",
-        "summary": "Edit flow settings",
-        "tags": [
-          "Flows"
-        ],
-        "description": "Partial update — only provided fields are changed. POST wins over GET on collision. Error codes by HTTP status: 400 scope, access-denied, wrong-user, create; 402 unpaid; 404 no-id, bad-id.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          },
-          {
-            "$ref": "#/components/parameters/FlowCode"
-          },
-          {
-            "$ref": "#/components/parameters/FlowId"
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string"
-                  },
-                  "domain": {
-                    "type": "integer"
-                  },
-                  "algo": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 8
-                  },
-                  "direct": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 100
-                  },
-                  "rotor": {
-                    "type": "integer",
-                    "enum": [
-                      0,
-                      1
-                    ]
-                  },
-                  "template": {
-                    "type": "integer"
-                  },
-                  "nostore": {
-                    "type": "integer",
-                    "enum": [
-                      0,
-                      1,
-                      2
-                    ]
-                  },
-                  "simple": {
-                    "type": [
-                      "integer",
-                      "boolean"
-                    ]
-                  },
-                  "autourl": {
-                    "type": [
-                      "integer",
-                      "boolean"
-                    ]
-                  },
-                  "pixel": {
-                    "type": [
-                      "integer",
-                      "boolean"
-                    ]
-                  },
-                  "nocookie": {
-                    "type": "integer",
-                    "enum": [
-                      0,
-                      1,
-                      2
-                    ]
-                  },
-                  "filter": {
-                    "type": "integer",
-                    "description": "Cloaking filter ID (must be owned by same user)"
-                  },
-                  "bots": {
-                    "type": [
-                      "integer",
-                      "boolean"
-                    ]
-                  },
-                  "filters": {
-                    "type": [
-                      "integer",
-                      "boolean"
-                    ]
-                  },
-                  "geo": {
-                    "type": [
-                      "integer",
-                      "boolean"
-                    ]
-                  },
-                  "lang": {
-                    "type": [
-                      "integer",
-                      "boolean"
-                    ]
-                  },
-                  "adid": {
-                    "type": [
-                      "integer",
-                      "boolean"
-                    ]
-                  },
-                  "geos": {
-                    "description": "ISO country codes. ww/zz = reset.",
-                    "oneOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
-                      }
-                    ]
-                  },
-                  "back": {
-                    "type": "string",
-                    "description": "Traffic-back URL"
-                  },
-                  "site": {
-                    "type": "integer"
-                  },
-                  "method": {
-                    "type": "integer"
-                  },
-                  "utms": {
-                    "type": "string"
-                  },
-                  "utmc": {
-                    "type": "string"
-                  },
-                  "utmn": {
-                    "type": "string"
-                  },
-                  "utmt": {
-                    "type": "string"
-                  },
-                  "utmm": {
-                    "type": "string"
-                  },
-                  "subid": {
-                    "type": "string"
-                  },
-                  "data1": {
-                    "type": "string"
-                  },
-                  "data2": {
-                    "type": "string"
-                  },
-                  "data3": {
-                    "type": "string"
-                  },
-                  "data4": {
-                    "type": "string"
-                  },
-                  "data5": {
-                    "type": "string"
-                  },
-                  "hide1": {
-                    "type": "string"
-                  },
-                  "hide2": {
-                    "type": "string"
-                  },
-                  "hide3": {
-                    "type": "string"
-                  },
-                  "hide4": {
-                    "type": "string"
-                  },
-                  "hide5": {
-                    "type": "string"
-                  },
-                  "hide6": {
-                    "type": "string"
-                  },
-                  "cpc": {
-                    "type": "string"
-                  },
-                  "cur": {
-                    "type": "string",
-                    "minLength": 3,
-                    "maxLength": 3
-                  },
-                  "pbglobal": {
-                    "type": "string"
-                  },
-                  "pbnew": {
-                    "type": "string"
-                  },
-                  "pbhold": {
-                    "type": "string"
-                  },
-                  "pbapprove": {
-                    "type": "string"
-                  },
-                  "pbcancel": {
-                    "type": "string"
-                  },
-                  "pbtrash": {
-                    "type": "string"
-                  }
-                }
-              }
+          "ways": {
+           "679": {
+            "id": 679,
+            "name": "Reserve",
+            "active": true,
+            "nostore": 0,
+            "prio": 1,
+            "site": 0,
+            "spath": false,
+            "url": "https://reserve.example.com/offer",
+            "method": 1,
+            "nxsite": 0,
+            "nxpath": false,
+            "nxurl": "https://reserve.example.com/next",
+            "nxmethod": 2,
+            "pos": 30,
+            "w1": true,
+            "w2": true,
+            "w3": true,
+            "w4": true,
+            "w5": true,
+            "w6": false,
+            "w7": false,
+            "from": 900,
+            "to": 1830,
+            "tz": "America/New_York",
+            "shift": 0,
+            "limit": 1,
+            "cap": 50,
+            "goal": 1,
+            "status": 3,
+            "geo": [
+             "us",
+             "ca"
+            ],
+            "nogeo": [
+             "ru"
+            ],
+            "mobile": 1,
+            "bots": true,
+            "adid": false,
+            "filter": false,
+            "filters": false,
+            "lang": false,
+            "uwl": [
+             "promo"
+            ],
+            "ubl": [
+             "test"
+            ],
+            "cr": 3.1,
+            "epc": 0.22,
+            "appr": 58.3,
+            "money": 312.8,
+            "crg": {
+             "us": 3.4,
+             "ca": 2.2
             },
-            "application/json": {
-              "schema": {
-                "type": "object"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated flow with ways.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/FlowWithWays"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "402": {
-            "$ref": "#/components/responses/PaymentRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    },
-    "/api/flows/remove.json": {
-      "post": {
-        "operationId": "flowsRemove",
-        "summary": "Delete flow",
-        "tags": [
-          "Flows"
-        ],
-        "description": "Deletes flow and all its ways. The click and lead statistics of the flow are NOT deleted. Error codes by HTTP status: 400 scope, access-denied, wrong-user, create; 402 unpaid; 404 no-id, bad-id.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          },
-          {
-            "$ref": "#/components/parameters/FlowCode"
-          },
-          {
-            "$ref": "#/components/parameters/FlowId"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Deleted flow data.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/Flow"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "402": {
-            "$ref": "#/components/responses/PaymentRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    },
-    "/api/flows/add.json": {
-      "post": {
-        "operationId": "flowsAdd",
-        "summary": "Add way to flow",
-        "tags": [
-          "Ways"
-        ],
-        "description": "Error codes by HTTP status: 400 scope, access-denied, wrong-user, no-name, no-way, add; 402 unpaid; 404 no-id, bad-id.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "name"
-                ],
-                "properties": {
-                  "flow": {
-                    "type": "string"
-                  },
-                  "fid": {
-                    "type": "integer"
-                  },
-                  "name": {
-                    "type": "string"
-                  },
-                  "url": {
-                    "type": "string",
-                    "description": "Destination URL (required if site not provided)"
-                  },
-                  "site": {
-                    "type": "integer",
-                    "description": "Site ID from storage (required if url not provided)"
-                  },
-                  "method": {
-                    "type": "integer"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Created way with flow field.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/Way"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "402": {
-            "$ref": "#/components/responses/PaymentRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    },
-    "/api/flows/copy.json": {
-      "post": {
-        "operationId": "flowsCopy",
-        "summary": "Copy a way",
-        "tags": [
-          "Ways"
-        ],
-        "description": "Copies a way to the same flow or to another flow. Cross-flow copy is allowed only within the same user. Error codes by HTTP status: 400 scope, access-denied, wrong-user, wrong-way, no-name, create; 402 unpaid; 404 no-id, bad-id.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "way",
-                  "name"
-                ],
-                "properties": {
-                  "way": {
-                    "type": "integer",
-                    "description": "Source way ID"
-                  },
-                  "name": {
-                    "type": "string",
-                    "description": "New way name"
-                  },
-                  "flow": {
-                    "type": "string",
-                    "description": "Target flow symbolic code (default: same flow)"
-                  },
-                  "fid": {
-                    "type": "integer",
-                    "description": "Target flow numeric ID"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "New way with flow.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/Way"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "402": {
-            "$ref": "#/components/responses/PaymentRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    },
-    "/api/flows/edit.json": {
-      "post": {
-        "operationId": "flowsEdit",
-        "summary": "Edit way settings",
-        "tags": [
-          "Ways"
-        ],
-        "description": "Partial update of way fields. POST wins over GET. Error codes by HTTP status: 400 scope, access-denied, wrong-user, wrong-way, create; 402 unpaid; 404 no-id, bad-id.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "way"
-                ],
-                "properties": {
-                  "way": {
-                    "type": "integer"
-                  },
-                  "name": {
-                    "type": "string"
-                  },
-                  "site": {
-                    "type": "integer"
-                  },
-                  "url": {
-                    "type": "string"
-                  },
-                  "active": {
-                    "type": "integer",
-                    "enum": [
-                      0,
-                      1
-                    ]
-                  },
-                  "method": {
-                    "type": "integer"
-                  },
-                  "nostore": {
-                    "type": "integer",
-                    "enum": [
-                      0,
-                      1
-                    ]
-                  },
-                  "pos": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
-                  "prio": {
-                    "type": "integer",
-                    "minimum": -9,
-                    "maximum": 9
-                  },
-                  "wd1": {
-                    "type": [
-                      "integer",
-                      "boolean"
-                    ]
-                  },
-                  "wd2": {
-                    "type": [
-                      "integer",
-                      "boolean"
-                    ]
-                  },
-                  "wd3": {
-                    "type": [
-                      "integer",
-                      "boolean"
-                    ]
-                  },
-                  "wd4": {
-                    "type": [
-                      "integer",
-                      "boolean"
-                    ]
-                  },
-                  "wd5": {
-                    "type": [
-                      "integer",
-                      "boolean"
-                    ]
-                  },
-                  "wd6": {
-                    "type": [
-                      "integer",
-                      "boolean"
-                    ]
-                  },
-                  "wd7": {
-                    "type": [
-                      "integer",
-                      "boolean"
-                    ]
-                  },
-                  "fh": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 23
-                  },
-                  "fm": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 59
-                  },
-                  "th": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 23
-                  },
-                  "tm": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 59
-                  },
-                  "limit": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 7,
-                    "description": "0=no, 1=day, 2=week, 3=month, 4=total, 5=hour, 6=15min, 7=30min"
-                  },
-                  "cap": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
-                  "goal": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "description": "Cap goal encoding: 0 = any lead (no goal condition), 1 = leads with no goal, n+1 = leads tagged with goal slot n; a negative value is stored as 0. The cap counts the leads whose own goal equals max(0, goal - 1)."
-                  },
-                  "status": {
-                    "type": "integer"
-                  },
-                  "tz": {
-                    "type": "string"
-                  },
-                  "nxsite": {
-                    "type": "integer"
-                  },
-                  "nxurl": {
-                    "type": "string"
-                  },
-                  "nxmethod": {
-                    "type": "integer"
-                  },
-                  "geo": {
-                    "description": "ww/zz = reset",
-                    "oneOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
-                      }
-                    ]
-                  },
-                  "nogeo": {
-                    "oneOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
-                      }
-                    ]
-                  },
-                  "mobile": {
-                    "type": "integer",
-                    "enum": [
-                      0,
-                      1,
-                      2,
-                      3,
-                      4
-                    ]
-                  },
-                  "bots": {
-                    "type": [
-                      "integer",
-                      "boolean"
-                    ]
-                  },
-                  "adid": {
-                    "type": [
-                      "integer",
-                      "boolean"
-                    ]
-                  },
-                  "filters": {
-                    "type": [
-                      "integer",
-                      "boolean"
-                    ]
-                  },
-                  "lang": {
-                    "type": [
-                      "integer",
-                      "boolean"
-                    ]
-                  },
-                  "uwl": {
-                    "type": "string",
-                    "description": "URL whitelist (newline-separated)"
-                  },
-                  "ubl": {
-                    "type": "string"
-                  },
-                  "hide1": {
-                    "type": "string"
-                  },
-                  "hide2": {
-                    "type": "string"
-                  },
-                  "hide3": {
-                    "type": "string"
-                  },
-                  "hide4": {
-                    "type": "string"
-                  },
-                  "hide5": {
-                    "type": "string"
-                  },
-                  "hide6": {
-                    "type": "string"
-                  }
-                }
-              }
+            "epcg": {
+             "us": 0.25
             },
-            "application/json": {
-              "schema": {
-                "type": "object"
-              }
-            }
+            "hide1": false,
+            "hide2": false,
+            "hide3": false,
+            "hide4": false,
+            "hide5": false,
+            "hide6": false
+           }
           }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated way with flow field.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/Way"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "402": {
-            "$ref": "#/components/responses/PaymentRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
+         }
         }
+       }
       }
-    },
-    "/api/flows/del.json": {
-      "post": {
-        "operationId": "flowsDel",
-        "summary": "Delete a way",
-        "tags": [
-          "Ways"
-        ],
-        "description": "Statistics are not deleted. Deleting the last way leaves flow without destinations. Error codes by HTTP status: 400 scope, access-denied, wrong-user, wrong-way, create; 402 unpaid; 404 no-id, bad-id.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "way"
-                ],
-                "properties": {
-                  "way": {
-                    "type": "integer"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Deleted way data.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/Way"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "402": {
-            "$ref": "#/components/responses/PaymentRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
         }
+       }
       }
+     }
     }
+   },
+   "post": {
+    "operationId": "flowsGetPost",
+    "summary": "Get flow",
+    "description": "Returns a flow with all its settings and all its ways.\n\nReference: references/api-flows.md#get",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "flow": {
+          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+         },
+         "fid": {
+          "type": "integer",
+          "description": "Numeric flow ID. Required unless `flow` is given."
+         },
+         "user": {
+          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+         }
+        }
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "flow": {
+          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+         },
+         "fid": {
+          "type": "integer",
+          "description": "Numeric flow ID. Required unless `flow` is given."
+         },
+         "user": {
+          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+         }
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The flow with its ways, see below."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12345,
+          "user": 7,
+          "gang": 0,
+          "name": "My flow",
+          "domain": 0,
+          "code": "a1b2c3d4e5f60718",
+          "url": "https://click.domain.com/a1b2c3d4e5f60718?utm_source=fb&utm_campaign=spring&subid=s1&cpc=0.4",
+          "gif": "<img src=\"https://click.domain.com/a1b2c3d4e5f60718/pixel.gif\" alt=\"\" width=\"1\" height=\"1\" />",
+          "algo": 3,
+          "direct": 50,
+          "rotor": 0,
+          "template": 0,
+          "nostore": 0,
+          "simple": false,
+          "autourl": true,
+          "nocookie": 0,
+          "pixel": true,
+          "filter": {
+           "filter": 0,
+           "bots": true,
+           "filters": false,
+           "geo": true,
+           "lang": false,
+           "adid": false,
+           "geos": [
+            "us",
+            "ca"
+           ],
+           "url": false,
+           "site": 0,
+           "spath": false,
+           "method": 0
+          },
+          "tags": {
+           "source": "fb",
+           "campaign": "spring",
+           "content": false,
+           "term": false,
+           "medium": false,
+           "subid": "s1",
+           "data1": false,
+           "data2": false,
+           "data3": false,
+           "data4": false,
+           "data5": false,
+           "hide1": false,
+           "hide2": false,
+           "hide3": false,
+           "hide4": false,
+           "hide5": false,
+           "hide6": false,
+           "cpc": "0.4",
+           "cur": "usd"
+          },
+          "stats": {
+           "cr": 2.4,
+           "epc": 0.18,
+           "appr": 61.5,
+           "money": 1204.5
+          },
+          "postback": {
+           "global": false,
+           "new": "https://tracker.example.com/pb?lead={click}",
+           "hold": false,
+           "approve": false,
+           "cancel": false,
+           "trash": false
+          },
+          "ways": {
+           "679": {
+            "id": 679,
+            "name": "Reserve",
+            "active": true,
+            "nostore": 0,
+            "prio": 1,
+            "site": 0,
+            "spath": false,
+            "url": "https://reserve.example.com/offer",
+            "method": 1,
+            "nxsite": 0,
+            "nxpath": false,
+            "nxurl": "https://reserve.example.com/next",
+            "nxmethod": 2,
+            "pos": 30,
+            "w1": true,
+            "w2": true,
+            "w3": true,
+            "w4": true,
+            "w5": true,
+            "w6": false,
+            "w7": false,
+            "from": 900,
+            "to": 1830,
+            "tz": "America/New_York",
+            "shift": 0,
+            "limit": 1,
+            "cap": 50,
+            "goal": 1,
+            "status": 3,
+            "geo": [
+             "us",
+             "ca"
+            ],
+            "nogeo": [
+             "ru"
+            ],
+            "mobile": 1,
+            "bots": true,
+            "adid": false,
+            "filter": false,
+            "filters": false,
+            "lang": false,
+            "uwl": [
+             "promo"
+            ],
+            "ubl": [
+             "test"
+            ],
+            "cr": 3.1,
+            "epc": 0.22,
+            "appr": 58.3,
+            "money": 312.8,
+            "crg": {
+             "us": 3.4,
+             "ca": 2.2
+            },
+            "epcg": {
+             "us": 0.25
+            },
+            "hide1": false,
+            "hide2": false,
+            "hide3": false,
+            "hide4": false,
+            "hide5": false,
+            "hide6": false
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
   },
-  "tags": [
-    {
-      "name": "Flows",
-      "description": "Flow CRUD and configuration"
-    },
-    {
-      "name": "Ways",
-      "description": "Way (destination path) management within flows"
+  "/api/flows/file.json": {
+   "get": {
+    "operationId": "flowsFileGet",
+    "summary": "Client file",
+    "description": "Creates the flow's client file `index.php` for you to put on your own server. The file holds the client library and a call to the `tds()` function with the flow address. This call asks the tracker which way to show the visitor and shows it from your server, see Link and local file. If the flow has a trafficback (a site or a link), the file keeps it as a fallback and shows it when the tracker does not answer.\n\nReference: references/api-flows.md#file",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "flow",
+      "in": "query",
+      "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used.",
+      "schema": {}
+     },
+     {
+      "name": "fid",
+      "in": "query",
+      "description": "Numeric flow ID. Required unless `flow` is given.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Text of the PHP file."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": "<?php\n\n/* ... */\n\n...\n\ntds( 'https://domain.com/track-tds/a1b2c3d4e5f60718' );"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
     }
-  ]
+   },
+   "post": {
+    "operationId": "flowsFilePost",
+    "summary": "Client file",
+    "description": "Creates the flow's client file `index.php` for you to put on your own server. The file holds the client library and a call to the `tds()` function with the flow address. This call asks the tracker which way to show the visitor and shows it from your server, see Link and local file. If the flow has a trafficback (a site or a link), the file keeps it as a fallback and shows it when the tracker does not answer.\n\nReference: references/api-flows.md#file",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "flow": {
+          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+         },
+         "fid": {
+          "type": "integer",
+          "description": "Numeric flow ID. Required unless `flow` is given."
+         },
+         "user": {
+          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+         }
+        }
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "flow": {
+          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+         },
+         "fid": {
+          "type": "integer",
+          "description": "Numeric flow ID. Required unless `flow` is given."
+         },
+         "user": {
+          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+         }
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Text of the PHP file."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": "<?php\n\n/* ... */\n\n...\n\ntds( 'https://domain.com/track-tds/a1b2c3d4e5f60718' );"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/flows/bundle.json": {
+   "get": {
+    "operationId": "flowsBundleGet",
+    "summary": "Flow archive",
+    "description": "Builds a ZIP archive with everything the flow needs on your own server. The archive holds the client file `index.php`, the same as in Client file, and the files of every storage site the flow uses: the trafficback site, the way sites and the sites of their second steps.\n\nReference: references/api-flows.md#bundle",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "flow",
+      "in": "query",
+      "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used.",
+      "schema": {}
+     },
+     {
+      "name": "fid",
+      "in": "query",
+      "description": "Numeric flow ID. Required unless `flow` is given.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "site",
+      "in": "query",
+      "description": "ID of the storage site to put in the archive root. It must be one of the flow's sites, otherwise it is ignored. By default, the flow's trafficback site, or one of its way sites if there is none.",
+      "schema": {}
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The response or the file the reference describes.",
+      "content": {
+       "*/*": {}
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `failed`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "flowsBundlePost",
+    "summary": "Flow archive",
+    "description": "Builds a ZIP archive with everything the flow needs on your own server. The archive holds the client file `index.php`, the same as in Client file, and the files of every storage site the flow uses: the trafficback site, the way sites and the sites of their second steps.\n\nReference: references/api-flows.md#bundle",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "flow": {
+          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+         },
+         "fid": {
+          "type": "integer",
+          "description": "Numeric flow ID. Required unless `flow` is given."
+         },
+         "site": {
+          "description": "ID of the storage site to put in the archive root. It must be one of the flow's sites, otherwise it is ignored. By default, the flow's trafficback site, or one of its way sites if there is none."
+         },
+         "user": {
+          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+         }
+        }
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "flow": {
+          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+         },
+         "fid": {
+          "type": "integer",
+          "description": "Numeric flow ID. Required unless `flow` is given."
+         },
+         "site": {
+          "description": "ID of the storage site to put in the archive root. It must be one of the flow's sites, otherwise it is ignored. By default, the flow's trafficback site, or one of its way sites if there is none."
+         },
+         "user": {
+          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+         }
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The response or the file the reference describes.",
+      "content": {
+       "*/*": {}
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `failed`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/flows/caps.json": {
+   "get": {
+    "operationId": "flowsCapsGet",
+    "summary": "Way caps",
+    "description": "Returns the cap state of every way of a flow: how many leads each way has in the current period and whether it can still take traffic. Leads are recounted at most once a minute, so you can call the function often.\n\nReference: references/api-flows.md#caps",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "flow",
+      "in": "query",
+      "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used.",
+      "schema": {}
+     },
+     {
+      "name": "fid",
+      "in": "query",
+      "description": "Numeric flow ID. Required unless `flow` is given.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Ways: an object keyed by numeric way ID. Item fields are described below."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "678": {
+           "id": 678,
+           "name": "Main",
+           "active": true,
+           "available": true,
+           "cap": 100,
+           "leads": 47
+          },
+          "679": {
+           "id": 679,
+           "name": "Reserve",
+           "active": true,
+           "available": false,
+           "cap": 50,
+           "leads": 50
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "flowsCapsPost",
+    "summary": "Way caps",
+    "description": "Returns the cap state of every way of a flow: how many leads each way has in the current period and whether it can still take traffic. Leads are recounted at most once a minute, so you can call the function often.\n\nReference: references/api-flows.md#caps",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "flow": {
+          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+         },
+         "fid": {
+          "type": "integer",
+          "description": "Numeric flow ID. Required unless `flow` is given."
+         },
+         "user": {
+          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+         }
+        }
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "flow": {
+          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+         },
+         "fid": {
+          "type": "integer",
+          "description": "Numeric flow ID. Required unless `flow` is given."
+         },
+         "user": {
+          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+         }
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Ways: an object keyed by numeric way ID. Item fields are described below."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "678": {
+           "id": 678,
+           "name": "Main",
+           "active": true,
+           "available": true,
+           "cap": 100,
+           "leads": 47
+          },
+          "679": {
+           "id": 679,
+           "name": "Reserve",
+           "active": true,
+           "available": false,
+           "cap": 50,
+           "leads": 50
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/flows/create.json": {
+   "get": {
+    "operationId": "flowsCreateGet",
+    "summary": "Create flow",
+    "description": "Creates a flow with one way. The owner depends on the workspace: in the user workspace it is you, in the team and administrator workspaces it is the user given in `user`. Set the other flow settings afterwards with Change flow, and the way settings with Edit way.\n\nReference: references/api-flows.md#create",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "name",
+      "in": "query",
+      "required": true,
+      "description": "Required. Flow name; the first way gets the same name.",
+      "schema": {}
+     },
+     {
+      "name": "url",
+      "in": "query",
+      "description": "Link of the first way. Required if `site` is not given.",
+      "schema": {}
+     },
+     {
+      "name": "site",
+      "in": "query",
+      "description": "ID of a storage site for the first way. Required if `url` is not given. The site must belong to the owner or the owner's team. Someone else's site is ignored without an error, and without `url` the way is created empty.",
+      "schema": {}
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Owner ID. Required in the team and administrator workspaces, ignored in the user workspace.",
+      "schema": {}
+     },
+     {
+      "name": "method",
+      "in": "query",
+      "description": "Working method of the first way, see below. Default: `0`.",
+      "schema": {}
+     },
+     {
+      "name": "simple",
+      "in": "query",
+      "description": "`1` - simplified mode, the only way is named `Default`. Default: `0`.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The new flow, with the first way in `ways`. The fields are those of Get flow."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `user-required`, `limit-reached`, `no-name`, `no-way`, `create`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "flowsCreatePost",
+    "summary": "Create flow",
+    "description": "Creates a flow with one way. The owner depends on the workspace: in the user workspace it is you, in the team and administrator workspaces it is the user given in `user`. Set the other flow settings afterwards with Change flow, and the way settings with Edit way.\n\nReference: references/api-flows.md#create",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "description": "Required. Flow name; the first way gets the same name."
+         },
+         "url": {
+          "description": "Link of the first way. Required if `site` is not given."
+         },
+         "site": {
+          "description": "ID of a storage site for the first way. Required if `url` is not given. The site must belong to the owner or the owner's team. Someone else's site is ignored without an error, and without `url` the way is created empty."
+         },
+         "user": {
+          "description": "Owner ID. Required in the team and administrator workspaces, ignored in the user workspace."
+         },
+         "method": {
+          "description": "Working method of the first way, see below. Default: `0`."
+         },
+         "simple": {
+          "description": "`1` - simplified mode, the only way is named `Default`. Default: `0`."
+         }
+        },
+        "required": [
+         "name"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "description": "Required. Flow name; the first way gets the same name."
+         },
+         "url": {
+          "description": "Link of the first way. Required if `site` is not given."
+         },
+         "site": {
+          "description": "ID of a storage site for the first way. Required if `url` is not given. The site must belong to the owner or the owner's team. Someone else's site is ignored without an error, and without `url` the way is created empty."
+         },
+         "user": {
+          "description": "Owner ID. Required in the team and administrator workspaces, ignored in the user workspace."
+         },
+         "method": {
+          "description": "Working method of the first way, see below. Default: `0`."
+         },
+         "simple": {
+          "description": "`1` - simplified mode, the only way is named `Default`. Default: `0`."
+         }
+        },
+        "required": [
+         "name"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The new flow, with the first way in `ways`. The fields are those of Get flow."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `user-required`, `limit-reached`, `no-name`, `no-way`, `create`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/flows/clone.json": {
+   "get": {
+    "operationId": "flowsCloneGet",
+    "summary": "Clone flow",
+    "description": "Creates a copy of a flow with all its ways and settings. The copy belongs to the owner of the source flow and gets a new code. Its statistics, and those of its ways, start from zero.\n\nReference: references/api-flows.md#clone",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "flow",
+      "in": "query",
+      "description": "Character code of the source flow. Required unless `fid` is given. If both are given, `flow` is used.",
+      "schema": {}
+     },
+     {
+      "name": "fid",
+      "in": "query",
+      "description": "Numeric ID of the source flow. Required unless `flow` is given.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "name",
+      "in": "query",
+      "required": true,
+      "description": "Required. Name of the new flow.",
+      "schema": {}
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The new flow, with all its ways in `ways`. The fields are those of Get flow."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `limit-reached`, `no-name`, `create`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "flowsClonePost",
+    "summary": "Clone flow",
+    "description": "Creates a copy of a flow with all its ways and settings. The copy belongs to the owner of the source flow and gets a new code. Its statistics, and those of its ways, start from zero.\n\nReference: references/api-flows.md#clone",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "flow": {
+          "description": "Character code of the source flow. Required unless `fid` is given. If both are given, `flow` is used."
+         },
+         "fid": {
+          "type": "integer",
+          "description": "Numeric ID of the source flow. Required unless `flow` is given."
+         },
+         "name": {
+          "description": "Required. Name of the new flow."
+         },
+         "user": {
+          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+         }
+        },
+        "required": [
+         "name"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "flow": {
+          "description": "Character code of the source flow. Required unless `fid` is given. If both are given, `flow` is used."
+         },
+         "fid": {
+          "type": "integer",
+          "description": "Numeric ID of the source flow. Required unless `flow` is given."
+         },
+         "name": {
+          "description": "Required. Name of the new flow."
+         },
+         "user": {
+          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+         }
+        },
+        "required": [
+         "name"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The new flow, with all its ways in `ways`. The fields are those of Get flow."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `limit-reached`, `no-name`, `create`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/flows/change.json": {
+   "get": {
+    "operationId": "flowsChangeGet",
+    "summary": "Change flow",
+    "description": "Changes the settings of a flow. Pass only the fields you want to change; the rest stay as they are. The name cannot be made empty.\n\nReference: references/api-flows.md#change",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "flow",
+      "in": "query",
+      "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used.",
+      "schema": {}
+     },
+     {
+      "name": "fid",
+      "in": "query",
+      "description": "Numeric flow ID. Required unless `flow` is given.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error.",
+      "schema": {}
+     },
+     {
+      "name": "name",
+      "in": "query",
+      "description": "New flow name. Cannot be empty.",
+      "schema": {}
+     },
+     {
+      "name": "domain",
+      "in": "query",
+      "description": "ID of the parked domain for the flow link, `0` - the default domain.",
+      "schema": {}
+     },
+     {
+      "name": "algo",
+      "in": "query",
+      "description": "Optimization algorithm, see below.",
+      "schema": {}
+     },
+     {
+      "name": "direct",
+      "in": "query",
+      "description": "Percentage of traffic that always goes to the best way, `0` to `100`.",
+      "schema": {}
+     },
+     {
+      "name": "rotor",
+      "in": "query",
+      "description": "Rotation: `0` - keep the same way for a visitor, `1` - pick a new way on every visit.",
+      "schema": {}
+     },
+     {
+      "name": "template",
+      "in": "query",
+      "description": "Network template ID, `0` - manual settings.",
+      "schema": {}
+     },
+     {
+      "name": "nostore",
+      "in": "query",
+      "description": "Click saving mode, see below.",
+      "schema": {}
+     },
+     {
+      "name": "simple",
+      "in": "query",
+      "description": "Simplified mode, `0` or `1`.",
+      "schema": {}
+     },
+     {
+      "name": "autourl",
+      "in": "query",
+      "description": "Add the click ID to the way links automatically, `0` or `1`. Works only with a network template set in `template`.",
+      "schema": {}
+     },
+     {
+      "name": "pixel",
+      "in": "query",
+      "description": "Allow tracking via pixels, `0` or `1`.",
+      "schema": {}
+     },
+     {
+      "name": "nocookie",
+      "in": "query",
+      "description": "Sending of extra headers and cookies, see below.",
+      "schema": {}
+     },
+     {
+      "name": "filter",
+      "in": "query",
+      "description": "ID of a filter campaign from the Filtering API, `0` - manual settings. A campaign that belongs to another user or does not exist is not linked: `filter` is reset to `0`.",
+      "schema": {}
+     },
+     {
+      "name": "bots",
+      "in": "query",
+      "description": "Bot filtering, `0` or `1`.",
+      "schema": {}
+     },
+     {
+      "name": "filters",
+      "in": "query",
+      "description": "Blacklist filtering, `0` or `1`.",
+      "schema": {}
+     },
+     {
+      "name": "geo",
+      "in": "query",
+      "description": "Country filtering, `0` or `1`.",
+      "schema": {}
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "description": "Browser language filtering, `0` or `1`.",
+      "schema": {}
+     },
+     {
+      "name": "adid",
+      "in": "query",
+      "description": "Block visits without an ad click ID, `0` or `1`.",
+      "schema": {}
+     },
+     {
+      "name": "geos",
+      "in": "query",
+      "description": "Country codes for the country and language filters: a comma-separated string or an array. If the codes include `ww` or `zz`, the list is cleared.",
+      "schema": {}
+     },
+     {
+      "name": "back",
+      "in": "query",
+      "description": "Trafficback link.",
+      "schema": {}
+     },
+     {
+      "name": "site",
+      "in": "query",
+      "description": "ID of the storage site used as trafficback, `0` - none. A site that belongs to neither the flow owner nor the owner's team is skipped without an error; the other fields are still saved. If the request has no other fields, you get the `create` error.",
+      "schema": {}
+     },
+     {
+      "name": "method",
+      "in": "query",
+      "description": "Working method of the trafficback link, values in Create flow.",
+      "schema": {}
+     },
+     {
+      "name": "utms",
+      "in": "query",
+      "description": "UTM Source tag of the flow link.",
+      "schema": {}
+     },
+     {
+      "name": "utmc",
+      "in": "query",
+      "description": "UTM Campaign tag.",
+      "schema": {}
+     },
+     {
+      "name": "utmn",
+      "in": "query",
+      "description": "UTM Content tag.",
+      "schema": {}
+     },
+     {
+      "name": "utmt",
+      "in": "query",
+      "description": "UTM Term tag.",
+      "schema": {}
+     },
+     {
+      "name": "utmm",
+      "in": "query",
+      "description": "UTM Medium tag.",
+      "schema": {}
+     },
+     {
+      "name": "subid",
+      "in": "query",
+      "description": "SubID tag.",
+      "schema": {}
+     },
+     {
+      "name": "data1",
+      "in": "query",
+      "description": "Extra data fields.",
+      "schema": {}
+     },
+     {
+      "name": "data2",
+      "in": "query",
+      "description": "Extra data fields.",
+      "schema": {}
+     },
+     {
+      "name": "data3",
+      "in": "query",
+      "description": "Extra data fields.",
+      "schema": {}
+     },
+     {
+      "name": "data4",
+      "in": "query",
+      "description": "Extra data fields.",
+      "schema": {}
+     },
+     {
+      "name": "data5",
+      "in": "query",
+      "description": "Extra data fields.",
+      "schema": {}
+     },
+     {
+      "name": "hide1",
+      "in": "query",
+      "description": "Hidden data fields.",
+      "schema": {}
+     },
+     {
+      "name": "hide2",
+      "in": "query",
+      "description": "Hidden data fields.",
+      "schema": {}
+     },
+     {
+      "name": "hide3",
+      "in": "query",
+      "description": "Hidden data fields.",
+      "schema": {}
+     },
+     {
+      "name": "hide4",
+      "in": "query",
+      "description": "Hidden data fields.",
+      "schema": {}
+     },
+     {
+      "name": "hide5",
+      "in": "query",
+      "description": "Hidden data fields.",
+      "schema": {}
+     },
+     {
+      "name": "hide6",
+      "in": "query",
+      "description": "Hidden data fields.",
+      "schema": {}
+     },
+     {
+      "name": "cpc",
+      "in": "query",
+      "description": "Click price.",
+      "schema": {}
+     },
+     {
+      "name": "cur",
+      "in": "query",
+      "description": "Click price currency, a three-letter code.",
+      "schema": {}
+     },
+     {
+      "name": "pbglobal",
+      "in": "query",
+      "description": "Postback link for any lead change.",
+      "schema": {}
+     },
+     {
+      "name": "pbnew",
+      "in": "query",
+      "description": "Postback link for a new lead.",
+      "schema": {}
+     },
+     {
+      "name": "pbhold",
+      "in": "query",
+      "description": "Postback link for a lead moved to hold.",
+      "schema": {}
+     },
+     {
+      "name": "pbapprove",
+      "in": "query",
+      "description": "Postback link for a lead approval.",
+      "schema": {}
+     },
+     {
+      "name": "pbcancel",
+      "in": "query",
+      "description": "Postback link for a lead cancellation.",
+      "schema": {}
+     },
+     {
+      "name": "pbtrash",
+      "in": "query",
+      "description": "Postback link for a lead moved to trash.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The changed flow, with its ways in `ways`. The fields are those of Get flow."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `create`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "flowsChangePost",
+    "summary": "Change flow",
+    "description": "Changes the settings of a flow. Pass only the fields you want to change; the rest stay as they are. The name cannot be made empty.\n\nReference: references/api-flows.md#change",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "flow": {
+          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+         },
+         "fid": {
+          "type": "integer",
+          "description": "Numeric flow ID. Required unless `flow` is given."
+         },
+         "user": {
+          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+         },
+         "name": {
+          "description": "New flow name. Cannot be empty."
+         },
+         "domain": {
+          "description": "ID of the parked domain for the flow link, `0` - the default domain."
+         },
+         "algo": {
+          "description": "Optimization algorithm, see below."
+         },
+         "direct": {
+          "description": "Percentage of traffic that always goes to the best way, `0` to `100`."
+         },
+         "rotor": {
+          "description": "Rotation: `0` - keep the same way for a visitor, `1` - pick a new way on every visit."
+         },
+         "template": {
+          "description": "Network template ID, `0` - manual settings."
+         },
+         "nostore": {
+          "description": "Click saving mode, see below."
+         },
+         "simple": {
+          "description": "Simplified mode, `0` or `1`."
+         },
+         "autourl": {
+          "description": "Add the click ID to the way links automatically, `0` or `1`. Works only with a network template set in `template`."
+         },
+         "pixel": {
+          "description": "Allow tracking via pixels, `0` or `1`."
+         },
+         "nocookie": {
+          "description": "Sending of extra headers and cookies, see below."
+         },
+         "filter": {
+          "description": "ID of a filter campaign from the Filtering API, `0` - manual settings. A campaign that belongs to another user or does not exist is not linked: `filter` is reset to `0`."
+         },
+         "bots": {
+          "description": "Bot filtering, `0` or `1`."
+         },
+         "filters": {
+          "description": "Blacklist filtering, `0` or `1`."
+         },
+         "geo": {
+          "description": "Country filtering, `0` or `1`."
+         },
+         "lang": {
+          "description": "Browser language filtering, `0` or `1`."
+         },
+         "adid": {
+          "description": "Block visits without an ad click ID, `0` or `1`."
+         },
+         "geos": {
+          "description": "Country codes for the country and language filters: a comma-separated string or an array. If the codes include `ww` or `zz`, the list is cleared."
+         },
+         "back": {
+          "description": "Trafficback link."
+         },
+         "site": {
+          "description": "ID of the storage site used as trafficback, `0` - none. A site that belongs to neither the flow owner nor the owner's team is skipped without an error; the other fields are still saved. If the request has no other fields, you get the `create` error."
+         },
+         "method": {
+          "description": "Working method of the trafficback link, values in Create flow."
+         },
+         "utms": {
+          "description": "UTM Source tag of the flow link."
+         },
+         "utmc": {
+          "description": "UTM Campaign tag."
+         },
+         "utmn": {
+          "description": "UTM Content tag."
+         },
+         "utmt": {
+          "description": "UTM Term tag."
+         },
+         "utmm": {
+          "description": "UTM Medium tag."
+         },
+         "subid": {
+          "description": "SubID tag."
+         },
+         "data1": {
+          "description": "Extra data fields."
+         },
+         "data2": {
+          "description": "Extra data fields."
+         },
+         "data3": {
+          "description": "Extra data fields."
+         },
+         "data4": {
+          "description": "Extra data fields."
+         },
+         "data5": {
+          "description": "Extra data fields."
+         },
+         "hide1": {
+          "description": "Hidden data fields."
+         },
+         "hide2": {
+          "description": "Hidden data fields."
+         },
+         "hide3": {
+          "description": "Hidden data fields."
+         },
+         "hide4": {
+          "description": "Hidden data fields."
+         },
+         "hide5": {
+          "description": "Hidden data fields."
+         },
+         "hide6": {
+          "description": "Hidden data fields."
+         },
+         "cpc": {
+          "description": "Click price."
+         },
+         "cur": {
+          "description": "Click price currency, a three-letter code."
+         },
+         "pbglobal": {
+          "description": "Postback link for any lead change."
+         },
+         "pbnew": {
+          "description": "Postback link for a new lead."
+         },
+         "pbhold": {
+          "description": "Postback link for a lead moved to hold."
+         },
+         "pbapprove": {
+          "description": "Postback link for a lead approval."
+         },
+         "pbcancel": {
+          "description": "Postback link for a lead cancellation."
+         },
+         "pbtrash": {
+          "description": "Postback link for a lead moved to trash."
+         }
+        }
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "flow": {
+          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+         },
+         "fid": {
+          "type": "integer",
+          "description": "Numeric flow ID. Required unless `flow` is given."
+         },
+         "user": {
+          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+         },
+         "name": {
+          "description": "New flow name. Cannot be empty."
+         },
+         "domain": {
+          "description": "ID of the parked domain for the flow link, `0` - the default domain."
+         },
+         "algo": {
+          "description": "Optimization algorithm, see below."
+         },
+         "direct": {
+          "description": "Percentage of traffic that always goes to the best way, `0` to `100`."
+         },
+         "rotor": {
+          "description": "Rotation: `0` - keep the same way for a visitor, `1` - pick a new way on every visit."
+         },
+         "template": {
+          "description": "Network template ID, `0` - manual settings."
+         },
+         "nostore": {
+          "description": "Click saving mode, see below."
+         },
+         "simple": {
+          "description": "Simplified mode, `0` or `1`."
+         },
+         "autourl": {
+          "description": "Add the click ID to the way links automatically, `0` or `1`. Works only with a network template set in `template`."
+         },
+         "pixel": {
+          "description": "Allow tracking via pixels, `0` or `1`."
+         },
+         "nocookie": {
+          "description": "Sending of extra headers and cookies, see below."
+         },
+         "filter": {
+          "description": "ID of a filter campaign from the Filtering API, `0` - manual settings. A campaign that belongs to another user or does not exist is not linked: `filter` is reset to `0`."
+         },
+         "bots": {
+          "description": "Bot filtering, `0` or `1`."
+         },
+         "filters": {
+          "description": "Blacklist filtering, `0` or `1`."
+         },
+         "geo": {
+          "description": "Country filtering, `0` or `1`."
+         },
+         "lang": {
+          "description": "Browser language filtering, `0` or `1`."
+         },
+         "adid": {
+          "description": "Block visits without an ad click ID, `0` or `1`."
+         },
+         "geos": {
+          "description": "Country codes for the country and language filters: a comma-separated string or an array. If the codes include `ww` or `zz`, the list is cleared."
+         },
+         "back": {
+          "description": "Trafficback link."
+         },
+         "site": {
+          "description": "ID of the storage site used as trafficback, `0` - none. A site that belongs to neither the flow owner nor the owner's team is skipped without an error; the other fields are still saved. If the request has no other fields, you get the `create` error."
+         },
+         "method": {
+          "description": "Working method of the trafficback link, values in Create flow."
+         },
+         "utms": {
+          "description": "UTM Source tag of the flow link."
+         },
+         "utmc": {
+          "description": "UTM Campaign tag."
+         },
+         "utmn": {
+          "description": "UTM Content tag."
+         },
+         "utmt": {
+          "description": "UTM Term tag."
+         },
+         "utmm": {
+          "description": "UTM Medium tag."
+         },
+         "subid": {
+          "description": "SubID tag."
+         },
+         "data1": {
+          "description": "Extra data fields."
+         },
+         "data2": {
+          "description": "Extra data fields."
+         },
+         "data3": {
+          "description": "Extra data fields."
+         },
+         "data4": {
+          "description": "Extra data fields."
+         },
+         "data5": {
+          "description": "Extra data fields."
+         },
+         "hide1": {
+          "description": "Hidden data fields."
+         },
+         "hide2": {
+          "description": "Hidden data fields."
+         },
+         "hide3": {
+          "description": "Hidden data fields."
+         },
+         "hide4": {
+          "description": "Hidden data fields."
+         },
+         "hide5": {
+          "description": "Hidden data fields."
+         },
+         "hide6": {
+          "description": "Hidden data fields."
+         },
+         "cpc": {
+          "description": "Click price."
+         },
+         "cur": {
+          "description": "Click price currency, a three-letter code."
+         },
+         "pbglobal": {
+          "description": "Postback link for any lead change."
+         },
+         "pbnew": {
+          "description": "Postback link for a new lead."
+         },
+         "pbhold": {
+          "description": "Postback link for a lead moved to hold."
+         },
+         "pbapprove": {
+          "description": "Postback link for a lead approval."
+         },
+         "pbcancel": {
+          "description": "Postback link for a lead cancellation."
+         },
+         "pbtrash": {
+          "description": "Postback link for a lead moved to trash."
+         }
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The changed flow, with its ways in `ways`. The fields are those of Get flow."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `create`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/flows/remove.json": {
+   "get": {
+    "operationId": "flowsRemoveGet",
+    "summary": "Delete flow",
+    "description": "Deletes a flow with all its ways. A deleted flow cannot be restored, but the click and lead statistics of the flow and its ways stay in the reports. Domains attached to the flow stay attached to its ID: attach them to another flow or detach them.\n\nReference: references/api-flows.md#remove",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "flow",
+      "in": "query",
+      "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used.",
+      "schema": {}
+     },
+     {
+      "name": "fid",
+      "in": "query",
+      "description": "Numeric flow ID. Required unless `flow` is given.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The deleted flow as it was, without `ways`. The fields are those of Get flow."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `create`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "flowsRemovePost",
+    "summary": "Delete flow",
+    "description": "Deletes a flow with all its ways. A deleted flow cannot be restored, but the click and lead statistics of the flow and its ways stay in the reports. Domains attached to the flow stay attached to its ID: attach them to another flow or detach them.\n\nReference: references/api-flows.md#remove",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "flow": {
+          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+         },
+         "fid": {
+          "type": "integer",
+          "description": "Numeric flow ID. Required unless `flow` is given."
+         },
+         "user": {
+          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+         }
+        }
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "flow": {
+          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+         },
+         "fid": {
+          "type": "integer",
+          "description": "Numeric flow ID. Required unless `flow` is given."
+         },
+         "user": {
+          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+         }
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The deleted flow as it was, without `ways`. The fields are those of Get flow."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `create`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/flows/add.json": {
+   "get": {
+    "operationId": "flowsAddGet",
+    "summary": "Add way",
+    "description": "Adds a way to an existing flow. The new way is active and has default settings. Set its schedule, caps and filters with Edit way.\n\nReference: references/api-flows.md#add",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "flow",
+      "in": "query",
+      "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used.",
+      "schema": {}
+     },
+     {
+      "name": "fid",
+      "in": "query",
+      "description": "Numeric flow ID. Required unless `flow` is given.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "name",
+      "in": "query",
+      "required": true,
+      "description": "Required. Way name.",
+      "schema": {}
+     },
+     {
+      "name": "url",
+      "in": "query",
+      "description": "Way link. Required if `site` is not given.",
+      "schema": {}
+     },
+     {
+      "name": "site",
+      "in": "query",
+      "description": "ID of a storage site. Required if `url` is not given. The site must belong to the flow owner or the owner's team, otherwise you get the `add` error.",
+      "schema": {}
+     },
+     {
+      "name": "method",
+      "in": "query",
+      "description": "Working method of the way, values in Create flow. Default: `0`.",
+      "schema": {}
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The new way, with the fields of a `ways` item from Get flow plus `flow`, the numeric flow ID."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `no-name`, `no-way`, `add`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "flowsAddPost",
+    "summary": "Add way",
+    "description": "Adds a way to an existing flow. The new way is active and has default settings. Set its schedule, caps and filters with Edit way.\n\nReference: references/api-flows.md#add",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "flow": {
+          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+         },
+         "fid": {
+          "type": "integer",
+          "description": "Numeric flow ID. Required unless `flow` is given."
+         },
+         "name": {
+          "description": "Required. Way name."
+         },
+         "url": {
+          "description": "Way link. Required if `site` is not given."
+         },
+         "site": {
+          "description": "ID of a storage site. Required if `url` is not given. The site must belong to the flow owner or the owner's team, otherwise you get the `add` error."
+         },
+         "method": {
+          "description": "Working method of the way, values in Create flow. Default: `0`."
+         },
+         "user": {
+          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+         }
+        },
+        "required": [
+         "name"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "flow": {
+          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+         },
+         "fid": {
+          "type": "integer",
+          "description": "Numeric flow ID. Required unless `flow` is given."
+         },
+         "name": {
+          "description": "Required. Way name."
+         },
+         "url": {
+          "description": "Way link. Required if `site` is not given."
+         },
+         "site": {
+          "description": "ID of a storage site. Required if `url` is not given. The site must belong to the flow owner or the owner's team, otherwise you get the `add` error."
+         },
+         "method": {
+          "description": "Working method of the way, values in Create flow. Default: `0`."
+         },
+         "user": {
+          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+         }
+        },
+        "required": [
+         "name"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The new way, with the fields of a `ways` item from Get flow plus `flow`, the numeric flow ID."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `no-name`, `no-way`, `add`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/flows/copy.json": {
+   "get": {
+    "operationId": "flowsCopyGet",
+    "summary": "Copy way",
+    "description": "Copies a way with all its settings into the same flow or another flow of the same owner. The statistics of the new way start from zero. A way cannot be copied into another user's flow, even one of your own team members.\n\nReference: references/api-flows.md#copy",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "way",
+      "in": "query",
+      "required": true,
+      "description": "Required. Numeric ID of the way to copy.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "name",
+      "in": "query",
+      "required": true,
+      "description": "Required. Name of the new way.",
+      "schema": {}
+     },
+     {
+      "name": "flow",
+      "in": "query",
+      "description": "Character code of the flow to copy into. Without `flow` and `fid`, the way is copied into its own flow.",
+      "schema": {}
+     },
+     {
+      "name": "fid",
+      "in": "query",
+      "description": "Numeric ID of the flow to copy into. Used if `flow` is not given.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The new way, with the fields of a `ways` item from Get flow plus `flow`, the numeric ID of the flow it landed in."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `wrong-way`, `no-name`, `create`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "flowsCopyPost",
+    "summary": "Copy way",
+    "description": "Copies a way with all its settings into the same flow or another flow of the same owner. The statistics of the new way start from zero. A way cannot be copied into another user's flow, even one of your own team members.\n\nReference: references/api-flows.md#copy",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "way": {
+          "type": "integer",
+          "description": "Required. Numeric ID of the way to copy."
+         },
+         "name": {
+          "description": "Required. Name of the new way."
+         },
+         "flow": {
+          "description": "Character code of the flow to copy into. Without `flow` and `fid`, the way is copied into its own flow."
+         },
+         "fid": {
+          "type": "integer",
+          "description": "Numeric ID of the flow to copy into. Used if `flow` is not given."
+         },
+         "user": {
+          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+         }
+        },
+        "required": [
+         "way",
+         "name"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "way": {
+          "type": "integer",
+          "description": "Required. Numeric ID of the way to copy."
+         },
+         "name": {
+          "description": "Required. Name of the new way."
+         },
+         "flow": {
+          "description": "Character code of the flow to copy into. Without `flow` and `fid`, the way is copied into its own flow."
+         },
+         "fid": {
+          "type": "integer",
+          "description": "Numeric ID of the flow to copy into. Used if `flow` is not given."
+         },
+         "user": {
+          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+         }
+        },
+        "required": [
+         "way",
+         "name"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The new way, with the fields of a `ways` item from Get flow plus `flow`, the numeric ID of the flow it landed in."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `wrong-way`, `no-name`, `create`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/flows/edit.json": {
+   "get": {
+    "operationId": "flowsEditGet",
+    "summary": "Edit way",
+    "description": "Changes the settings of a way. Pass only the fields you want to change; the rest stay as they are. The name cannot be made empty. Numbers are saved as given, except that values outside the ranges in the table below are moved to the nearest bound. Negative `pos`, `cap` and `goal` become `0`.\n\nReference: references/api-flows.md#edit",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "way",
+      "in": "query",
+      "required": true,
+      "description": "Required. Numeric ID of the way.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Team workspace only: a member of your team. If the way's flow belongs to another member, you get the `wrong-user` error.",
+      "schema": {}
+     },
+     {
+      "name": "name",
+      "in": "query",
+      "description": "New way name. Cannot be empty.",
+      "schema": {}
+     },
+     {
+      "name": "site",
+      "in": "query",
+      "description": "ID of the storage site for the first step, `0` - none.",
+      "schema": {}
+     },
+     {
+      "name": "url",
+      "in": "query",
+      "description": "Link of the first step.",
+      "schema": {}
+     },
+     {
+      "name": "active",
+      "in": "query",
+      "description": "The way receives traffic, `0` or `1`.",
+      "schema": {}
+     },
+     {
+      "name": "method",
+      "in": "query",
+      "description": "Working method of the first step, values in Create flow.",
+      "schema": {}
+     },
+     {
+      "name": "nostore",
+      "in": "query",
+      "description": "`1` - do not save the clicks of this way, `0` - the flow setting applies.",
+      "schema": {}
+     },
+     {
+      "name": "pos",
+      "in": "query",
+      "description": "Way probability in percent, from `1`; `0` - not set. Ways without a probability share the remainder equally.",
+      "schema": {}
+     },
+     {
+      "name": "prio",
+      "in": "query",
+      "description": "Priority, `-9` to `9`; the lower the number, the higher the priority. Traffic goes to the available ways with the lowest value. The next value comes into play only when none of them can take the visit.",
+      "schema": {}
+     },
+     {
+      "name": "wd1",
+      "in": "query",
+      "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday.",
+      "schema": {}
+     },
+     {
+      "name": "wd2",
+      "in": "query",
+      "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday.",
+      "schema": {}
+     },
+     {
+      "name": "wd3",
+      "in": "query",
+      "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday.",
+      "schema": {}
+     },
+     {
+      "name": "wd4",
+      "in": "query",
+      "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday.",
+      "schema": {}
+     },
+     {
+      "name": "wd5",
+      "in": "query",
+      "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday.",
+      "schema": {}
+     },
+     {
+      "name": "wd6",
+      "in": "query",
+      "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday.",
+      "schema": {}
+     },
+     {
+      "name": "wd7",
+      "in": "query",
+      "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday.",
+      "schema": {}
+     },
+     {
+      "name": "fh",
+      "in": "query",
+      "description": "Start hour of the working period, `0` to `23`.",
+      "schema": {}
+     },
+     {
+      "name": "fm",
+      "in": "query",
+      "description": "Start minute of the working period, `0` to `59`.",
+      "schema": {}
+     },
+     {
+      "name": "th",
+      "in": "query",
+      "description": "End hour of the working period, `0` to `23`.",
+      "schema": {}
+     },
+     {
+      "name": "tm",
+      "in": "query",
+      "description": "End minute of the working period, `0` to `59`.",
+      "schema": {}
+     },
+     {
+      "name": "tz",
+      "in": "query",
+      "description": "Schedule time zone, for example `Europe/Moscow`. An unknown value clears it, and the server time zone applies.",
+      "schema": {}
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "description": "Cap period, see below.",
+      "schema": {}
+     },
+     {
+      "name": "cap",
+      "in": "query",
+      "description": "Cap: how many leads the way takes per period.",
+      "schema": {}
+     },
+     {
+      "name": "goal",
+      "in": "query",
+      "description": "Goal of the leads counted in the cap, see below.",
+      "schema": {}
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "description": "Statuses of the leads counted in the cap, see below.",
+      "schema": {}
+     },
+     {
+      "name": "nxsite",
+      "in": "query",
+      "description": "ID of the storage site for the second step, `0` - none.",
+      "schema": {}
+     },
+     {
+      "name": "nxurl",
+      "in": "query",
+      "description": "Link of the second step.",
+      "schema": {}
+     },
+     {
+      "name": "nxmethod",
+      "in": "query",
+      "description": "Working method of the second step, values in Create flow.",
+      "schema": {}
+     },
+     {
+      "name": "geo",
+      "in": "query",
+      "description": "Country codes the way is shown to: a comma-separated string or an array. If the codes include `ww` or `zz`, the list is cleared.",
+      "schema": {}
+     },
+     {
+      "name": "nogeo",
+      "in": "query",
+      "description": "Country codes the way is hidden from, in the same format.",
+      "schema": {}
+     },
+     {
+      "name": "mobile",
+      "in": "query",
+      "description": "Device filter, see below.",
+      "schema": {}
+     },
+     {
+      "name": "bots",
+      "in": "query",
+      "description": "Keep bots off the way, `0` or `1`.",
+      "schema": {}
+     },
+     {
+      "name": "adid",
+      "in": "query",
+      "description": "Show the way only to visits with an ad click ID, `0` or `1`.",
+      "schema": {}
+     },
+     {
+      "name": "filters",
+      "in": "query",
+      "description": "Blacklist filtering, `0` or `1`.",
+      "schema": {}
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "description": "Browser language filtering, `0` or `1`.",
+      "schema": {}
+     },
+     {
+      "name": "uwl",
+      "in": "query",
+      "description": "Words the visit URL must contain, one per line. A line of several comma-separated words matches only if the URL contains all of them.",
+      "schema": {}
+     },
+     {
+      "name": "ubl",
+      "in": "query",
+      "description": "Words the visit URL must not contain, in the same format.",
+      "schema": {}
+     },
+     {
+      "name": "hide1",
+      "in": "query",
+      "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value.",
+      "schema": {}
+     },
+     {
+      "name": "hide2",
+      "in": "query",
+      "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value.",
+      "schema": {}
+     },
+     {
+      "name": "hide3",
+      "in": "query",
+      "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value.",
+      "schema": {}
+     },
+     {
+      "name": "hide4",
+      "in": "query",
+      "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value.",
+      "schema": {}
+     },
+     {
+      "name": "hide5",
+      "in": "query",
+      "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value.",
+      "schema": {}
+     },
+     {
+      "name": "hide6",
+      "in": "query",
+      "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The changed way, with the fields of a `ways` item from Get flow plus `flow`, the numeric ID of its flow."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `wrong-way`, `create`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "flowsEditPost",
+    "summary": "Edit way",
+    "description": "Changes the settings of a way. Pass only the fields you want to change; the rest stay as they are. The name cannot be made empty. Numbers are saved as given, except that values outside the ranges in the table below are moved to the nearest bound. Negative `pos`, `cap` and `goal` become `0`.\n\nReference: references/api-flows.md#edit",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "way": {
+          "type": "integer",
+          "description": "Required. Numeric ID of the way."
+         },
+         "user": {
+          "description": "Team workspace only: a member of your team. If the way's flow belongs to another member, you get the `wrong-user` error."
+         },
+         "name": {
+          "description": "New way name. Cannot be empty."
+         },
+         "site": {
+          "description": "ID of the storage site for the first step, `0` - none."
+         },
+         "url": {
+          "description": "Link of the first step."
+         },
+         "active": {
+          "description": "The way receives traffic, `0` or `1`."
+         },
+         "method": {
+          "description": "Working method of the first step, values in Create flow."
+         },
+         "nostore": {
+          "description": "`1` - do not save the clicks of this way, `0` - the flow setting applies."
+         },
+         "pos": {
+          "description": "Way probability in percent, from `1`; `0` - not set. Ways without a probability share the remainder equally."
+         },
+         "prio": {
+          "description": "Priority, `-9` to `9`; the lower the number, the higher the priority. Traffic goes to the available ways with the lowest value. The next value comes into play only when none of them can take the visit."
+         },
+         "wd1": {
+          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
+         },
+         "wd2": {
+          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
+         },
+         "wd3": {
+          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
+         },
+         "wd4": {
+          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
+         },
+         "wd5": {
+          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
+         },
+         "wd6": {
+          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
+         },
+         "wd7": {
+          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
+         },
+         "fh": {
+          "description": "Start hour of the working period, `0` to `23`."
+         },
+         "fm": {
+          "description": "Start minute of the working period, `0` to `59`."
+         },
+         "th": {
+          "description": "End hour of the working period, `0` to `23`."
+         },
+         "tm": {
+          "description": "End minute of the working period, `0` to `59`."
+         },
+         "tz": {
+          "description": "Schedule time zone, for example `Europe/Moscow`. An unknown value clears it, and the server time zone applies."
+         },
+         "limit": {
+          "description": "Cap period, see below."
+         },
+         "cap": {
+          "description": "Cap: how many leads the way takes per period."
+         },
+         "goal": {
+          "description": "Goal of the leads counted in the cap, see below."
+         },
+         "status": {
+          "description": "Statuses of the leads counted in the cap, see below."
+         },
+         "nxsite": {
+          "description": "ID of the storage site for the second step, `0` - none."
+         },
+         "nxurl": {
+          "description": "Link of the second step."
+         },
+         "nxmethod": {
+          "description": "Working method of the second step, values in Create flow."
+         },
+         "geo": {
+          "description": "Country codes the way is shown to: a comma-separated string or an array. If the codes include `ww` or `zz`, the list is cleared."
+         },
+         "nogeo": {
+          "description": "Country codes the way is hidden from, in the same format."
+         },
+         "mobile": {
+          "description": "Device filter, see below."
+         },
+         "bots": {
+          "description": "Keep bots off the way, `0` or `1`."
+         },
+         "adid": {
+          "description": "Show the way only to visits with an ad click ID, `0` or `1`."
+         },
+         "filters": {
+          "description": "Blacklist filtering, `0` or `1`."
+         },
+         "lang": {
+          "description": "Browser language filtering, `0` or `1`."
+         },
+         "uwl": {
+          "description": "Words the visit URL must contain, one per line. A line of several comma-separated words matches only if the URL contains all of them."
+         },
+         "ubl": {
+          "description": "Words the visit URL must not contain, in the same format."
+         },
+         "hide1": {
+          "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value."
+         },
+         "hide2": {
+          "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value."
+         },
+         "hide3": {
+          "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value."
+         },
+         "hide4": {
+          "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value."
+         },
+         "hide5": {
+          "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value."
+         },
+         "hide6": {
+          "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value."
+         }
+        },
+        "required": [
+         "way"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "way": {
+          "type": "integer",
+          "description": "Required. Numeric ID of the way."
+         },
+         "user": {
+          "description": "Team workspace only: a member of your team. If the way's flow belongs to another member, you get the `wrong-user` error."
+         },
+         "name": {
+          "description": "New way name. Cannot be empty."
+         },
+         "site": {
+          "description": "ID of the storage site for the first step, `0` - none."
+         },
+         "url": {
+          "description": "Link of the first step."
+         },
+         "active": {
+          "description": "The way receives traffic, `0` or `1`."
+         },
+         "method": {
+          "description": "Working method of the first step, values in Create flow."
+         },
+         "nostore": {
+          "description": "`1` - do not save the clicks of this way, `0` - the flow setting applies."
+         },
+         "pos": {
+          "description": "Way probability in percent, from `1`; `0` - not set. Ways without a probability share the remainder equally."
+         },
+         "prio": {
+          "description": "Priority, `-9` to `9`; the lower the number, the higher the priority. Traffic goes to the available ways with the lowest value. The next value comes into play only when none of them can take the visit."
+         },
+         "wd1": {
+          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
+         },
+         "wd2": {
+          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
+         },
+         "wd3": {
+          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
+         },
+         "wd4": {
+          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
+         },
+         "wd5": {
+          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
+         },
+         "wd6": {
+          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
+         },
+         "wd7": {
+          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
+         },
+         "fh": {
+          "description": "Start hour of the working period, `0` to `23`."
+         },
+         "fm": {
+          "description": "Start minute of the working period, `0` to `59`."
+         },
+         "th": {
+          "description": "End hour of the working period, `0` to `23`."
+         },
+         "tm": {
+          "description": "End minute of the working period, `0` to `59`."
+         },
+         "tz": {
+          "description": "Schedule time zone, for example `Europe/Moscow`. An unknown value clears it, and the server time zone applies."
+         },
+         "limit": {
+          "description": "Cap period, see below."
+         },
+         "cap": {
+          "description": "Cap: how many leads the way takes per period."
+         },
+         "goal": {
+          "description": "Goal of the leads counted in the cap, see below."
+         },
+         "status": {
+          "description": "Statuses of the leads counted in the cap, see below."
+         },
+         "nxsite": {
+          "description": "ID of the storage site for the second step, `0` - none."
+         },
+         "nxurl": {
+          "description": "Link of the second step."
+         },
+         "nxmethod": {
+          "description": "Working method of the second step, values in Create flow."
+         },
+         "geo": {
+          "description": "Country codes the way is shown to: a comma-separated string or an array. If the codes include `ww` or `zz`, the list is cleared."
+         },
+         "nogeo": {
+          "description": "Country codes the way is hidden from, in the same format."
+         },
+         "mobile": {
+          "description": "Device filter, see below."
+         },
+         "bots": {
+          "description": "Keep bots off the way, `0` or `1`."
+         },
+         "adid": {
+          "description": "Show the way only to visits with an ad click ID, `0` or `1`."
+         },
+         "filters": {
+          "description": "Blacklist filtering, `0` or `1`."
+         },
+         "lang": {
+          "description": "Browser language filtering, `0` or `1`."
+         },
+         "uwl": {
+          "description": "Words the visit URL must contain, one per line. A line of several comma-separated words matches only if the URL contains all of them."
+         },
+         "ubl": {
+          "description": "Words the visit URL must not contain, in the same format."
+         },
+         "hide1": {
+          "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value."
+         },
+         "hide2": {
+          "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value."
+         },
+         "hide3": {
+          "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value."
+         },
+         "hide4": {
+          "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value."
+         },
+         "hide5": {
+          "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value."
+         },
+         "hide6": {
+          "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value."
+         }
+        },
+        "required": [
+         "way"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The changed way, with the fields of a `ways` item from Get flow plus `flow`, the numeric ID of its flow."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `wrong-way`, `create`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/flows/del.json": {
+   "get": {
+    "operationId": "flowsDelGet",
+    "summary": "Delete way",
+    "description": "Deletes a way from its flow; the click and lead statistics of the way stay in the reports. The last way can be deleted too, but a flow without ways gets no traffic.\n\nReference: references/api-flows.md#del",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "way",
+      "in": "query",
+      "required": true,
+      "description": "Required. Numeric ID of the way.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Team workspace only: a member of your team. If the way's flow belongs to another member, you get the `wrong-user` error.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The deleted way as it was: the fields of a `ways` item from Get flow plus `flow`, the numeric ID of its flow."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `wrong-way`, `create`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "flowsDelPost",
+    "summary": "Delete way",
+    "description": "Deletes a way from its flow; the click and lead statistics of the way stay in the reports. The last way can be deleted too, but a flow without ways gets no traffic.\n\nReference: references/api-flows.md#del",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "way": {
+          "type": "integer",
+          "description": "Required. Numeric ID of the way."
+         },
+         "user": {
+          "description": "Team workspace only: a member of your team. If the way's flow belongs to another member, you get the `wrong-user` error."
+         }
+        },
+        "required": [
+         "way"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "way": {
+          "type": "integer",
+          "description": "Required. Numeric ID of the way."
+         },
+         "user": {
+          "description": "Team workspace only: a member of your team. If the way's flow belongs to another member, you get the `wrong-user` error."
+         }
+        },
+        "required": [
+         "way"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The deleted way as it was: the fields of a `ways` item from Get flow plus `flow`, the numeric ID of its flow."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `wrong-way`, `create`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {
+   "token": {
+    "type": "apiKey",
+    "in": "query",
+    "name": "id",
+    "description": "User ID and API key joined by a hyphen."
+   }
+  },
+  "schemas": {
+   "Error": {
+    "type": "object",
+    "required": [
+     "status",
+     "error"
+    ],
+    "properties": {
+     "status": {
+      "const": "error"
+     },
+     "error": {
+      "type": "string",
+      "description": "Error code."
+     }
+    }
+   }
+  }
+ }
 }

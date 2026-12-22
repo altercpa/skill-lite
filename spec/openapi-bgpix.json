@@ -1,0 +1,1961 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "AlterCPA Lite API: bgpix",
+  "version": "1.0.0",
+  "description": "Generated from the reference pages. A parameter without a type has none stated there; nested response fields are described only in the reference. Outside /api a failure may come with HTTP status 200: read `status` and `error`."
+ },
+ "servers": [
+  {
+   "url": "https://{tracker}",
+   "variables": {
+    "tracker": {
+     "default": "domain.com",
+     "description": "The host of your tracker"
+    }
+   }
+  }
+ ],
+ "security": [
+  {
+   "token": []
+  }
+ ],
+ "paths": {
+  "/api/bgpix/list.json": {
+   "get": {
+    "operationId": "bgpixListGet",
+    "summary": "Pixel list",
+    "description": "Returns the pixels of the workspace, ordered by BIGO Pixel ID ascending.\n\nReference: references/api-bgpix.md#list",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "pixel",
+      "in": "query",
+      "description": "Only pixels with this BIGO Pixel ID.",
+      "schema": {}
+     },
+     {
+      "name": "sub",
+      "in": "query",
+      "description": "Only pixels with this tag.",
+      "schema": {}
+     },
+     {
+      "name": "value",
+      "in": "query",
+      "description": "Only pixels with this tag value.",
+      "schema": {}
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "description": "Only pixels with this sending result, `0` to `5`.",
+      "schema": {}
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "description": "Page number, starting from `1`. Default: `1`.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "show",
+      "in": "query",
+      "description": "Pixels per page, `0` for all at once, without the `nav` field. Default: `50`.",
+      "schema": {}
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner user.",
+      "schema": {}
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner team.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Short records keyed by the number of the pixel in the tracker. An empty list `[]` if nothing is found."
+          },
+          "nav": {
+           "description": "Pagination: `total`, `page`, `pages`, `show`."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "12": {
+           "id": 12,
+           "active": 1,
+           "status": 0,
+           "pixel": "123456789012345678",
+           "sub": "utms",
+           "value": "bigo",
+           "new": "form",
+           "hold": "",
+           "approve": "ec_purchase",
+           "proxy": false,
+           "domain": "https://{host}/thanks",
+           "comment": "Offer 1"
+          }
+         },
+         "nav": {
+          "total": 1,
+          "page": 1,
+          "pages": 1,
+          "show": 10
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "bgpixListPost",
+    "summary": "Pixel list",
+    "description": "Returns the pixels of the workspace, ordered by BIGO Pixel ID ascending.\n\nReference: references/api-bgpix.md#list",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "pixel": {
+          "description": "Only pixels with this BIGO Pixel ID."
+         },
+         "sub": {
+          "description": "Only pixels with this tag."
+         },
+         "value": {
+          "description": "Only pixels with this tag value."
+         },
+         "status": {
+          "description": "Only pixels with this sending result, `0` to `5`."
+         },
+         "page": {
+          "type": "integer",
+          "description": "Page number, starting from `1`. Default: `1`."
+         },
+         "show": {
+          "description": "Pixels per page, `0` for all at once, without the `nav` field. Default: `50`."
+         },
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        }
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "pixel": {
+          "description": "Only pixels with this BIGO Pixel ID."
+         },
+         "sub": {
+          "description": "Only pixels with this tag."
+         },
+         "value": {
+          "description": "Only pixels with this tag value."
+         },
+         "status": {
+          "description": "Only pixels with this sending result, `0` to `5`."
+         },
+         "page": {
+          "type": "integer",
+          "description": "Page number, starting from `1`. Default: `1`."
+         },
+         "show": {
+          "description": "Pixels per page, `0` for all at once, without the `nav` field. Default: `50`."
+         },
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Short records keyed by the number of the pixel in the tracker. An empty list `[]` if nothing is found."
+          },
+          "nav": {
+           "description": "Pagination: `total`, `page`, `pages`, `show`."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "12": {
+           "id": 12,
+           "active": 1,
+           "status": 0,
+           "pixel": "123456789012345678",
+           "sub": "utms",
+           "value": "bigo",
+           "new": "form",
+           "hold": "",
+           "approve": "ec_purchase",
+           "proxy": false,
+           "domain": "https://{host}/thanks",
+           "comment": "Offer 1"
+          }
+         },
+         "nav": {
+          "total": 1,
+          "page": 1,
+          "pages": 1,
+          "show": 10
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/bgpix/show.json": {
+   "get": {
+    "operationId": "bgpixShowGet",
+    "summary": "Get a pixel",
+    "description": "Returns the full record of one pixel.\n\nReference: references/api-bgpix.md#show",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "pb",
+      "in": "query",
+      "required": true,
+      "description": "Required. Number of the pixel in the tracker.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner user.",
+      "schema": {}
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner team.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Full record of the pixel."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12,
+          "active": 1,
+          "status": 0,
+          "pixel": "123456789012345678",
+          "sub": "utms",
+          "value": "bigo",
+          "new": "form",
+          "hold": "",
+          "approve": "ec_purchase",
+          "proxy": false,
+          "domain": "https://{host}/thanks",
+          "comment": "Offer 1",
+          "user": 13,
+          "gang": 0,
+          "goal": [
+           1,
+           2
+          ]
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "bgpixShowPost",
+    "summary": "Get a pixel",
+    "description": "Returns the full record of one pixel.\n\nReference: references/api-bgpix.md#show",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "pb": {
+          "type": "integer",
+          "description": "Required. Number of the pixel in the tracker."
+         },
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        },
+        "required": [
+         "pb"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "pb": {
+          "type": "integer",
+          "description": "Required. Number of the pixel in the tracker."
+         },
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        },
+        "required": [
+         "pb"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Full record of the pixel."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12,
+          "active": 1,
+          "status": 0,
+          "pixel": "123456789012345678",
+          "sub": "utms",
+          "value": "bigo",
+          "new": "form",
+          "hold": "",
+          "approve": "ec_purchase",
+          "proxy": false,
+          "domain": "https://{host}/thanks",
+          "comment": "Offer 1",
+          "user": 13,
+          "gang": 0,
+          "goal": [
+           1,
+           2
+          ]
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/bgpix/add.json": {
+   "get": {
+    "operationId": "bgpixAddGet",
+    "summary": "Create a pixel",
+    "description": "Creates a pixel in the workspace. A new pixel is always switched on: `active` is ignored here.\n\nReference: references/api-bgpix.md#add",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "pixel",
+      "in": "query",
+      "required": true,
+      "description": "Required. BIGO Pixel ID. It is stored as a string of up to 30 characters, the rest is cut off. The value is not checked.",
+      "schema": {}
+     },
+     {
+      "name": "sub",
+      "in": "query",
+      "required": true,
+      "description": "Required. Tag: a code from the tags function.",
+      "schema": {}
+     },
+     {
+      "name": "value",
+      "in": "query",
+      "description": "Value of the tag. Empty - the tag must equal the BIGO Pixel ID.",
+      "schema": {}
+     },
+     {
+      "name": "new",
+      "in": "query",
+      "description": "Event for a new lead: a code from events. Default: `form`, also when the value is empty.",
+      "schema": {}
+     },
+     {
+      "name": "hold",
+      "in": "query",
+      "description": "Event for hold. Empty - do not send.",
+      "schema": {}
+     },
+     {
+      "name": "approve",
+      "in": "query",
+      "description": "Event for approval. Empty - do not send.",
+      "schema": {}
+     },
+     {
+      "name": "goal",
+      "in": "query",
+      "description": "Goal numbers: `1,2` or a `goal[]` array. Empty - any goal.",
+      "schema": {}
+     },
+     {
+      "name": "proxy",
+      "in": "query",
+      "description": "Proxy of this pixel: `proto://user:pass@host:port`, `host:port` or `host:port:user:pass`. The form with a scheme and no login does not work. The value is not checked. Without its own proxy the common proxy of the module or the tracker is used, if one is set.",
+      "schema": {}
+     },
+     {
+      "name": "domain",
+      "in": "query",
+      "description": "Page address for the event, with macros.",
+      "schema": {}
+     },
+     {
+      "name": "comment",
+      "in": "query",
+      "description": "Comment, the name of the pixel. `name` works too; if you pass both, `comment` is taken.",
+      "schema": {}
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner user.",
+      "schema": {}
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner team.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Full record of the new pixel."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12,
+          "active": 1,
+          "status": 0,
+          "pixel": "123456789012345678",
+          "sub": "utms",
+          "value": "bigo",
+          "new": "form",
+          "hold": "",
+          "approve": "ec_purchase",
+          "proxy": false,
+          "domain": "",
+          "comment": "",
+          "user": 13,
+          "gang": 0,
+          "goal": []
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-pixel`, `no-sub`, `bad-sub`, `bad-event`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "bgpixAddPost",
+    "summary": "Create a pixel",
+    "description": "Creates a pixel in the workspace. A new pixel is always switched on: `active` is ignored here.\n\nReference: references/api-bgpix.md#add",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "pixel": {
+          "description": "Required. BIGO Pixel ID. It is stored as a string of up to 30 characters, the rest is cut off. The value is not checked."
+         },
+         "sub": {
+          "description": "Required. Tag: a code from the tags function."
+         },
+         "value": {
+          "description": "Value of the tag. Empty - the tag must equal the BIGO Pixel ID."
+         },
+         "new": {
+          "description": "Event for a new lead: a code from events. Default: `form`, also when the value is empty."
+         },
+         "hold": {
+          "description": "Event for hold. Empty - do not send."
+         },
+         "approve": {
+          "description": "Event for approval. Empty - do not send."
+         },
+         "goal": {
+          "description": "Goal numbers: `1,2` or a `goal[]` array. Empty - any goal."
+         },
+         "proxy": {
+          "description": "Proxy of this pixel: `proto://user:pass@host:port`, `host:port` or `host:port:user:pass`. The form with a scheme and no login does not work. The value is not checked. Without its own proxy the common proxy of the module or the tracker is used, if one is set."
+         },
+         "domain": {
+          "description": "Page address for the event, with macros."
+         },
+         "comment": {
+          "description": "Comment, the name of the pixel. `name` works too; if you pass both, `comment` is taken."
+         },
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        },
+        "required": [
+         "pixel",
+         "sub"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "pixel": {
+          "description": "Required. BIGO Pixel ID. It is stored as a string of up to 30 characters, the rest is cut off. The value is not checked."
+         },
+         "sub": {
+          "description": "Required. Tag: a code from the tags function."
+         },
+         "value": {
+          "description": "Value of the tag. Empty - the tag must equal the BIGO Pixel ID."
+         },
+         "new": {
+          "description": "Event for a new lead: a code from events. Default: `form`, also when the value is empty."
+         },
+         "hold": {
+          "description": "Event for hold. Empty - do not send."
+         },
+         "approve": {
+          "description": "Event for approval. Empty - do not send."
+         },
+         "goal": {
+          "description": "Goal numbers: `1,2` or a `goal[]` array. Empty - any goal."
+         },
+         "proxy": {
+          "description": "Proxy of this pixel: `proto://user:pass@host:port`, `host:port` or `host:port:user:pass`. The form with a scheme and no login does not work. The value is not checked. Without its own proxy the common proxy of the module or the tracker is used, if one is set."
+         },
+         "domain": {
+          "description": "Page address for the event, with macros."
+         },
+         "comment": {
+          "description": "Comment, the name of the pixel. `name` works too; if you pass both, `comment` is taken."
+         },
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        },
+        "required": [
+         "pixel",
+         "sub"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Full record of the new pixel."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12,
+          "active": 1,
+          "status": 0,
+          "pixel": "123456789012345678",
+          "sub": "utms",
+          "value": "bigo",
+          "new": "form",
+          "hold": "",
+          "approve": "ec_purchase",
+          "proxy": false,
+          "domain": "",
+          "comment": "",
+          "user": 13,
+          "gang": 0,
+          "goal": []
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-pixel`, `no-sub`, `bad-sub`, `bad-event`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/bgpix/edit.json": {
+   "get": {
+    "operationId": "bgpixEditGet",
+    "summary": "Edit a pixel",
+    "description": "Changes only the fields you pass. The same function pauses and resumes a pixel.\n\nReference: references/api-bgpix.md#edit",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "pb",
+      "in": "query",
+      "required": true,
+      "description": "Required. Number of the pixel in the tracker.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "active",
+      "in": "query",
+      "description": "`0` - pause, `1` - switch on.",
+      "schema": {}
+     },
+     {
+      "name": "pixel",
+      "in": "query",
+      "description": "As in Create a pixel.",
+      "schema": {}
+     },
+     {
+      "name": "sub",
+      "in": "query",
+      "description": "As in Create a pixel.",
+      "schema": {}
+     },
+     {
+      "name": "value",
+      "in": "query",
+      "description": "As in Create a pixel.",
+      "schema": {}
+     },
+     {
+      "name": "new",
+      "in": "query",
+      "description": "As in Create a pixel.",
+      "schema": {}
+     },
+     {
+      "name": "hold",
+      "in": "query",
+      "description": "As in Create a pixel.",
+      "schema": {}
+     },
+     {
+      "name": "approve",
+      "in": "query",
+      "description": "As in Create a pixel.",
+      "schema": {}
+     },
+     {
+      "name": "goal",
+      "in": "query",
+      "description": "As in Create a pixel.",
+      "schema": {}
+     },
+     {
+      "name": "proxy",
+      "in": "query",
+      "description": "As in Create a pixel.",
+      "schema": {}
+     },
+     {
+      "name": "domain",
+      "in": "query",
+      "description": "As in Create a pixel.",
+      "schema": {}
+     },
+     {
+      "name": "comment",
+      "in": "query",
+      "description": "As in Create a pixel.",
+      "schema": {}
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner user.",
+      "schema": {}
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner team.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Full record of the pixel after the change."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `bad-sub`, `bad-event`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "bgpixEditPost",
+    "summary": "Edit a pixel",
+    "description": "Changes only the fields you pass. The same function pauses and resumes a pixel.\n\nReference: references/api-bgpix.md#edit",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "pb": {
+          "type": "integer",
+          "description": "Required. Number of the pixel in the tracker."
+         },
+         "active": {
+          "description": "`0` - pause, `1` - switch on."
+         },
+         "pixel": {
+          "description": "As in Create a pixel."
+         },
+         "sub": {
+          "description": "As in Create a pixel."
+         },
+         "value": {
+          "description": "As in Create a pixel."
+         },
+         "new": {
+          "description": "As in Create a pixel."
+         },
+         "hold": {
+          "description": "As in Create a pixel."
+         },
+         "approve": {
+          "description": "As in Create a pixel."
+         },
+         "goal": {
+          "description": "As in Create a pixel."
+         },
+         "proxy": {
+          "description": "As in Create a pixel."
+         },
+         "domain": {
+          "description": "As in Create a pixel."
+         },
+         "comment": {
+          "description": "As in Create a pixel."
+         },
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        },
+        "required": [
+         "pb"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "pb": {
+          "type": "integer",
+          "description": "Required. Number of the pixel in the tracker."
+         },
+         "active": {
+          "description": "`0` - pause, `1` - switch on."
+         },
+         "pixel": {
+          "description": "As in Create a pixel."
+         },
+         "sub": {
+          "description": "As in Create a pixel."
+         },
+         "value": {
+          "description": "As in Create a pixel."
+         },
+         "new": {
+          "description": "As in Create a pixel."
+         },
+         "hold": {
+          "description": "As in Create a pixel."
+         },
+         "approve": {
+          "description": "As in Create a pixel."
+         },
+         "goal": {
+          "description": "As in Create a pixel."
+         },
+         "proxy": {
+          "description": "As in Create a pixel."
+         },
+         "domain": {
+          "description": "As in Create a pixel."
+         },
+         "comment": {
+          "description": "As in Create a pixel."
+         },
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        },
+        "required": [
+         "pb"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Full record of the pixel after the change."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `bad-sub`, `bad-event`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/bgpix/clone.json": {
+   "get": {
+    "operationId": "bgpixCloneGet",
+    "summary": "Clone a pixel",
+    "description": "Creates a copy of a pixel in the same workspace under a new name. The copy is switched on even if the original is paused, and its `status` is `0`.\n\nReference: references/api-bgpix.md#clone",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "pb",
+      "in": "query",
+      "required": true,
+      "description": "Required. Number of the pixel to copy.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "name",
+      "in": "query",
+      "required": true,
+      "description": "Required. Name of the copy, written to `comment`. The value `0` counts as empty.",
+      "schema": {}
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner user.",
+      "schema": {}
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner team.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Full record of the copy."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `no-name`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "bgpixClonePost",
+    "summary": "Clone a pixel",
+    "description": "Creates a copy of a pixel in the same workspace under a new name. The copy is switched on even if the original is paused, and its `status` is `0`.\n\nReference: references/api-bgpix.md#clone",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "pb": {
+          "type": "integer",
+          "description": "Required. Number of the pixel to copy."
+         },
+         "name": {
+          "description": "Required. Name of the copy, written to `comment`. The value `0` counts as empty."
+         },
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        },
+        "required": [
+         "pb",
+         "name"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "pb": {
+          "type": "integer",
+          "description": "Required. Number of the pixel to copy."
+         },
+         "name": {
+          "description": "Required. Name of the copy, written to `comment`. The value `0` counts as empty."
+         },
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        },
+        "required": [
+         "pb",
+         "name"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Full record of the copy."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `no-name`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/bgpix/del.json": {
+   "get": {
+    "operationId": "bgpixDelGet",
+    "summary": "Delete a pixel",
+    "description": "Deletes a pixel.\n\nReference: references/api-bgpix.md#del",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "pb",
+      "in": "query",
+      "required": true,
+      "description": "Required. Number of the pixel in the tracker.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner user.",
+      "schema": {}
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner team.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "An object with the `id` of the deleted pixel."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "bgpixDelPost",
+    "summary": "Delete a pixel",
+    "description": "Deletes a pixel.\n\nReference: references/api-bgpix.md#del",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "pb": {
+          "type": "integer",
+          "description": "Required. Number of the pixel in the tracker."
+         },
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        },
+        "required": [
+         "pb"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "pb": {
+          "type": "integer",
+          "description": "Required. Number of the pixel in the tracker."
+         },
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        },
+        "required": [
+         "pb"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "An object with the `id` of the deleted pixel."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/bgpix/events.json": {
+   "get": {
+    "operationId": "bgpixEventsGet",
+    "summary": "BIGO events",
+    "description": "Returns the events that `new`, `hold` and `approve` accept: the code and the BIGO name of each. Pass the code, not the name. Letter case does not matter, the code is stored in lower case. The list is the same for everyone, `scope` is ignored.\n\nReference: references/api-bgpix.md#events",
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "data": {
+           "description": "An object: event code - event name."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "page_view": "Page View",
+          "button": "Button Click",
+          "consult": "Online Consultation",
+          "ec_register": "User Registration",
+          "ec_detail_view": "Product Detail Page Browse",
+          "ec_add_cart": "Add to Cart",
+          "ec_order": "Place an Order",
+          "ec_purchase": "Complete Payment",
+          "ad_watch": "Ad Watch",
+          "form_button": "Button Click (Form)",
+          "form_detail": "Detail Page Browse (Form)",
+          "form": "Form Submission",
+          "phone_button": "Button Click (Consultation)",
+          "phone_detail": "Detail Page Browse (Consultation)",
+          "phone_consult": "Phone Consultation",
+          "app_button": "Button Click (App Download)",
+          "app_detail": "Details Page Browse (App Download)",
+          "app_download": "Download Button Click"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "bgpixEventsPost",
+    "summary": "BIGO events",
+    "description": "Returns the events that `new`, `hold` and `approve` accept: the code and the BIGO name of each. Pass the code, not the name. Letter case does not matter, the code is stored in lower case. The list is the same for everyone, `scope` is ignored.\n\nReference: references/api-bgpix.md#events",
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "data": {
+           "description": "An object: event code - event name."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "page_view": "Page View",
+          "button": "Button Click",
+          "consult": "Online Consultation",
+          "ec_register": "User Registration",
+          "ec_detail_view": "Product Detail Page Browse",
+          "ec_add_cart": "Add to Cart",
+          "ec_order": "Place an Order",
+          "ec_purchase": "Complete Payment",
+          "ad_watch": "Ad Watch",
+          "form_button": "Button Click (Form)",
+          "form_detail": "Detail Page Browse (Form)",
+          "form": "Form Submission",
+          "phone_button": "Button Click (Consultation)",
+          "phone_detail": "Detail Page Browse (Consultation)",
+          "phone_consult": "Phone Consultation",
+          "app_button": "Button Click (App Download)",
+          "app_detail": "Details Page Browse (App Download)",
+          "app_download": "Download Button Click"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/bgpix/tags.json": {
+   "get": {
+    "operationId": "bgpixTagsGet",
+    "summary": "Tags",
+    "description": "Returns the lead fields you can pass in `sub`. Letter case does not matter. `scope` is ignored.\n\nReference: references/api-bgpix.md#tags",
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "data": {
+           "description": "An object: tag code - field name."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "utms": "utm_source",
+          "utmc": "utm_campaign",
+          "utmn": "utm_content",
+          "utmt": "utm_term",
+          "utmm": "utm_medium",
+          "utmd": "domain",
+          "subid": "subid",
+          "lead_data1": "data1",
+          "lead_data2": "data2",
+          "lead_data3": "data3",
+          "lead_data4": "data4",
+          "lead_data5": "data5",
+          "flow_id": "flow",
+          "way_id": "way"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "bgpixTagsPost",
+    "summary": "Tags",
+    "description": "Returns the lead fields you can pass in `sub`. Letter case does not matter. `scope` is ignored.\n\nReference: references/api-bgpix.md#tags",
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "data": {
+           "description": "An object: tag code - field name."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "utms": "utm_source",
+          "utmc": "utm_campaign",
+          "utmn": "utm_content",
+          "utmt": "utm_term",
+          "utmm": "utm_medium",
+          "utmd": "domain",
+          "subid": "subid",
+          "lead_data1": "data1",
+          "lead_data2": "data2",
+          "lead_data3": "data3",
+          "lead_data4": "data4",
+          "lead_data5": "data5",
+          "flow_id": "flow",
+          "way_id": "way"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/bgpix/goals.json": {
+   "get": {
+    "operationId": "bgpixGoalsGet",
+    "summary": "Goals",
+    "description": "Returns the numbers and names of your goals for the `goal` parameter. Only switched-on goals are listed. Number `0` means leads without a goal.\n\nReference: references/api-bgpix.md#goals",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner user.",
+      "schema": {}
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner team.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "An object: goal number - name. With no goals it is `{}`."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "0": "No goal",
+          "1": "Registration",
+          "2": "Deposit"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "bgpixGoalsPost",
+    "summary": "Goals",
+    "description": "Returns the numbers and names of your goals for the `goal` parameter. Only switched-on goals are listed. Number `0` means leads without a goal.\n\nReference: references/api-bgpix.md#goals",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        }
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "An object: goal number - name. With no goals it is `{}`."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "0": "No goal",
+          "1": "Registration",
+          "2": "Deposit"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {
+   "token": {
+    "type": "apiKey",
+    "in": "query",
+    "name": "id",
+    "description": "User ID and API key joined by a hyphen."
+   }
+  },
+  "schemas": {
+   "Error": {
+    "type": "object",
+    "required": [
+     "status",
+     "error"
+    ],
+    "properties": {
+     "status": {
+      "const": "error"
+     },
+     "error": {
+      "type": "string",
+      "description": "Error code."
+     }
+    }
+   }
+  }
+ }
+}

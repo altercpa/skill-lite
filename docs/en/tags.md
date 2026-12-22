@@ -3,7 +3,6 @@
 You can send postback requests to third-party services when leads change. This is useful for integrating with various ad networks and optimizing ads. Postbacks are configured within the flow.
 
 <a id="auto"></a>
-
 ## Automatic setup by template
 
 You don't have to fill in all the tags yourself. In the "Tags" section, click "Configure traffic source", select the desired option and click "Save". Sometimes, we will ask you for a couple of parameters:
@@ -15,7 +14,6 @@ You don't have to fill in all the tags yourself. In the "Tags" section, click "C
 After saving the form, all tags and postbacks will be substituted automatically. Just copy the new flow link and use it to fill the traffic.
 
 <a id="tags"></a>
-
 ## Available tags
 
 In the flow settings, you can specify tags and macros to track traffic. The following parameters are available to you, which are collected in statistics:
@@ -30,7 +28,7 @@ In the flow settings, you can specify tags and macros to track traffic. The foll
 
 Statistics are generated only for these six tags. Other parameters and tags are ignored when recording a visit and do not participate in the creation of statistics. It makes no sense to use some `sub1` or `s2`, we will ignore them.
 
-![Tags and postbacks](assets/img/en-tags.png)
+![Tags and postbacks](img/tags.png)
 
 You can also use additional parameters that are not used in statistics, but can be used in postbacks, for example, to optimize mobile applications or ad networks:
 
@@ -42,7 +40,6 @@ You can also use additional parameters that are not used in statistics, but can 
 - Custom data #5 from parameters `data5` or `d5`.
 
 <a id="postback"></a>
-
 ## Available events
 
 You have several options for setting up postbacks within a flow:
@@ -51,6 +48,7 @@ You have several options for setting up postbacks within a flow:
 - **New lead**: triggers only when a lead is created, regardless of the status and goal of this lead.
 - **Lead moved to hold, approved, rejected, marked as trash**: triggered only when the lead status is changed to selected, but not when a lead is created in this status.
 
+<a id="macros"></a>
 ## Available macros
 
 Data is inserted into the postback using macros in curly braces:
@@ -70,7 +68,7 @@ Data is inserted into the postback using macros in curly braces:
 - `{utm_medium}` - UTM Medium tag.
 - `{domain}` - domain.
 - `{subid}` - SubID tag.
-- `{adid}`, `{fbclid}`, `{gclid}`, `{adclid}`, ` {clid}` - click ID in the ad network.
+- `{adid}`, `{fbclid}`, `{gclid}`, `{adclid}`, `{clid}` - click ID in the ad network.
 - `{data1}` - custom data field 1.
 - `{data2}` - custom data field 2.
 - `{data3}` - custom data field 3.
@@ -90,6 +88,7 @@ Data is inserted into the postback using macros in curly braces:
 - `{currency}` - lead price currency (`usd` by default).
 - `{meta:xxx}` - the value of an arbitrary field with the name `xxx`.
 
+<a id="facebook"></a>
 ## Facebook events
 
 The server pixel for Facebook is installed in the "New" postback and can look like this:
@@ -107,7 +106,6 @@ In this link you need to set your data instead of texts:
 Specifying the pixel ID and token is mandatory; changing the event is optional.
 
 <a id="send"></a>
-
 ## Sending leads
 
 You can send leads from the tracker to the affiliate network. Please note that this submission format will not be guaranteed or traceable. We do not recommend using this method in your work.
@@ -115,11 +113,12 @@ You can send leads from the tracker to the affiliate network. Please note that t
 Create a "Thank you" page that will request a standard postback and submit the data provided by the user in a form on the site. To send leads, fill out the "New lead" postback and include all the lead data that you collect on the "Thank you" page. For example, such a postback will send a lead to a network based on AlterCPA:
 
 ```
-https://domain.com/api/wm/push.json?id=TOKEN&offer=1&flow=2&name={name}&phone={phone}&ip={ip} &country={geo}&sub1={click}
+https://domain.com/api/wm/push.json?id=TOKEN&offer=1&flow=2&name={name}&phone={phone}&ip={ip}&country={geo}&sub1={click}
 ```
 
 This submission format may not be suitable for you, as the target network only accepts POST requests. To implement them, use the following instructions.
 
+<a id="post"></a>
 ## POST request
 
 By default, postbacks are sent as GET requests. If absolutely necessary, you can split the postback into a link and a POST part of the request. To do this, in the middle of the link, insert the macro `|POST|`, before which there will be a link (the GET part of the request), and after which the data will go. For example:
@@ -138,8 +137,10 @@ https://track.er/postback|JSON|{"foo":"bar","click":"{click}"}
 
 This macro will split the link into the link and the JSON part and send a request with the header `Content-type: application/json`.
 
+> [!WARNING]
 > **Important!** Please note that this functionality was created for fun and we do not think that you will seriously use it in your work. You won't? Is it true? Oops.
 
+<a id="log"></a>
 ## Postbacks log
 
 All postbacks that are sent from the tracker via links in the flows are stored in the "Outgoing postbacks" subsection of the "Logs" section. The following information about postbacks is available to you:

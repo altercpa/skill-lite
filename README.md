@@ -22,14 +22,14 @@ the user guide instead of guessing that too.
 
 | Area | What you can do |
 |---|---|
-| **Flows, sites, domains** | tracking campaigns, site setup, parked domains |
+| **Flows, sites, domains** | tracking campaigns and split tests, site uploads and the site file manager, parked domains and their DNS |
 | **Filtering and cloaking** | the filter endpoint, filter campaigns, visit journal, statistics of checked visits |
 | **Blacklists** | IP, network and header block-lists |
-| **Tracker data** | clicks, leads, statistics, postback templates, traffic-source books |
-| **Ad-spend connectors** | cost import from Facebook, TikTok, BIGO Ads, VK, MGid, LuckyAds, Dolphin, FBtool, MixAdvert, AdPartner |
-| **Hack APIs** | Facebook and TikTok conversion pixels, Google Ads offline conversions, Postback 2.0 (HTTP and Telegram) |
-| **Account and system** | profile, registration and password recovery; liveness check, users, time zone |
-| **How the tracker works** | the English user guide — flows and split tests, traffic processing methods, domains, postbacks and pixels, goals, statistics, teams, site storage, filtering and blacklists |
+| **Tracker data** | click registration (Click API), leads, statistics, postback templates, traffic-source books, API request and postback logs |
+| **Ad-spend connectors** | cost import from Facebook, TikTok, BIGO Ads, VK, MGid, LuckyAds, Dolphin and Dolphin Cloud, FBtool, MixAdvert, AdPartner |
+| **Add-on modules** | Facebook, TikTok and BIGO conversion pixels, Google Ads offline conversions, Postback 2.0 (HTTP and Telegram) — where the tracker has the module |
+| **Profile and team** | the API token by login and password, profile and API key reset, password recovery; creating and joining a team, its members and join key |
+| **How the tracker works** | the English user guide — flows and split tests, traffic processing methods, domains, postbacks and pixels, goals and events, statistics, teams, site storage, filtering and blacklists |
 
 ## Install
 
@@ -80,12 +80,10 @@ notified, then download the new zip — or run `git pull` if you cloned.
 
 | Path | What |
 |---|---|
-| [`SKILL.md`](SKILL.md) | the skill's entry point |
-| [`references/`](references) | the reference, one file per API area |
-| [`spec/`](spec) | OpenAPI 3.1 specifications, one file per area |
-| [`docs/en/`](docs/en) · [`docs/ru/`](docs/ru) | the documentation, Markdown sources with their images: the user guide and the API pages. The skill reads the English user guide (the zip carries those pages, without images) and takes the API from `references/` |
-
-Links such as `/track-flows` in the documentation point to screens of your own tracker installation.
+| [`SKILL.md`](SKILL.md) | the skill's entry point: the rules of the API, an index of every function, the guide to the user manual |
+| [`references/`](references) | the reference: the common rules in `api.md`, one `api-*.md` file per API section (among them `api-profile`, `api-team`, `api-fbpix`, `api-ttpix`, `api-bgpix`, `api-gclid`, `api-p2b`) |
+| [`spec/`](spec) | OpenAPI 3.1 specifications generated from the reference, one `openapi-*.json` per API section |
+| [`docs/en/`](docs/en) · [`docs/ru/`](docs/ru) | the documentation in Markdown, pictures in `img/`: the user guide and the API pages. The skill reads the English user guide (the zip carries those pages, without pictures) and takes the API from `references/` |
 
 ## License
 

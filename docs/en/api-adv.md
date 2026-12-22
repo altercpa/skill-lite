@@ -1,53 +1,77 @@
-# Ad Spend Connectors
+# Ad spend import API
 
-The ad spend connectors API manages background integrations that periodically pull spend statistics from ad networks and traffic sources (Facebook, TikTok, BIGO Ads, VK, MGid, LuckyAds, Dolphin, Dolphin Cloud, FBtool, MixAdvert, AdPartner) and write the imported cost onto tracked clicks — the same destination used by [manual spend import](api-tracker.md#spend), but running automatically on a schedule. Each integration is created for a single connector type, chosen once and fixed afterwards; its credentials, schedule and connector-specific settings are then configured separately.
+The ad spend import API manages integrations that pull expense statistics from ad networks on a schedule. An integration writes the cost onto tracker clicks just like the [manual expense import](api-tracker.md), only automatically.
 
-Each integration belongs either to a specific user (personal integration) or to the team as a whole (team integration). Ownership is strictly binary: unlike [site storage](api-sites.md) or [parked domains](api-domains.md), there is no per-member visibility marker for team integrations — an integration is either wholly personal or wholly the team's.
+Each integration works through the connector of its network: Facebook, TikTok, BIGO Ads, VK, MGid, LuckyAds, Dolphin, Dolphin Cloud, FBtool, MixAdvert or AdPartner. In your account the same integrations are set up in the Spend section, see [Spend analytics](spend.md#auto). The functions do not depend on your plan: they never return `unpaid`. The token, request format, errors and workspaces are described in [API interface](api.md).
 
-<a id="advtypes"></a>
-## Connector Types
+An integration belongs either to one user or to a whole team: the team workspace does not show the members' personal integrations. The `scope` parameter picks the workspace, see [Workspaces and permissions](api.md#scope):
 
-**Webmaster URL**: `https://domain.com/api/adv/types.json?id={token}`
+- `user` (default) - the integrations of the token's owner.
+- `gang` or `team` - the team's integrations, for the team lead. A `user` parameter, if passed, must be a team member and does not narrow the result.
+- `admin` (or `sys`) - every integration in the tracker, for administrators. The `user` and `gang` parameters narrow the [list](#list) and the [log](#log), and set the owner on [creation](#add).
+
+To connect a new integration:
+
+1. Pick a code from the [connector types](#types).
+2. [Create](#add) the integration with this type and a name. It starts disabled, and its type cannot be changed later.
+3. Open the [form](#form): it shows which credentials and settings the connector needs.
+4. [Edit](#edit) the integration: fill them in and pass `status=1`.
+5. Watch it in the [list](#list) and the [log](#log). [Run now](#update) starts a check without waiting for the schedule.
+
+<a id="types"></a>
+## Connector types
+
+**User URL**: `https://domain.com/api/adv/types.json?id={token}`
 
 **Team URL**: `https://domain.com/api/adv/types.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/adv/types.json?id={token}&scope=admin`
 
-The function returns the catalogue of available connector types: the type code used everywhere else in this API (`type`), together with its localized display name. The `scope` parameter only affects authentication — the returned catalogue is identical for every caller regardless of scope.
+**Method**: GET or POST.
 
-The function accepts the following input parameters:
+Returns the connectors the tracker imports expenses through: the type code and the name. The other functions take the type code in the `type` parameter. The list is the same for everyone; the names come in the interface language of the token's owner, sorted by name. Here `scope` only checks that you have access to the workspace.
 
-| Field | Description |
-| --- | --- |
-| `scope` | Workspace: `user` (default), `gang`/`team`, `admin`/`sys`. |
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `data` | Dictionary of connector types, keyed by type code (see below). |
+| `scope` | Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see [Workspaces and permissions](api.md#scope). |
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `data` | Connector names keyed by type code, see the list below. |
 
 Error codes:
 
-- `scope` — workspace permission check failed (invalid scope, missing team lead or administrator rights, or, for `scope=gang`, a `user` parameter that is not a member of your team).
+- `scope` - the workspace is not available to you.
 
-The `data` dictionary maps each connector type code to its localized name; entries are ordered alphabetically by the localized name, not by code. Available type codes:
+Type codes in `data`:
 
-- `facebook` — FB: Facebook
-- `tiktok` — TikTok Ads
-- `bigo` — BIGO Ads
-- `dolphin` — FB: Dolphin
-- `dolphincl` — FB: Dolphin Cloud
-- `fbtool` — FB: FBtool
-- `mgid` — MGid
-- `mixadvert` — MixAdvert
-- `adpartner` — AdPartner
-- `luckyads` — LuckyAds
-- `vk` — VK: VKontakte
+- `facebook` - FB: Facebook
+- `tiktok` - TikTok Ads
+- `bigo` - BIGO Ads
+- `dolphin` - FB: Dolphin
+- `dolphincl` - FB: Dolphin Cloud
+- `fbtool` - FB: FBtool
+- `mgid` - MGid
+- `mixadvert` - MixAdvert
+- `adpartner` - AdPartner
+- `luckyads` - LuckyAds
+- `vk` - VK: VKontakte
 
-**Example of a successful server response:**
+The credentials and settings of each type are described in [Connectors](#connectors).
+
+**Request example:**
+
+```bash
+curl "https://domain.com/api/adv/types.json?id={token}"
+```
+
+**Successful response example:**
 
 ```json
 {
@@ -57,8 +81,8 @@ The `data` dictionary maps each connector type code to its localized name; entri
         "bigo": "BIGO Ads",
         "dolphin": "FB: Dolphin",
         "dolphincl": "FB: Dolphin Cloud",
-        "facebook": "FB: Facebook",
         "fbtool": "FB: FBtool",
+        "facebook": "FB: Facebook",
         "luckyads": "LuckyAds",
         "mgid": "MGid",
         "mixadvert": "MixAdvert",
@@ -68,7 +92,7 @@ The `data` dictionary maps each connector type code to its localized name; entri
 }
 ```
 
-**Example of an error server response:**
+**Error response example:**
 
 ```json
 {
@@ -77,64 +101,71 @@ The `data` dictionary maps each connector type code to its localized name; entri
 }
 ```
 
-<a id="advtags"></a>
-## Spend-Matching Tag Labels
+<a id="tags"></a>
+## Spend matching tags
 
-**Webmaster URL**: `https://domain.com/api/adv/tags.json?id={token}`
+**User URL**: `https://domain.com/api/adv/tags.json?id={token}`
 
 **Team URL**: `https://domain.com/api/adv/tags.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/adv/tags.json?id={token}&scope=admin`
 
-The function returns the ordered label list for the "which click field carries the ad/creative ID" selector, used to render the `field` setting (`dataset.tags` in [get integration edit form](#advform)) without hardcoding labels client-side. As with [connector types](#advtypes), `scope` only affects authentication — the returned list is identical for every caller.
+**Method**: GET or POST.
 
-The function accepts the following input parameters:
+Returns the click fields that can hold the ad ID. These are the values of the integration's `field` setting.
 
-| Field | Description |
-| --- | --- |
-| `scope` | Workspace: `user` (default), `gang`/`team`, `admin`/`sys`. |
+The connector gets the ad ID from the ad network and looks for clicks that have it in the chosen field. So in your links, pass the ad ID in exactly that field. The list is the same for everyone; `scope` only checks that you have access to the workspace.
 
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `data` | Dictionary of tag labels, keyed by the integer index stored in `field` (see below). |
+| `scope` | Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see [Workspaces and permissions](api.md#scope). |
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `data` | Field names. The position in the list is the `field` value, counting from `0`. |
 
 Error codes:
 
-- `scope` — workspace permission check failed.
+- `scope` - the workspace is not available to you.
 
-Values of `data` (index — label):
+Values of `data` (position - field):
 
-- `0` — `utm_content`
-- `1` — `utm_term`
-- `2` — `utm_medium`
-- `3` — `utm_campaign`
-- `4` — `utm_source`
-- `5` — `domain`
-- `6` — `subid`
-- `7` — `flow`
-- `8` — `way`
-- `9` — `customer`
+- `0` - `utm_content`
+- `1` - `utm_term`
+- `2` - `utm_medium`
+- `3` - `utm_campaign`
+- `4` - `utm_source`
+- `5` - `domain`
+- `6` - `subid`
+- `7` - `flow`
+- `8` - `way`
+- `9` - `customer`
 
-Each index selects which click field (UTM tag, domain, SubID, flow, way or customer, as listed above) is matched against the ad/creative ID when the cost is applied.
+**Request example:**
 
-**Example of a successful server response:**
+```bash
+curl "https://domain.com/api/adv/tags.json?id={token}"
+```
+
+**Successful response example:**
 
 ```json
 {
     "status": "ok",
-    "data": {
-        "0": "utm_content", "1": "utm_term", "2": "utm_medium",
-        "3": "utm_campaign", "4": "utm_source", "5": "domain",
-        "6": "subid", "7": "flow", "8": "way", "9": "customer"
-    }
+    "data": [
+        "utm_content", "utm_term", "utm_medium", "utm_campaign", "utm_source",
+        "domain", "subid", "flow", "way", "customer"
+    ]
 }
 ```
 
-**Example of an error server response:**
+**Error response example:**
 
 ```json
 {
@@ -143,71 +174,79 @@ Each index selects which click field (UTM tag, domain, SubID, flow, way or custo
 }
 ```
 
-<a id="advlist"></a>
-## Integrations List
+<a id="list"></a>
+## Integrations list
 
-**Webmaster URL**: `https://domain.com/api/adv/list.json?id={token}`
+**User URL**: `https://domain.com/api/adv/list.json?id={token}`
 
 **Team URL**: `https://domain.com/api/adv/list.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/adv/list.json?id={token}&scope=admin`
 
-The function returns a list of configured ad-spend integrations with filtering and pagination support. All filters are combined using AND. Results are ordered with active integrations first (`status` descending), then alphabetically by name.
+**Method**: GET or POST.
 
-The function accepts the following input parameters:
+Returns the integrations of the workspace, filtered and paginated. An integration must match every filter passed. Active integrations come first, then the rest, each group sorted by name.
 
-| Field | Description |
-| --- | --- |
-| `scope` | Workspace: `user` (default), `gang`/`team`, `admin`/`sys`. |
-| `user` | For `scope=admin`: the ID of a specific user to filter by. |
-| `gang` | For `scope=admin`: team ID to filter by. |
-| `type` | Filter by connector type code. Unrecognized codes are silently ignored (no filtering is applied). |
-| `search` | Full-text search by integration name. |
-| `page` | Results page (≥ 1). Default: 1. |
-| `show` | Page size. Default: 0 (return all records without limit). |
-
-For `scope=admin`, if neither `user` nor `gang` is provided, every integration in the system is returned.
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `total` | Total number of records matching the filters. When `show > 0`, computed by a separate query. |
+| `scope` | Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see [Workspaces and permissions](api.md#scope). |
+| `user` | For `scope=admin`: only this user's integrations. |
+| `gang` | For `scope=admin`: only this team's integrations. With both `user` and `gang`, an integration must match both. |
+| `type` | Connector type code, case-insensitive. An unknown code is ignored and no filter is applied. |
+| `search` | Search by integration name. Every word must be found, part of a word is enough. A query shorter than two characters is ignored. |
+| `page` | Page number, starting from `1`. Default: `1`. |
+| `show` | Page size. Default: `0`, all records at once; `page` then has no effect. |
+
+For `scope=admin` without `user` and `gang` every integration of the tracker is returned.
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `total` | How many integrations match the filters, across all pages. |
 | `page` | Current page. |
 | `show` | Page size. |
-| `data` | Dictionary of integrations, keyed by numeric integration ID (see below). |
+| `data` | Integrations keyed by their IDs. An empty array if nothing is found. |
 
 Error codes:
 
-- `scope` — workspace permission check failed (invalid scope, missing team lead or administrator rights, or, for `scope=gang`, a `user` parameter that is not a member of your team).
+- `scope` - the workspace is not available to you.
 
-Fields of a record in `data`:
+Fields of a `data` item:
 
 | Field | Description |
 | --- | --- |
-| `id` | Numeric integration ID. |
+| `id` | Integration ID. |
 | `name` | Integration name. |
-| `status` | Integration status (see below). |
+| `status` | Integration status, values below. |
 | `type` | Connector type code. |
-| `typename` | Localized connector name, or the raw type code if no localized name exists. |
-| `last` | Unix timestamp of the last CRON run; `0` if it has never run. |
-| `next` | Unix timestamp of the next scheduled CRON run. |
+| `typename` | Connector name in the interface language of the token's owner. |
+| `last` | Unix time of the last scheduled check. `0` if there has been none yet. |
+| `next` | Unix time of the next scheduled check. `0` for a new integration. |
 
-Values of the `status` field:
+Values of `status`:
 
-- `0` — disabled (the integration is never picked up by the CRON scheduler).
-- `1` — active.
+- `0` - disabled, the scheduler skips it.
+- `1` - active.
 
-**Example of a successful server response:**
+**Request example:**
+
+```bash
+curl "https://domain.com/api/adv/list.json?id={token}&type=facebook&show=20"
+```
+
+**Successful response example:**
 
 ```json
 {
     "status": "ok",
-    "total": 1,
+    "total": 2,
     "page": 1,
-    "show": 0,
+    "show": 20,
     "data": {
         "12": {
             "id": 12,
@@ -217,12 +256,21 @@ Values of the `status` field:
             "typename": "FB: Facebook",
             "last": 1752600000,
             "next": 1752610800
+        },
+        "15": {
+            "id": 15,
+            "name": "FB test",
+            "status": 0,
+            "type": "facebook",
+            "typename": "FB: Facebook",
+            "last": 0,
+            "next": 0
         }
     }
 }
 ```
 
-**Example of an error server response:**
+**Error response example:**
 
 ```json
 {
@@ -231,151 +279,158 @@ Values of the `status` field:
 }
 ```
 
-<a id="advform"></a>
-## Get Integration Edit Form
+<a id="form"></a>
+## Integration form
 
-**Webmaster URL**: `https://domain.com/api/adv/form.json?id={token}`
+**User URL**: `https://domain.com/api/adv/form.json?id={token}`
 
 **Team URL**: `https://domain.com/api/adv/form.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/adv/form.json?id={token}&scope=admin`
 
-The function returns everything needed to render a complete edit form for one integration in a single call: every stored field, the connector's own extra field descriptors, and reference data (`dataset`) for populating the form's selects.
+**Method**: GET or POST.
 
-The function accepts the following input parameters:
+Returns in one call everything needed for the edit form of an integration: the saved fields, the connector settings and the reference lists for the drop-downs. Credentials come in clear text, as saved.
 
-| Field | Description |
-| --- | --- |
-| `scope` | Workspace: `user` (default), `gang`/`team`, `admin`/`sys`. |
-| `adv`* | Integration ID. Required. |
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `data` | Integration data and connector-specific field descriptors (see below). |
-| `dataset` | Reference data for rendering the form (see below). |
+| `scope` | Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see [Workspaces and permissions](api.md#scope). |
+| `adv` | Required. Integration ID. |
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `data` | The integration and the descriptions of its connector settings, fields below. |
+| `dataset` | Reference lists for the form, fields below. |
 
 Error codes:
 
-- `scope` — workspace permission check failed.
-- `no-id` — the `adv` parameter was not provided (or is `0`).
-- `not-found` — no integration with this ID exists, or its connector type is no longer available.
-- `access` — the integration is not owned under the resolved scope.
+- `scope` - the workspace is not available to you.
+- `no-id` - the `adv` parameter is missing or `0`.
+- `not-found` - no integration has this ID, or its connector type is no longer available.
+- `access` - the integration is outside your workspace: it belongs to another user or team.
 
 Fields of `data`:
 
 | Field | Description |
 | --- | --- |
-| `id` | Numeric integration ID. |
-| `type` | Connector type code. Fixed at creation, not editable afterwards. |
-| `typename` | Localized connector name. |
-| `status` | Integration status: `1` active, `0` disabled. |
+| `id` | Integration ID. |
+| `type` | Connector type code. Set at creation and never changes. |
+| `typename` | Connector name in the interface language of the token's owner. |
+| `status` | `1` - active, `0` - disabled. |
 | `name` | Integration name. |
-| `url` | Standard credential: URL. Only meaningful if listed in `dataset.auths`. |
-| `login` | Standard credential: login. Only meaningful if listed in `dataset.auths`. |
-| `pass` | Standard credential: password. Only meaningful if listed in `dataset.auths`. |
-| `user` | Standard credential: user/account identifier. Only meaningful if listed in `dataset.auths`. |
-| `api` | Standard credential: API key. Only meaningful if listed in `dataset.auths`. |
-| `key` | Standard credential: API secret. Only meaningful if listed in `dataset.auths`. |
-| `repeat` | Check frequency (see below). |
-| `period` | Report period to fetch on each run (see below). |
-| `unique` | `1` — only count unique clicks when matching cost; `0` — count all. |
-| `valid` | `1` — only count valid (non-filtered) clicks when matching cost; `0` — count all. |
-| `source` | Optional `utm_source` value filter; empty means no filter. |
-| `field` | Which click field carries the ad/creative ID for matching (see [spend-matching tag labels](#advtags)). |
-| `meta` | Connector-specific settings, decoded (an object, not a raw JSON string). |
-| `fields` | Connector-specific field descriptors for rendering extra settings (see below); an empty array for connectors with no extra settings. |
-| `desc` | Setup instructions for the connector type in your interface language (where to get the credentials, recommended period and frequency); may contain simple HTML such as links. An empty string if the connector has no description. |
+| `url` | Credential: address. Used only if listed in `dataset.auths`. |
+| `login` | Credential: login. Used only if listed in `dataset.auths`. |
+| `pass` | Credential: password. Used only if listed in `dataset.auths`. |
+| `user` | Credential: user or account ID. Used only if listed in `dataset.auths`. |
+| `api` | Credential: API key or token. Used only if listed in `dataset.auths`. |
+| `key` | Credential: secret key. Used only if listed in `dataset.auths`. |
+| `repeat` | Check frequency, values below. |
+| `period` | The report period requested on each check, values below. |
+| `unique` | `1` - expenses go to unique clicks only, `0` - to all clicks. `1` for a new integration. |
+| `valid` | `1` - expenses go to target clicks only, that is, clicks not filtered out, `0` - to all clicks. `1` for a new integration. |
+| `source` | Expenses go only to clicks with this `utm_source`. Empty - to all clicks. |
+| `field` | The click field that holds the ad ID, see [Spend matching tags](#tags). |
+| `meta` | The saved connector settings: an object keyed by setting name without the connector prefix, such as `mode` and `proxy`. `null` until the settings are saved for the first time. |
+| `fields` | Descriptions of the connector settings, fields below. An empty array if the connector has no settings. |
+| `desc` | Setup instructions in the interface language of the token's owner: where to get the credentials and which period and frequency to choose. May contain simple HTML such as links. |
 
-All 6 standard credential fields (`url`, `login`, `pass`, `user`, `api`, `key`) are always present in the response regardless of which ones the connector actually uses — consult `dataset.auths` to know which are meaningful for the integration's connector type.
+All six credential fields are always returned, even those the connector does not use. `dataset.auths` tells you which ones it needs.
 
 Values of `repeat` (check frequency):
 
-- `0` — Once a day
-- `1` — Each hour
-- `2` — Once 3 hours
-- `3` — Twice a day
-- `4` — 3 times per day
-- `5` — Once 3 days
+- `0` - Once a day (every 24 hours)
+- `1` - Each hour
+- `2` - Once 3 hours (every 3 hours)
+- `3` - Twice a day (every 12 hours)
+- `4` - 3 times per day (every 8 hours)
+- `5` - Once 3 days (every 72 hours)
 
-Values of `period` (report period to fetch):
+The interval is counted from the previous check and varies randomly by 10% either way. The scheduler runs every ten minutes, so a check may start a little late.
 
-- `0` — Today
-- `1` — Yesterday
-- `2` — Today and yesterday
-- `3` — 3 days
-- `4` — 1 week
+Values of `period` (the days requested from the network):
 
-For every value except `1` (yesterday only), the actual fetched date range also includes the current day in addition to the stated number of past days — e.g. `3` ("3 days") really covers the last 3 days plus today.
+- `0` - Today: the current day.
+- `1` - Yesterday: the previous day only.
+- `2` - Today and yesterday: the previous day and the current day.
+- `3` - 3 days: the three previous days and the current day.
+- `4` - 1 week: the six previous days and the current day.
 
-Each entry of `fields` describes one connector-specific setting:
+Each `fields` item describes one connector setting:
 
 | Field | Description |
 | --- | --- |
-| `type` | Input type: `text`, `textarea`, `select`, or `checkbox`. |
-| `name` | Parameter name to submit back through [edit integration](#advedit). |
-| `head` | Human-readable label. |
-| `descr` | Optional help text; omitted if the connector does not provide one. |
-| `value` | Current value, read from `meta`. |
-| `options` | For `type=select` only: list of option labels, the array index being the value to submit. |
+| `type` | Input type: `text`, `textarea`, `select` or `checkbox`. |
+| `name` | Parameter name for [Edit integration](#edit). |
+| `head` | Label of the setting. |
+| `descr` | Hint. Missing if the connector gives none. |
+| `value` | Current value. `null` if the setting has not been saved and has no default. Missing for `checkbox`. |
+| `checked` | For `checkbox` only: `1` if the box is checked, `null` if not. |
+| `options` | For `select` only: the choices. For a list, pass the position of the choice. For an object, such as currencies or campaign statuses, pass the key. |
 
 Fields of `dataset`:
 
 | Field | Description |
 | --- | --- |
-| `auths` | List of the connector's standard credential fields (a subset of `url`, `user`, `login`, `pass`, `api`, `key`) — which of the 6 credential fields in `data` are actually used by this connector type. |
-| `tags` | Same label list as [spend-matching tag labels](#advtags). |
-| `repeats` | Same label list as the `repeat` values above, indexed identically. |
-| `periods` | Same label list as the `period` values above, indexed identically. |
+| `auths` | The credentials the connector uses: some of `url`, `user`, `login`, `pass`, `api` and `key`. |
+| `tags` | The same list as in [spend matching tags](#tags). |
+| `repeats` | Labels of the `repeat` values, position = value. |
+| `periods` | Labels of the `period` values, position = value. |
 
-Connector reference (type code, localized name, standard credentials used, connector-specific `fields`):
+The credentials and settings of each connector are described in [Connectors](#connectors).
 
-- `facebook` — FB: Facebook. Credentials: `api`. Fields: `facebook_mode` (select), `facebook_proxy` (text), `facebook_pauth` (text).
-- `tiktok` — TikTok Ads. Credentials: `api`. Fields: `tiktok_mode` (select), `tiktok_accs` (text, comma-separated advertiser IDs), `tiktok_proxy` (text), `tiktok_pauth` (text).
-- `bigo` — BIGO Ads. Credentials: `api`, `key`. Fields: `bigo_refresh` (textarea, OAuth refresh token seed), `bigo_mode` (select).
-- `dolphin` — FB: Dolphin. Credentials: `url`, `api`. Fields: `dolphin_type` (select), `dolphin_cur` (select, currency code).
-- `dolphincl` — FB: Dolphin Cloud. Credentials: `api`. Fields: `dolphin_type` (select), `dolphin_cur` (select).
-- `fbtool` — FB: FBtool. Credentials: `api`. Fields: `fbtool_mode` (select), `fbtool_ast` (select, campaign-status filter), `fbtool_accs` (text).
-- `mgid` — MGid. Credentials: `login`, `pass`. No connector-specific fields.
-- `mixadvert` — MixAdvert. Credentials: `login`, `api`. Fields: `mixadvert_mode` (select).
-- `adpartner` — AdPartner. Credentials: `api`. No connector-specific fields.
-- `luckyads` — LuckyAds. Credentials: `api`. Fields: `luckyads_mode` (select), `luckyads_cur` (select).
-- `vk` — VK: VKontakte. Credentials: `login`, `key`. Fields: `vk_mode` (select), `vk_reset` (checkbox, auto-drop overdue OAuth tokens).
+**Request example:**
 
-For the `bigo` connector, the OAuth access token, its expiry, and — if BIGO rotates it — a new refresh token stored in `meta` can be silently rewritten by the scheduled run itself (token rotation), independently of any [edit integration](#advedit) call. A client polling this function may see `meta` change between calls without having made an edit; resending the connector's current `bigo_refresh` value on [edit](#advedit) preserves this rotated state, a genuinely new value replaces it.
+```bash
+curl "https://domain.com/api/adv/form.json?id={token}&adv=12"
+```
 
-**Example of a successful server response:**
+**Successful response example:**
 
 ```json
 {
     "status": "ok",
     "data": {
-        "id": 12, "type": "facebook", "typename": "FB: Facebook",
-        "status": 1, "name": "FB main",
-        "url": "", "login": "", "pass": "", "user": "", "api": "EAAB...", "key": "",
-        "repeat": 4, "period": 1, "unique": 1, "valid": 1,
-        "source": "", "field": 0,
+        "id": 12,
+        "type": "facebook",
+        "typename": "FB: Facebook",
+        "status": 1,
+        "name": "FB main",
+        "url": "",
+        "login": "",
+        "pass": "",
+        "user": "",
+        "api": "EAAB...",
+        "key": "",
+        "repeat": 4,
+        "period": 2,
+        "unique": 1,
+        "valid": 1,
+        "source": "",
+        "field": 0,
         "meta": { "mode": 0, "proxy": "", "pauth": "" },
         "fields": [
             { "type": "select", "name": "facebook_mode", "head": "Contains", "value": 0, "options": [ "ID of ad", "ID of adset", "ID of campaign" ] },
-            { "type": "text", "name": "facebook_proxy", "head": "Proxy for requests", "descr": "Protocol, IP address and port, e.g.: socks5://1.2.3.4:56", "value": "" },
-            { "type": "text", "name": "facebook_pauth", "head": "Proxy authorization", "descr": "Login and password separated by a colon, e.g.: user:pass", "value": "" }
+            { "type": "text", "name": "facebook_proxy", "head": "Proxy for requests", "descr": "Specify the protocol, IP address and port, for example: socks5://1.2.3.4:56", "value": "" },
+            { "type": "text", "name": "facebook_pauth", "head": "Proxy authorization", "descr": "Specify the login and password separated by a colon, for example: user:pass", "value": "" }
         ],
-        "desc": "To integrate with Facebook directly, provide your API token. Register on developers.facebook.com, create an application like Other - Business. ..."
+        "desc": "To integrate with Facebook directly, provide your API token. Register on developers.facebook.com, create an application like Other - Business. After creation, go to the Marketing API, in the Tools section, check all the boxes and click Get Token. The recommended review period is yesterday and today. The recommended check frequency is three times a day."
     },
     "dataset": {
         "auths": [ "api" ],
-        "tags": { "0": "utm_content", "1": "utm_term", "2": "utm_medium", "3": "utm_campaign", "4": "utm_source", "5": "domain", "6": "subid", "7": "flow", "8": "way", "9": "customer" },
+        "tags": [ "utm_content", "utm_term", "utm_medium", "utm_campaign", "utm_source", "domain", "subid", "flow", "way", "customer" ],
         "repeats": [ "Once a day", "Each hour", "Once 3 hours", "Twice a day", "3 times per day", "Once 3 days" ],
         "periods": [ "Today", "Yesterday", "Today and yesterday", "3 days", "1 week" ]
     }
 }
 ```
 
-**Example of an error server response:**
+**Error response example:**
 
 ```json
 {
@@ -384,55 +439,63 @@ For the `bigo` connector, the OAuth access token, its expiry, and — if BIGO ro
 }
 ```
 
-<a id="advadd"></a>
-## Create Integration
+<a id="add"></a>
+## Create integration
 
-**Webmaster URL**: `https://domain.com/api/adv/add.json?id={token}`
+**User URL**: `https://domain.com/api/adv/add.json?id={token}`
 
 **Team URL**: `https://domain.com/api/adv/add.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/adv/add.json?id={token}&scope=admin`
 
-The function creates a new integration shell — only the connector type and name are set. Credentials, schedule and connector-specific settings must be set afterwards via [edit integration](#advedit); it is recommended to first call [get integration edit form](#advform) to learn which credential fields and connector-specific settings are relevant for the chosen type.
+**Method**: GET or POST.
 
-The function accepts the following input parameters:
+Creates an integration with just a connector type and a name. Pass the credentials, schedule and settings later to [Edit integration](#edit); the [form](#form) shows which of them the connector needs.
 
-| Field | Description |
-| --- | --- |
-| `type`* | Connector type code (see [connector types](#advtypes)). Required. |
-| `name` | Integration name. Practically required — an empty name is stored but not meaningful. |
-| `scope` | Workspace: `user` (default), `gang`/`team`, `admin`/`sys`. |
-| `user` | For `scope=admin` without `gang`: the ID of the owner user for the new integration. |
-| `gang` | For `scope=admin`: the ID of the owner team for the new integration. |
+A new integration is disabled, with `status` set to `0`. The scheduler checks active integrations only, so it will not run until you pass `status=1` in an [edit](#edit). Other defaults: `repeat`, `period` and `field` are `0`, `unique` and `valid` are `1`, and the credentials are empty.
 
-For `scope=gang`, the owning team is always the caller's own team — there is no `gang` request parameter for non-admin scopes.
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `data` | Data of the created integration (see below). |
+| `type` | Required. Connector type code, see [Connector types](#types). Case-insensitive. |
+| `name` | Integration name, up to 100 characters; longer names are cut. An empty name is saved too. |
+| `scope` | Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see [Workspaces and permissions](api.md#scope). It decides the owner: the token's owner, the team lead's team or, for `admin`, the user or team given below. |
+| `user` | For `scope=admin`: the owner of the new integration. |
+| `gang` | For `scope=admin`: the team that owns the new integration. If both `user` and `gang` are passed, the team owns it. |
+
+With `scope=gang` the owner is always your team.
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `data` | The new integration, fields below. |
 
 Error codes:
 
-- `scope` — workspace permission check failed.
-- `bad-type` — `type` is empty or not a recognized connector code.
-- `no-user` — for `scope=admin`: neither `user` nor `gang` was provided.
-- `db` — database error while creating the integration.
+- `scope` - the workspace is not available to you.
+- `bad-type` - `type` is empty or not a connector type code.
+- `no-user` - for `scope=admin`: neither `user` nor `gang` is passed.
+- `db` - the integration could not be saved.
 
 Fields of `data`:
 
 | Field | Description |
 | --- | --- |
-| `id` | Numeric ID of the created integration. |
-| `type` | Connector type code (see above). |
-| `name` | Integration name (see above). |
+| `id` | ID of the new integration. |
+| `type` | Connector type code. |
+| `name` | Integration name from the request. The cut to 100 characters does not show here. |
 
-New integrations are created disabled (`status` = `0`) — the CRON scheduler only picks up active integrations, so a freshly created integration will not run until [edit integration](#advedit) sets `status=1`.
+**Request example:**
 
-**Example of a successful server response:**
+```bash
+curl "https://domain.com/api/adv/add.json?id={token}" -d type=facebook --data-urlencode "name=FB main"
+```
+
+**Successful response example:**
 
 ```json
 {
@@ -445,7 +508,7 @@ New integrations are created disabled (`status` = `0`) — the CRON scheduler on
 }
 ```
 
-**Example of an error server response:**
+**Error response example:**
 
 ```json
 {
@@ -454,77 +517,100 @@ New integrations are created disabled (`status` = `0`) — the CRON scheduler on
 }
 ```
 
-<a id="advedit"></a>
-## Edit Integration
+<a id="edit"></a>
+## Edit integration
 
-**Webmaster URL**: `https://domain.com/api/adv/edit.json?id={token}`
+**User URL**: `https://domain.com/api/adv/edit.json?id={token}`
 
 **Team URL**: `https://domain.com/api/adv/edit.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/adv/edit.json?id={token}&scope=admin`
 
-The function updates any subset of an integration's standard fields (including activation via `status`) and/or its connector-specific settings. All fields are optional — only the parameters actually present in the request are written; an explicit `0` or empty-string value is still honored as "present". If the request contains no recognized field at all, the function is a no-op and returns `status: ok` with the integration's current, unchanged data.
+**Method**: GET or POST.
 
-**Connector settings are updated all-or-nothing.** If the request contains any one of the connector's own field names (as listed in `data.fields` from [get integration edit form](#advform)), the connector rebuilds its *entire* settings blob (`meta`) from the request — it does not merge with the previously stored values. Concretely, sending only one of a connector's several fields (e.g. only `facebook_mode` without `facebook_proxy`/`facebook_pauth`) resets the omitted settings to empty. To change a single connector setting without resetting the others, resend the connector's full field set as returned by [get integration edit form](#advform).
+Changes any part of an integration: the common fields, `status` included, and the connector settings. Every parameter except `adv` is optional, and only the ones you pass are saved. An explicit `0` or an empty string counts as passed. If the request has no known parameter, nothing changes and the function returns the integration as it is.
 
-The function accepts the following input parameters:
+**Connector settings are saved as a whole.** Their names are the `name` values of `fields` in the [form](#form). If the request has at least one setting, all settings are rebuilt from the request instead of being merged with the saved ones. A setting you do not pass is reset to an empty value, or to `0` for a drop-down. For example, a request with only `facebook_mode` empties `facebook_proxy` and `facebook_pauth`. To change one setting, pass the whole set as the [form](#form) returned it. The only exception is `bigo_refresh`, see [Connectors](#connectors).
 
-| Field | Description |
-| --- | --- |
-| `adv`* | Integration ID. Required. |
-| `status` | Activation flag: any truthy value activates the integration, falsy deactivates it. |
-| `name` | Integration name. |
-| `url` | Standard credential: URL. |
-| `login` | Standard credential: login. |
-| `pass` | Standard credential: password. |
-| `user` | Standard credential: user/account identifier. |
-| `api` | Standard credential: API key. |
-| `key` | Standard credential: API secret. |
-| `period` | Report period to fetch (see above). |
-| `repeat` | Check frequency (see above). |
-| `unique` | `1` — only count unique clicks when matching cost. |
-| `valid` | `1` — only count valid (non-filtered) clicks when matching cost. |
-| `source` | Optional `utm_source` value filter. |
-| `field` | Which click field carries the ad/creative ID (see [spend-matching tag labels](#advtags)). |
-| *(connector-specific fields, e.g. `facebook_mode`)* | Any field name declared by the connector in `data.fields` (see [get integration edit form](#advform)); see note above on all-or-nothing behavior. |
-
-`type` cannot be changed after creation — sending it has no effect. `status` doubles as the activate/deactivate toggle; there is no separate toggle function.
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `data` | Integration data after the update (see below). |
+| `adv` | Required. Integration ID. |
+| `scope` | Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see [Workspaces and permissions](api.md#scope). |
+| `status` | `0` or an empty value disables the integration; `1` or any other value enables it, even the text `false`. |
+| `name` | Integration name, up to 100 characters. |
+| `url` | Credential: address. |
+| `login` | Credential: login. |
+| `pass` | Credential: password. |
+| `user` | Credential: user or account ID. |
+| `api` | Credential: API key or token. |
+| `key` | Credential: secret key. |
+| `period` | Report period, `0` to `4`, see the [form](#form). |
+| `repeat` | Check frequency, `0` to `5`, see the [form](#form). |
+| `unique` | `1` - expenses go to unique clicks only, `0` - to all clicks. An empty value counts as `0`, any other one as `1`, even the text `false`. |
+| `valid` | `1` - expenses go to target clicks only, `0` - to all clicks. An empty value counts as `0`, any other one as `1`, even the text `false`. |
+| `source` | Expenses go only to clicks with this `utm_source`, up to 250 characters. Empty - to all clicks. |
+| `field` | The click field that holds the ad ID, `0` to `9`, see [Spend matching tags](#tags). |
+| *connector settings* | Names from `fields` in the [form](#form), for example `facebook_mode`. Pass the whole set, see above. |
+
+Text is saved without HTML tags, and quotation marks are stored as the codes `&#34;` and `&#39;`, so keep quotes out of credentials. `period`, `repeat` and `field` are saved as they come, without checking them against the lists, so pass only the listed values.
+
+The connector `type` cannot be changed; passing it does nothing. Only `status` enables or disables an integration, there is no separate function for it.
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `data` | The integration after the change, fields below. |
 
 Error codes:
 
-- `scope` — workspace permission check failed.
-- `no-id` — the `adv` parameter was not provided (or is `0`).
-- `not-found` — no integration with this ID exists, or its connector type is no longer available.
-- `access` — the integration is not owned under the resolved scope.
-- `db` — database error while saving changes.
+- `scope` - the workspace is not available to you.
+- `no-id` - the `adv` parameter is missing or `0`.
+- `not-found` - no integration has this ID, or its connector type is no longer available.
+- `access` - the integration is outside your workspace: it belongs to another user or team.
+- `db` - the changes could not be saved.
 
-Fields of `data`: same as `data` in [get integration edit form](#advform), except that it never includes the `fields` and `desc` keys (a refreshed connector field descriptor list is not echoed back after a settings update — call [get integration edit form](#advform) again to obtain it).
+The fields of `data` are the same as in the [form](#form), minus `fields` and `desc`. Call the [form](#form) again to get the setting descriptions. Identify the connector by `type`: in this response `typename` may repeat the type code instead of the name.
 
-**Example of a successful server response:**
+**Request example:**
+
+```bash
+curl "https://domain.com/api/adv/edit.json?id={token}" -d adv=12 -d status=1 -d period=2 -d repeat=4 --data-urlencode "api=EAAB..."
+```
+
+**Successful response example:**
 
 ```json
 {
     "status": "ok",
     "data": {
-        "id": 12, "type": "facebook", "typename": "FB: Facebook",
-        "status": 1, "name": "FB main",
-        "url": "", "login": "", "pass": "", "user": "", "api": "EAAB...", "key": "",
-        "repeat": 4, "period": 1, "unique": 1, "valid": 1,
-        "source": "", "field": 0,
+        "id": 12,
+        "type": "facebook",
+        "typename": "FB: Facebook",
+        "status": 1,
+        "name": "FB main",
+        "url": "",
+        "login": "",
+        "pass": "",
+        "user": "",
+        "api": "EAAB...",
+        "key": "",
+        "repeat": 4,
+        "period": 2,
+        "unique": 1,
+        "valid": 1,
+        "source": "",
+        "field": 0,
         "meta": { "mode": 0, "proxy": "", "pauth": "" }
     }
 }
 ```
 
-**Example of an error server response:**
+**Error response example:**
 
 ```json
 {
@@ -533,50 +619,58 @@ Fields of `data`: same as `data` in [get integration edit form](#advform), excep
 }
 ```
 
-<a id="advupdate"></a>
-## Force Integration Run
+<a id="update"></a>
+## Run integration now
 
-**Webmaster URL**: `https://domain.com/api/adv/update.json?id={token}`
+**User URL**: `https://domain.com/api/adv/update.json?id={token}`
 
 **Team URL**: `https://domain.com/api/adv/update.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/adv/update.json?id={token}&scope=admin`
 
-The function resets the integration's next-run time to now, so the CRON scheduler picks it up on its next tick instead of waiting for the configured check frequency (`repeat`).
+**Method**: GET or POST.
 
-The function accepts the following input parameters:
+Moves the next check of the integration to now. The scheduler runs every ten minutes and picks it up on its next run, without waiting for the `repeat` interval. The function does not run the check itself. The account interface has no such button.
 
-| Field | Description |
-| --- | --- |
-| `adv`* | Integration ID. Required. |
-| `scope` | Workspace: `user` (default), `gang`/`team`, `admin`/`sys`. |
+The function does not enable the integration, and the scheduler skips a disabled one in any case. So pass `status=1` to [Edit integration](#edit) first.
 
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `data` | Updated schedule data (see below). |
+| `adv` | Required. Integration ID. |
+| `scope` | Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see [Workspaces and permissions](api.md#scope). |
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `data` | The new schedule, fields below. |
 
 Error codes:
 
-- `scope` — workspace permission check failed.
-- `no-id` — the `adv` parameter was not provided (or is `0`).
-- `not-found` — no integration with this ID exists.
-- `access` — the integration is not owned under the resolved scope.
-- `db` — database error while saving the change.
+- `scope` - the workspace is not available to you.
+- `no-id` - the `adv` parameter is missing or `0`.
+- `not-found` - no integration has this ID.
+- `access` - the integration is outside your workspace: it belongs to another user or team.
+- `db` - the change could not be saved.
 
 Fields of `data`:
 
 | Field | Description |
 | --- | --- |
-| `id` | Numeric integration ID. |
-| `next` | Unix timestamp of the next scheduled run — always the current time on success. |
+| `id` | Integration ID. |
+| `next` | Unix time of the next check, that is, the current time. |
 
-This function does not change `status`. If the integration is disabled, forcing `next` to now does not activate it — the CRON scheduler only selects active integrations regardless of their next-run time. Set `status=1` via [edit integration](#advedit) first if the integration is currently disabled.
+**Request example:**
 
-**Example of a successful server response:**
+```bash
+curl "https://domain.com/api/adv/update.json?id={token}" -d adv=12
+```
+
+**Successful response example:**
 
 ```json
 {
@@ -588,7 +682,7 @@ This function does not change `status`. If the integration is disabled, forcing 
 }
 ```
 
-**Example of an error server response:**
+**Error response example:**
 
 ```json
 {
@@ -597,42 +691,50 @@ This function does not change `status`. If the integration is disabled, forcing 
 }
 ```
 
-<a id="advdel"></a>
-## Delete Integration
+<a id="del"></a>
+## Delete integration
 
-**Webmaster URL**: `https://domain.com/api/adv/del.json?id={token}`
+**User URL**: `https://domain.com/api/adv/del.json?id={token}`
 
 **Team URL**: `https://domain.com/api/adv/del.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/adv/del.json?id={token}&scope=admin`
 
-The function deletes the integration and its entire request log (see [integration request log](#advlog)) — no log entries are kept after deletion.
+**Method**: GET or POST.
 
-The function accepts the following input parameters:
+Deletes the integration together with its records in the [request log](#log).
 
-| Field | Description |
-| --- | --- |
-| `adv`* | Integration ID. Required. |
-| `scope` | Workspace: `user` (default), `gang`/`team`, `admin`/`sys`. |
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
+| `adv` | Required. Integration ID. |
+| `scope` | Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see [Workspaces and permissions](api.md#scope). |
 
-There is no `data` field on success.
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+
+A successful response has no `data` field. Expenses the integration has already written onto clicks stay.
 
 Error codes:
 
-- `scope` — workspace permission check failed.
-- `no-id` — the `adv` parameter was not provided (or is `0`).
-- `not-found` — no integration with this ID exists.
-- `access` — the integration is not owned under the resolved scope.
-- `db` — database error while deleting the integration.
+- `scope` - the workspace is not available to you.
+- `no-id` - the `adv` parameter is missing or `0`.
+- `not-found` - no integration has this ID.
+- `access` - the integration is outside your workspace: it belongs to another user or team.
+- `db` - the integration could not be deleted.
 
-**Example of a successful server response:**
+**Request example:**
+
+```bash
+curl "https://domain.com/api/adv/del.json?id={token}" -d adv=12
+```
+
+**Successful response example:**
 
 ```json
 {
@@ -640,7 +742,7 @@ Error codes:
 }
 ```
 
-**Example of an error server response:**
+**Error response example:**
 
 ```json
 {
@@ -649,87 +751,95 @@ Error codes:
 }
 ```
 
-<a id="advlog"></a>
-## Integration Request Log
+<a id="log"></a>
+## Integration request log
 
-**Webmaster URL**: `https://domain.com/api/adv/log.json?id={token}`
+**User URL**: `https://domain.com/api/adv/log.json?id={token}`
 
 **Team URL**: `https://domain.com/api/adv/log.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/adv/log.json?id={token}&scope=admin`
 
-The function returns the journal of outbound HTTP requests made by connectors, for troubleshooting an integration. Results are ordered newest first.
+**Method**: GET or POST.
 
-The function accepts the following input parameters:
+Returns the log of requests that connectors sent to the ad networks: use it to find out why an integration does not work. The newest records come first. Requests are stored as sent.
 
-| Field | Description |
-| --- | --- |
-| `scope` | Workspace: `user` (default), `gang`/`team`, `admin`/`sys`. |
-| `user` | For `scope=admin`: the ID of a specific user to filter by. |
-| `gang` | For `scope=admin`: team ID to filter by. |
-| `adv` | Restrict the log to one integration ID. If omitted, the log of every integration owned under the resolved scope is returned. |
-| `error` | Filter by outcome (see below). If omitted, no filter is applied. |
-| `page` | Results page (≥ 1). Default: 1. |
-| `show` | Page size. Default: 0 (return all records without limit). |
-
-Values of `error` (filter parameter): any truthy value (e.g. `1`) restricts the log to failed requests; `0` (present but falsy) restricts it to successful requests; omitting the parameter applies no filter.
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `total` | Total number of log records matching the filters. When `show > 0`, computed by a separate query. |
+| `scope` | Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see [Workspaces and permissions](api.md#scope). |
+| `user` | For `scope=admin`: only the records of this user's integrations. |
+| `gang` | For `scope=admin`: only the records of this team's integrations. |
+| `adv` | Integration ID: only its records. Without it, the records of every integration in the workspace. |
+| `error` | Filter by result, values below. Without it, all records. |
+| `page` | Page number, starting from `1`. Default: `1`. |
+| `show` | Page size. Default: `0`, all records at once; `page` then has no effect. |
+
+Values of `error`: `0` or an empty value - successful requests only, any other value such as `1` - failed requests only. If the parameter is not passed, there is no filter.
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `total` | How many records match the filters, across all pages. |
 | `page` | Current page. |
 | `show` | Page size. |
-| `data` | Dictionary of log entries, keyed by numeric log ID (see below). |
+| `data` | Log records keyed by their IDs. An empty array if nothing is found. |
 
 Error codes:
 
-- `scope` — workspace permission check failed.
+- `scope` - the workspace is not available to you.
 
-Fields of a record in `data`:
+Fields of a `data` item:
 
 | Field | Description |
 | --- | --- |
-| `id` | Numeric log entry ID. |
-| `adv` | Integration ID that made the request. |
-| `time` | Unix timestamp of the request. |
-| `url` | Full request URL, not truncated. |
-| `post` | Raw POST body sent with the request, if any. |
-| `reply` | Raw HTTP response body. |
-| `cc` | JSON-encoded cURL request configuration (headers, proxy, etc.). |
-| `error` | `1` if the response body was empty (request considered failed), `0` otherwise. |
-| `status` | HTTP status code of the outbound request; `0` if the request itself failed to complete. |
+| `id` | Record ID. |
+| `adv` | ID of the integration that sent the request. |
+| `time` | Unix time of the request. |
+| `url` | Full request URL. |
+| `post` | Request body, if there was one. |
+| `reply` | Response body as received. |
+| `cc` | Request options as JSON: headers, proxy and so on. |
+| `error` | `1` if the response body was empty: such a request counts as failed. Otherwise `0`. |
+| `status` | HTTP status of the response. `0` if the request did not complete. |
 | `timer` | Request duration in seconds. |
 
-**Example of a successful server response:**
+**Request example:**
+
+```bash
+curl "https://domain.com/api/adv/log.json?id={token}&adv=14&error=1&show=20"
+```
+
+**Successful response example:**
 
 ```json
 {
     "status": "ok",
     "total": 1,
     "page": 1,
-    "show": 0,
+    "show": 20,
     "data": {
         "501": {
             "id": 501,
-            "adv": 12,
+            "adv": 14,
             "time": 1752610801,
-            "url": "https://graph.facebook.com/v25.0/me/adaccounts?...",
-            "post": "",
-            "reply": "{\"data\":[...]}",
-            "cc": "{\"verbose\":true}",
-            "error": 0,
-            "status": 200,
-            "timer": 0.842
+            "url": "https://dolphin.example.com/new/campaigns",
+            "post": "{\"users_ids\":[7],\"accounts_ids\":-1,\"cabs_ids\":-1,\"adsets_ids\":-1,\"campaigns_ids\":-1}",
+            "reply": "",
+            "cc": "{\"header\":[\"Content-type: application\\/json\",\"Authorization: 7-abc\"]}",
+            "error": 1,
+            "status": 0,
+            "timer": 15.039
         }
     }
 }
 ```
 
-**Example of an error server response:**
+**Error response example:**
 
 ```json
 {
@@ -737,3 +847,51 @@ Fields of a record in `data`:
     "error": "scope"
 }
 ```
+
+<a id="connectors"></a>
+## Connectors
+
+Each connector has its own credentials and settings. In the [form](#form), `auths` and `fields` show them, and `desc` tells where to get the keys. Pass the setting names to [Edit integration](#edit) as they are. Step-by-step setup for each network is in [Spend analytics](spend.md#example).
+
+| Type | Name | Credentials | Settings |
+| --- | --- | --- | --- |
+| `facebook` | FB: Facebook | `api` - access token | `facebook_mode`, `facebook_proxy`, `facebook_pauth` |
+| `tiktok` | TikTok Ads | `api` - long-term access token | `tiktok_mode`, `tiktok_accs`, `tiktok_proxy`, `tiktok_pauth` |
+| `bigo` | BIGO Ads | `api` - Client ID, `key` - Secret | `bigo_refresh`, `bigo_mode` |
+| `dolphin` | FB: Dolphin | `url` - address of your Dolphin server, `api` - the user's own token, not the administrator's | `dolphin_type`, `dolphin_cur` |
+| `dolphincl` | FB: Dolphin Cloud | `api` - the token for integrations | `dolphin_type`, `dolphin_cur` |
+| `fbtool` | FB: FBtool | `api` - API key | `fbtool_mode`, `fbtool_ast`, `fbtool_accs` |
+| `mgid` | MGid | `login` - email, `pass` - password | none |
+| `mixadvert` | MixAdvert | `login` - login, `api` - token from the API section | `mixadvert_mode` |
+| `adpartner` | AdPartner | `api` - API key | none |
+| `luckyads` | LuckyAds | `api` - token from the API section | `luckyads_mode`, `luckyads_cur` |
+| `vk` | VK: VKontakte | `login` - client ID, `key` - secret key | `vk_mode`, `vk_reset` |
+
+Settings:
+
+| Field | Description |
+| --- | --- |
+| `*_mode`, `dolphin_type` | What the ID in the `field` click field belongs to: an ad, an ad set or a campaign. The values differ by connector, see the table below. The exact list is in `options`. |
+| `facebook_proxy`, `tiktok_proxy` | Proxy for requests: protocol, address and port, for example `socks5://1.2.3.4:56`. |
+| `facebook_pauth`, `tiktok_pauth` | Proxy login and password separated by a colon, for example `user:pass`. |
+| `tiktok_accs` | Comma-separated IDs of the advertisers to take statistics for. |
+| `fbtool_accs` | Comma-separated IDs of the accounts to take statistics for. Empty - all accounts. |
+| `fbtool_ast` | Status of the campaigns to load: `all`, `active`, `paused` or `disapproved`. |
+| `dolphin_cur`, `luckyads_cur` | Statistics currency: a lower-case code such as `usd` (default) or `eur`. All codes are in `options`. |
+| `bigo_refresh` | The Refresh Token your BIGO Ads manager issued with the Client ID and Secret. |
+| `vk_reset` | Checkbox: automatically delete outdated tokens on request. Any value except an empty one or `0` checks it; without the parameter it is cleared. |
+
+Values of `*_mode` and `dolphin_type`:
+
+| Setting | Values |
+| --- | --- |
+| `facebook_mode`, `fbtool_mode`, `bigo_mode` | `0` - ad, `1` - ad set, `2` - campaign |
+| `tiktok_mode` | `0` - ad, `1` - ad group, `2` - campaign |
+| `dolphin_type` | `0` - campaign, `1` - ad set, `2` - ad |
+| `luckyads_mode` | `0` - campaign, `1` - ad set, `2` - ad |
+| `mixadvert_mode` | `0` - campaign, `1` - teaser |
+| `vk_mode` | `0` - banner, `1` - group, `2` - campaign |
+
+In the [form](#form), the `value` of `mixadvert_mode` stays `null` even after saving. Look for the saved value in `meta`.
+
+For `bigo`, the scheduled check keeps the access token, its expiry time and the current refresh token in `meta`. BIGO may issue a new refresh token, so `meta` can change without any [edit](#edit) on your side. An edit keeps these tokens if `bigo_refresh` is not passed or equals the saved value; a different value replaces them.

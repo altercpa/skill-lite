@@ -1,23 +1,21 @@
 # Working with sites
 
-### Section summary
+**Section summary**
 
-1. Go to "[My campaigns](/filter)", enter the domain in the green field "Domain", click **Add**.
+1. Go to "My campaigns", enter the domain in the green field "Domain", click **Add**.
 2. Select the countries from which you expect visits.
 3. Please include the filenames or full URLs of your target and dummy sites.
 4. Choose a working method: redirect, file connection, iframe, CURL request, WordPress.
 5. Click **"Save and download file"** and host the file.
 
-[Everything is clear, let's get to work!](/filter)
-
 <a id="site"></a>
 ## Adding a campaign
 
-Start your work by adding a campaign. Campaigns are your filtering settings for traffic. Working with campaigns is carried out in the section "[My campaigns](/filter)".
+Start your work by adding a campaign. Campaigns are your filtering settings for traffic. Working with campaigns is carried out in the section "My campaigns".
 
-To create a campaign, specify its domain or name and click "Add". When using the the domain, it is specified without `www` at the beginning.
+To create a campaign, specify its domain or name and click "Add". When using the domain, it is specified without `www` at the beginning.
 
-![Adding a site](assets/img/en-add.png)
+![Adding a site](img/add.png)
 
 After adding a campaign, you need to configure the basic traffic filtering parameters:
 
@@ -28,29 +26,34 @@ After adding a campaign, you need to configure the basic traffic filtering param
 
 Click "Save and download file", place the resulting file on your hosting for the selected domain.
 
-![Site settings](assets/img/en-site.png)
+![Site settings](img/site.png)
 
+> [!WARNING]
 > **Important!** If you change the way the dummy or target site works, you need to re-download the new filter file! If you change other settings, such as links or filters, you do not need to download a new file.
 
+<a id="settings"></a>
 ## Site settings
 
 You can specify additional site settings that may not match our vision of perfectly simple filtering.
 
+<a id="main"></a>
 ### Main parameters
 
-- **Domain** - will be used to install the traffic filter itself in one of the convenient ways. Please note that this is not the domain of your target site, because the filter will most likely be placed on a completely different domain. ***Interesting fact**: actually, the "domain" field can be anything. In reality, it is used only to check the headers (host or referrer) of incoming traffic. But you can check the "Ignore domain" checkbox in the site settings and specify any text.*
+- **Domain** - will be used to install the traffic filter itself in one of the convenient ways. Please note that this is not the domain of your target site, because the filter will most likely be placed on a completely different domain. _**Interesting fact**: actually, the "domain" field can be anything. In reality, it is used only to check the headers (host or referrer) of incoming traffic. But you can check the "Ignore domain" checkbox in the site settings and specify any text._
 - **Work mode** determines whether filtering is enabled.
-				
-				Automatic mode turns on the filter. A pause always shows a dummy site. A disabled filter always shows the target site.
-  - **Auto mode**: the filter is enabled and checks the traffic.
-  - **Pause**: always shows the dummy site, visit data is not saved.
-  - **Disabled**: always shows the target site, visit data is not saved.
-  - **Training with dummy**: always shows the dummy site, but logs the visits and real filter responses.
-  - **Training with target**: always shows the target site with saved visit data.
+    - **Auto mode**: the filter is enabled and checks the traffic.
+    - **Pause**: always shows the dummy site, visit data is not saved.
+    - **Disabled**: always shows the target site, visit data is not saved.
+    - **Training with dummy**: always shows the dummy site, but logs the visits and real filter responses.
+    - **Training with target**: always shows the target site with saved visit data.
+
+    Automatic mode turns on the filter. A pause always shows a dummy site. A disabled filter always shows the target site.
+
 - **Countries** - you can limit the list of countries from which visits will go to the target site. If no country is selected, then traffic will come regardless of its geography. We strongly recommend specifying a limited list of countries to filter out visits from bots located on remote servers.
 - **Target and dummy sites** - in these fields you need to specify the URL or file name (only when working with a file include). [Read more about target and dummy sites](code.md).
 - **Site working method** - choose a display method for the target and dummy sites. Depending on the chosen methods, we will create a ready-made filtering file. **After changing the method you must download new filtering file!** [Read more about the methods](code.md).
 
+<a id="extra"></a>
 ### Extra options
 
 - **Trash visits** - the filter will discard the number of visits specified in this field and show them the dummy site. Useful when testing a filter. With each call, the number in this field will decrease.

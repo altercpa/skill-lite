@@ -2,6 +2,7 @@
 
 Your own site storage greatly expands the possibilities of working with the tracker. It opens access to the use of local sites and takes care of the whole routine of domain parking and tracking. The use of storage significantly reduces the likelihood of advertising campaigns being banned in some networks.
 
+<a id="benefits"></a>
 ## Site storage benefits
 
 1. Download ready-made archives of sites from affiliate networks with all customized logic.
@@ -9,15 +10,12 @@ Your own site storage greatly expands the possibilities of working with the trac
 3. Collect separate statistics for each site from all flows at once.
 4. Minimize the risk of blocking due to bad server neighbors.
 
-[Jump to setup](/track-sites)
-
 <a id="setup"></a>
-
 ## Storage settings
 
-Site storage is installed on a clean server running Debian 11 without a control panel. When choosing a server, you can [use our tips](server.md).
+Site storage is installed on a clean server running Debian 11 (for PHP 7.4), Debian 12 (for PHP 8.2) or Debian 13 (for PHP 8.4) without a control panel. When choosing a server, you can [use our tips](server.md).
 
-1. Go to the "[Sites](/track-sites/setup)" section and find the "Setup command" field in the form that opens. If you don't see the forms with this command, click on "Settings".
+1. Go to the "Sites" section and find the "Setup command" field in the form that opens. If you don't see the forms with this command, click on "Settings".
 2. SSH into your server as user `root`. We recommend that you first follow the requirements in "[Installation tips](#tips)" below in this article.
 3. Copy the install command from the form and run it on the server. Installation will take a few minutes.
 4. At the end of the installation, the script will show you the data for accessing the server via FTP and the necessary storage settings. Save them, they will be useful to you in the future. If you did not have time to copy them, they are in the file `/root/config.txt`
@@ -29,34 +27,33 @@ The storage is installed and ready to go. Your sites will be located in the `/va
 After installing the storage, it is recommended to park some domain to it and specify it in the settings. It will be used to preview HTTPS sites instead of simply connecting by IP address.
 
 <a id="sitesbreif"></a>
-
 ## Preparing websites briefly
 
 1. Upload as a ZIP archive. The main files are in the root of the archive, and not in a subfolder, otherwise there will be a white screen. Call the main file `index.php` or `index.html`.
 2. On the **landing** add `subid` in a hidden field with the value `{click}` like this:
 
-<input type="hidden" name="sub1" value="{click}" />
+    ```html
+    <input type="hidden" name="sub1" value="{click}" />
+    ```
+
 3. On the **prelanding** change the links to the macro `{next}` like this:
 
-<a href="{next}"> ... </a>
+    ```html
+    <a href="{next}"> ... </a>
+    ```
+
 4. Surely clean up the site: replace #-links with JS scrolling, add pixels, check AJAX forms and API files sending the subid correctly.
 
-Important!
-
-The site will not work well by itself, it
-
-necessarily
-
-should be checked and prepared!
+**Important!** The site will not work well by itself, it **necessarily** should be checked and prepared!
 
 <a id="sites"></a>
-
 ## Preparing websites
 
 To create a new site, click on the "Upload site" button, enter its name and select the archive you plan to upload. It is not necessary to select an archive, without it the tracker will create an empty folder on the server, where you can upload the site manually via FTP.
 
 The site archive must be uploaded in ZIP format. The root of the archive must contain the file `index.php` or `index.html`, which will be the main page of the site.
 
+> [!WARNING]
 > **Common error**: a white screen or `403 Forbidden` error is displayed at the site address after loading. This means that your site was not located in the root of the archive, but was placed in a subfolder. Unzip the archive, go inside the folder with its contents, select all files and click "Compress" or "Add to archive". Such an archive will contain all files directly in the root directory, and not in a subfolder.
 
 For tracking to work correctly, you need to add a click ID to all forms and links on your site. The macro `{click}` is responsible for it. For example, in a form, you need to create a hidden field like this:
@@ -115,24 +112,23 @@ The following macros are available for you to automatically replace on the site:
 The data is replaced after the execution of all PHP scripts of the site, so you just need to insert the macro itself into the site content and it will be filled with the desired value.
 
 <a id="mirror"></a>
-
 ## Downloading sites
 
 Sometimes you may need to mirror download an existing website from a link and manually configure it to work. You can start downloading using the link both at the time of creating the site and when editing it.
 
+> [!WARNING]
 > **Important!** The server will try to download the entire site. It will not limit itself to the one page you give it. Under no circumstances should you provide links to large sites, such as news resources.
 
 In the form for creating or editing a site, provide a link to the target site. Ideally, this link should not contain redirects and lead directly to the resource you want to download. The mirroring process may take up to 10 minutes.
 
 <a id="tips"></a>
-
 ## Installation tips
 
-It is highly recommended that you update your system before starting the installation. Yes, this is built into the script itself, but some vendors provide poor quality builds of Debian 11, which can fail when installing an update.
+It is highly recommended that you update your system before starting the installation. Yes, this is built into the script itself, but some vendors provide poor quality builds of Debian, which can fail when installing an update.
 
 To update the system, run:
 
-```
+```bash
 apt update -y && apt upgrade -y
 ```
 
@@ -143,12 +139,12 @@ Most likely, the script will work, showing a few messages about successful insta
 - Sometimes the server needs to update the GRUB bootloader (hello [Inferno](https://cp.inferno.name/aff.php?aff=3858)). When updating, you need to select the disk on which to install it. Always choose the disc with the shortest title. For example, if you are prompted with `/dev/sda` and `/dev/sda1`, your choice is `/dev/sda`. Most often, it comes first in the list.
 
 <a id="change"></a>
-
 ## Changing keys
 
 After installing the storage, your API key is indicated in its settings. If you change the API key in the profile settings or the storage key in the sites settings, you must manually make the same changes on the storage server.
 
-- The user's API key from the "[Profile](/profile)" section is used to download a list of domains. If you reset the API key in your profile, you need to replace it in the store in the file `/root/webssl` as user `root` (for example, `nano /root/webssl`). The key is indicated in the link in the second line of the file.
-- The storage key is used to work with sites - download new ones, delete or change existing ones. It is listed in the settings in the "[Sites](/track-sites/setup)" section. If you change the key in the settings, change it also in the file `/var/www/web/index.php` on the third line.
+- The user's API key from the "Profile" section is used to download a list of domains. If you reset the API key in your profile, you need to replace it in the store in the file `/root/webssl` as user `root` (for example, `nano /root/webssl`). The key is indicated in the link in the second line of the file.
+- The storage key is used to work with sites - download new ones, delete or change existing ones. It is listed in the settings in the "Sites" section. If you change the key in the settings, change it also in the file `/var/www/web/index.php` on the third line.
 
+> [!NOTE]
 > The storage key and the user's API key may not match, this is normal. Just make sure that the domain upload contains the user's API key, and that the storage settings are as in the `index.php` file.

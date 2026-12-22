@@ -2,13 +2,14 @@
 
 Flows allow you to perform smart split testing and create smart links. Views can be optimized using the multi-armed bandit algorithm. Split testing is built into any flow.
 
-[Watch the video on YouTube](https://www.youtube.com/watch?v=-NE4qJsGwc4)
+[Video: AlterCPA Lite: smart split testing](https://www.youtube.com/watch?v=-NE4qJsGwc4)
 
+<a id="ways"></a>
 ## Multiple ways
 
 Each flow can consist of multiple ways. The number of ways per flow is unlimited.
 
-![Ways in the flow](assets/img/en-ways.png)
+![Ways in the flow](img/ways.png)
 
 The first way is always automatically created when a flow is added. To add a way in a flow, open its settings and click "Create new way". You need to enter a title and select [site](sites.md) or enter a link with [work method](method.md). Ways within a flow can work simultaneously with different link settings and work methods.
 
@@ -36,26 +37,27 @@ You can also configure the "next step" of the path. If you are working with a pr
 
 When choosing a way, the tracker analyzes all options available for the selected filters and distributes visits between them. If ways do not have probabilities specified, traffic is distributed evenly. Traffic is distributed only between active ways. You can deactivate a way by pressing the "Pause" button in the list.
 
+<a id="caps"></a>
 ## Caps and limits
 
 You can limit the visitors coming to each way using caps and work schedules. Caps set the maximum number of leads that the way is ready to accept in the selected period. Available settings:
 
 - **Cap**: the period for which the calculation is carried out.
-  - **Cap disabled** - the number of leads is not limited.
-  - **24 hours** - we count leads for 24 hours from the current moment.
-  - **Starting from midnight** - we count leads for the current calendar day.
-  - **Week** - we count leads for 7 days from the current moment (not from midnight).
-  - **Month** - we count leads for 30 days from the current moment.
-  - **Year** - we count leads for 356 days from the current moment.
-  - **For any time** - we count all leads for the entire life of the way.
-  - **During working hours** - we count only leads for the previous period of working hours.
+    - **Cap disabled** - the number of leads is not limited.
+    - **24 hours** - we count leads for 24 hours from the current moment.
+    - **Starting from midnight** - we count leads for the current calendar day.
+    - **Week** - we count leads for 7 days from the current moment (not from midnight).
+    - **Month** - we count leads for 30 days from the current moment.
+    - **Year** - we count leads for 365 days from the current moment.
+    - **For any time** - we count all leads for the entire life of the way.
+    - **During working hours** - we count only leads for the previous period of working hours.
 - **Status**: leads are counted only in selected statuses.
-  - **Any leads** - statuses are not taken into account when calculating.
-  - **Only valid leads** - statuses "New", "Hold", "Approve" and "Cancel".
-  - **Pending leads** - only status "New".
-  - **Confirmed leads** - only status "Approve".
-  - **Approved and hold** - statuses "Hold" and "Approve".
-  - **Any leads except cancelled** - statuses "New", "Hold" and "Approve".
+    - **Any leads** - statuses are not taken into account when calculating.
+    - **Only valid leads** - statuses "New", "Hold", "Approve" and "Cancel".
+    - **Pending leads** - only status "New".
+    - **Confirmed leads** - only status "Approve".
+    - **Approved and hold** - statuses "Hold" and "Approve".
+    - **Any leads except cancelled** - statuses "New", "Hold" and "Approve".
 - **Limit**: the number of leads of the selected status for the selected period that is allowed for this way.
 
 The limit does not guarantee perfect accuracy in the number of leads. If a visitor has followed the way and left a lead a few minutes later, a new visitor may arrive in these few minutes and end up on the same way, also sending a new lead.
@@ -64,10 +66,11 @@ You can also set the schedule for the way itself, for example, depending on the 
 
 - **Days of the week**: you can specify specific days on which the way will be active.
 - **Schedule**: the start and end time of the path activity are specified, hours and minutes separately.
-- **Time zone**: replaces the system time zone for calculating the schedule and days of the week.
+- **Time zone**: replaces the system time zone for calculating the schedule and days of the week. The same zone is used by the "Starting from midnight" cap (the day starts and ends at midnight in this zone) and by the "During working hours" cap (the working hours are read in this zone).
 
 When combining days of the week and schedules by time, we take into account the start of the working period. For example, if you select Friday from 23:00 to 02:00, the way will activate at 23:00 on Friday and will run until 02:00 on Saturday.
 
+<a id="algorithms"></a>
 ## Optimization algorithms
 
 With an even distribution of traffic, there is a chance to lose a large number of visits on unsuccessful options. To avoid these troubles, you can enable a smart distribution algorithm using the multi-armed bandit method. To do this, in the flow settings, immediately below the list of ways, select a special algorithm instead of "Uniform distribution".
@@ -90,16 +93,17 @@ By default, the selected option is assigned to the visitor. You can further incr
 
 There's a special form of click distribution without optimization — stupid uniform distribution. This approach routes clicks alternately to each available way, ignoring their probabilities, and almost perfectly distributes an equal number of clicks to each way. It only works in split tests without additional filters on the ways. Even this approach can sometimes result in slightly more clicks on one of the ways.
 
+<a id="analysis"></a>
 ## Success analysis
 
 Way settings immediately show their current success rate. Conversion, EPC and approve are calculated for the last three days starting at midnight. The amount of earnings is calculated for the entire time. Indicators are recalculated every 10 minutes when there is traffic.
 
-![Statistics by the way](assets/img/en-stats.png)
+![Statistics by the way](img/stats.png)
 
 These indicators are enough to preliminarily evaluate which of the test options works better. But for a deeper analysis, it is recommended to compare data for an arbitrary period and check the number of leads and clicks for each of the ways.
 
-1. Go to "[Flows](/track-flows)" and find the flow you need.
-2. Click on the "[Statistics](/track-stats)" button of the selected flow.
+1. Go to "Flows" and find the flow you need.
+2. Click on the "Statistics" button of the selected flow.
 3. In the first filter drop-down list, select grouping by the "Way" field.
 4. Specify a convenient date range for analysis and compare the success of each of the options across all available parameters.
 

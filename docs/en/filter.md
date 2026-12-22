@@ -2,6 +2,7 @@
 
 The tracker has built-in traffic filtering tools. They allow you to block bots and spammers on various AlterCPA Lite blacklists.
 
+<a id="setup"></a>
 ## Filter settings
 
 The flow can be connected to an existing traffic filtering campaign. The flow will use all the settings of geography, languages, special filters, operating systems, browsers, protocols, black and white lists. At the same time, the settings of the target and dummy site, their methods of operation and the filter activity itself are ignored. Data on the verification of each visit is saved in the campaign click log.
@@ -13,9 +14,9 @@ You can also set up simple filtering manually. Manual filters are configured ins
 - **Country**: visits that are not included in the list of allowed countries are blocked.
 - **Language**: visits that do not support at least one of the languages of the allowed countries are blocked.
 - **Ad ID**: blocks visit if it has no click ID of popular ad networks such as Google, Facebook or Bing.
-- **Coutries allowed**: list of countries from which visitors and languages are allowed.
+- **Countries allowed**: list of countries from which visitors and languages are allowed.
 
-![Filter settings](assets/img/en-filter.png)
+![Filter settings](img/filter.png)
 
 If a visit is blocked by manual filters or filtering campaign, a trafficback is shown to the user. This is analogous to a dummy site in a filtering campaign. The following settings are available:
 
@@ -23,12 +24,12 @@ If a visit is blocked by manual filters or filtering campaign, a trafficback is 
 - **Trafficback link.** URL or path to a file that is shown when a visit is blocked. If no link or site is provided, a random HTTP error is shown to the user.
 - **Working method.** One of the options for displaying trafficback is similarly described in the section "[Working methods](method.md)".
 
-When each filter is triggered, its type will be recorded in the filtering log: bots, geo, language, or blacklist. You can view the data on the triggering of filters in the "[Statistics](/track-stats?item=filter)" section with the "Filter" criterion selected.
+When each filter is triggered, its type will be recorded in the filtering log: bots, geo, language, or blacklist. You can view the data on the triggering of filters in the "Statistics" section with the "Filter" criterion selected.
 
+> [!NOTE]
 > There is a belief that the headers and cookies that the tracker sends can affect the quality of filtering. To ensure that your advertising campaign is not banned, you can activate the “Do not send additional headers and cookies to visitors” mode. Of the minuses: this function also disables checking the uniqueness of clicks and breaks the way rotation mechanism. In most cases this is not critical. You can also prohibit sending headers only for trafficback.
 
 <a id="ways"></a>
-
 ## Filters in ways
 
 Additional traffic filters are embedded inside each way:
@@ -40,6 +41,6 @@ Additional traffic filters are embedded inside each way:
 - **Exclude bots without an ad click ID.** Checks for common ad parameters and blocks traffic that bypasses the ad.
 - **White and black list of URLs.** Allows you to specify arbitrary words that should or should not be present in the link. Set one word per line.
 
-![Way filter settings](assets/img/en-wayfilter.png)
+![Way filter settings](img/wayfilter.png)
 
 If none of the ways fit the visitor, he will be directed to trafficback. This event will be recorded as "Trafficback" in the filtering log.

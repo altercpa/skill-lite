@@ -1,150 +1,157 @@
-# Flows and Ways
+# Flows and ways API
 
-The `flows` API section provides a complete set of operations for managing **flows** and **ways** — the key entities of the tracker's TDS module. Through this API you can retrieve lists and details of flows, create and clone them, edit settings, add and copy ways, and delete flows and ways. Functions operate in three scopes: webmaster (`user`), team (`gang`), and administrator (`admin`).
+The flows API lets your code get, create, change and delete flows and their ways. It also gives you the client file and the archive of a flow, so that the flow can run from your own server. The token, request format, errors and workspaces are described in [API interface](api.md).
 
-The `scope` parameter is passed **via GET only** — even when the main request is sent as POST or in JSON format. The `user` and `gang` parameters for gang and admin scope can be passed in either GET or POST.
+A **flow** is the link your traffic goes through. A **way** is one of its destinations: a link or a site from the storage, with its own working method, filters, caps and schedule. See [Working with flows](flows.md#ways), [Split testing](split.md) and [Traffic processing methods](method.md) for how they work.
 
-Click and lead statistics accumulated for a flow or way are **not deleted** when they are removed — this is intentional behavior to preserve financial reports.
+The functions work in three [workspaces](api.md#scope), chosen by the `scope` parameter in the request URL:
 
-To retrieve statistics on flows, use the functions in the [Tracker Statistics](api-stats.md) section. Managing cloaking filters that are linked to flows is described in the [Traffic Filtering](api-filter.md) section. Managing storage sites used in ways is described in the [Site Storage](api-sites.md) section. Managing domains linked to flows is described in the [Parked Domains](api-domains.md) section.
+- User workspace: your own flows.
+- Team workspace, with a team lead's token: the flows of all team members. The `user` parameter narrows a call to one member and sets the owner of a new flow.
+- Administrator workspace: the flows of any user. The `user` and `gang` parameters narrow the flow list, and `user` sets the owner of a new flow.
 
----
+A single flow is identified by its code or ID alone, a way by its ID.
 
-<a id="flowslist"></a>
-## Flow List
+When you delete a flow or a way, the click and lead statistics collected for it are **not deleted**, so your financial reports stay intact.
 
-**Webmaster URL**: `https://domain.com/api/flows/list.json?id={token}`
+Names, links and tags are saved without HTML tags, and quotation marks are stored as the codes `&#34;` and `&#39;`.
+
+Flow statistics come from the [Tracker statistics API](api-stats.md). The filter campaigns a flow can be linked to are managed with the [Filtering API](api-filter.md), the sites of ways with the [Site storage API](api-sites.md), and flow domains with the [Domains API](api-domains.md).
+
+<a id="list"></a>
+## Flow list
+
+**User URL**: `https://domain.com/api/flows/list.json?id={token}`
 
 **Team URL**: `https://domain.com/api/flows/list.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/flows/list.json?id={token}&scope=admin`
 
-Returns a paginated list of flows with filtering by various criteria. In administrator mode without specifying `user` or `gang` filters, the function returns all flows in the system.
+Returns the list of flows page by page, newest first. The list can be filtered. In the administrator workspace without the `user` and `gang` filters, you get every flow on the server.
 
-The function accepts the following input parameters:
-
-| Field | Description |
-| --- | --- |
-| `flow` | Flow symbolic code — filter by a specific flow. |
-| `fid` | Numeric flow ID — filter by a specific flow. Used if `flow` is not set. |
-| `uid` | Alias for `fid` — numeric flow ID. |
-| `user` | Filter by owner (for `admin` scope — filter by any user; for `gang` scope — filter within team members). |
-| `gang` | Filter by team. Available for `admin` scope only. |
-| `domain` | Numeric ID of a parked domain — filter by domain linked to the flow. |
-| `search` | Full-text search by flow name. |
-| `page` | Page number (≥ 1). Default: 1. |
-| `show` | Number of flows per page. If 0 is passed, the value 100 will be used. Default: 100. |
-| `short` | Shortened response format — only the main fields (see below). Default: false. |
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `total` | Total number of flows matching the filter. |
+| `flow` | Flow character code: return only this flow. |
+| `fid` | Numeric flow ID: return only this flow. |
+| `uid` | The same as `fid`. |
+| `user` | Filter by owner. In the team workspace, a member of your team; any other user gives the `scope` error. In the administrator workspace, any user. Ignored in the user workspace. |
+| `gang` | Filter by team. Administrator workspace only. |
+| `domain` | Numeric ID of a [parked domain](api-domains.md): only the flows that use this domain. |
+| `search` | Words to look for in the flow name. |
+| `page` | Page number, from 1. Default: 1. |
+| `show` | Flows per page. Zero or a negative number means 100. Default: 100. |
+| `short` | `1` - only the main fields of a flow, see below. Default: the full format. |
+
+Filters combine. For example, if you pass both `flow` and `fid`, a flow is returned only if it matches both.
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `total` | Number of flows that match the filters. |
 | `page` | Current page. |
 | `show` | Page size. |
-| `data` | Associative array of flows, where the key is the numeric flow ID. Field composition is described below. |
+| `data` | Flows: an object keyed by numeric flow ID. If nothing is found, an empty list `[]`. Item fields are described below. |
 
 Error codes:
 
-- `scope` — invalid value of the `scope` parameter or insufficient permissions for the specified scope.
-- `unpaid` — no active subscription (for `user` and `gang` scope only).
+- `scope` - the workspace is not available to you, or in the team workspace `user` is not a member of your team.
+- `unpaid` - no active subscription. Happens only on servers with paid plans, in the user and team workspaces.
 
-Composition of the `data` element when `short=false` (full format):
+Fields of a `data` item in the full format:
 
 | Field | Description |
 | --- | --- |
 | `id` | Numeric flow ID. |
-| `user` | Flow owner ID. |
-| `gang` | Team ID (0 if the flow is personal). |
+| `user` | Owner ID. |
+| `gang` | ID of the owner's team, `0` if the owner is not in a team. |
 | `name` | Flow name. |
-| `domain` | Parked domain ID (0 if not linked). |
-| `code` | Symbolic hex code of the flow. |
-| `url` | Full flow URL. If a domain is linked to this flow, the code is omitted from the URL. |
-| `algo` | Traffic distribution optimization mode (0..8). |
-| `direct` | Share of traffic to the best way, in percent (0..100). |
-| `rotor` | Rotor mode (0 or 1). |
-| `template` | Tracker template ID (0 if not set). |
-| `nostore` | Click data storage mode (0/1/2). |
-| `simple` | Simplified flow mode (true/false). |
-| `autourl` | Automatic URL construction (true/false). |
-| `nocookie` | Cookie-free mode (0/1/2). |
-| `pixel` | Pixel tracking enabled (true/false). |
-| `filter` | Flow filter settings (object, see below). |
-| `tags` | UTM tags and additional fields (object, see below). |
-| `stats` | Aggregated statistics (object, see below). |
-| `postback` | Postback settings (object, see below). |
+| `domain` | ID of the parked domain in the flow link, `0` for the default domain. |
+| `code` | Flow character code: 16 hexadecimal characters. Never changes. |
+| `url` | Flow link for traffic: the domain, the code and the flow tags as query parameters. If a domain is glued to the flow, the link has no code. |
+| `algo` | Optimization algorithm, `0` to `8`, see [Change flow](#change). |
+| `direct` | Percentage of traffic that always goes to the best way, `0` to `100`. |
+| `rotor` | Rotation: `0` - the visitor keeps the same way, `1` - a new way on every visit. |
+| `template` | Network template ID, `0` - manual settings. |
+| `nostore` | Click storing mode: `0`, `1` or `2`, see [Change flow](#change). |
+| `simple` | Simplified mode: one way without extra settings (true/false). |
+| `autourl` | The click ID is added to the way links automatically (true/false). Works only with a network template, that is, when `template` is not `0`. |
+| `nocookie` | Extra headers and cookies mode: `0`, `1` or `2`, see [Change flow](#change). |
+| `pixel` | Tracking via [pixels](pixel.md) is allowed (true/false). |
+| `filter` | Flow filtering settings, an object, see below. |
+| `tags` | Flow tags, an object, see below. |
+| `stats` | Flow statistics, an object, see below. |
+| `postback` | Flow outgoing postbacks, an object, see below. |
 
-Composition of the `filter` object:
-
-| Field | Description |
-| --- | --- |
-| `filter` | Cloaking filter ID (0 if not set). |
-| `bots` | Bot filtering enabled (true/false). |
-| `filters` | Extended filtering enabled (true/false). |
-| `geo` | Geo filtering enabled (true/false). |
-| `lang` | Browser language filtering enabled (true/false). |
-| `adid` | Ad identifier filtering enabled (true/false). |
-| `geos` | Array of ISO country codes for the geo filter. |
-| `url` | URL filtering enabled (true/false). |
-| `site` | Site ID for trafficback (0 if not set). |
-| `spath` | Path to the white site in storage (false if not set). |
-| `method` | Trafficback method. |
-
-Composition of the `tags` object:
+Fields of the `filter` object, the flow's [traffic filtering](filter.md) settings:
 
 | Field | Description |
 | --- | --- |
-| `source` | UTM source tag (false if not set). |
-| `campaign` | UTM campaign tag (false if not set). |
-| `content` | UTM content tag (false if not set). |
-| `term` | UTM term tag (false if not set). |
-| `medium` | UTM medium tag (false if not set). |
-| `subid` | SubID (false if not set). |
-| `data1` | Additional field data1 (false if not set). |
-| `data2` | Additional field data2 (false if not set). |
-| `cpc` | Cost per click (false if not set). |
-| `cur` | Currency, three-letter code (e.g., `usd`). |
+| `filter` | ID of the filter campaign linked to the flow. `0` - the manual settings below apply. Campaigns are managed with the [Filtering API](api-filter.md). |
+| `bots` | Bot filtering is on (true/false). |
+| `filters` | Filtering by blacklists is on (true/false). |
+| `geo` | Filtering by country is on (true/false). |
+| `lang` | Filtering by browser language is on (true/false). |
+| `adid` | Visits without an ad click ID are filtered out (true/false). |
+| `geos` | Array of country codes for the country and language filters, two lower-case letters each. |
+| `url` | Trafficback link, `false` if not set. |
+| `site` | ID of the storage site used as the trafficback, `0` if not set. |
+| `spath` | Path of that site in the storage, `false` if not set. |
+| `method` | Working method of the trafficback link, see [Create flow](#create). |
 
-Composition of the `stats` object:
+Fields of the `tags` object:
 
 | Field | Description |
 | --- | --- |
-| `cr` | Conversion rate. |
+| `source` | UTM Source tag, `false` if not set. |
+| `campaign` | UTM Campaign tag, `false` if not set. |
+| `content` | UTM Content tag, `false` if not set. |
+| `term` | UTM Term tag, `false` if not set. |
+| `medium` | UTM Medium tag, `false` if not set. |
+| `subid` | SubID tag, `false` if not set. |
+| `data1` | Extra field data1, `false` if not set. |
+| `data2` | Extra field data2, `false` if not set. |
+| `cpc` | Click price passed in the link, `false` if not set. |
+| `cur` | Currency of the click price, a three-letter lower-case code. Default: `usd`. |
+
+The `stats` object holds the flow statistics. `cr`, `epc` and `appr` cover the last three days, `money` covers all time. While the flow gets traffic, the values are recalculated every 10 minutes.
+
+| Field | Description |
+| --- | --- |
+| `cr` | Conversion rate, in percent. |
 | `epc` | Earnings per click. |
-| `appr` | Percentage of approved leads. |
+| `appr` | Approval rate, in percent. |
 | `money` | Total earnings. |
 
-Composition of the `postback` object:
+The `postback` object holds the [outgoing postbacks](tags.md), links called when a lead changes:
 
 | Field | Description |
 | --- | --- |
-| `global` | Postback URL for any status change (false if not set). |
-| `new` | Postback URL when a new lead is created (false if not set). |
-| `hold` | Postback URL on transition to "hold" status (false if not set). |
-| `approve` | Postback URL on lead approval (false if not set). |
-| `cancel` | Postback URL on lead cancellation (false if not set). |
-| `trash` | Postback URL on sending to trash (false if not set). |
+| `global` | Link for any lead change, `false` if not set. |
+| `new` | Link for a new lead, `false` if not set. |
+| `hold` | Link for a lead put on hold, `false` if not set. |
+| `approve` | Link for an approved lead, `false` if not set. |
+| `cancel` | Link for a cancelled lead, `false` if not set. |
+| `trash` | Link for a lead moved to trash, `false` if not set. |
 
-When `short=true` the composition of the `data` element is shortened:
+With `short=1`, a `data` item holds only `id`, `user`, `gang`, `name`, `code` and `url`.
 
-| Field | Description |
-| --- | --- |
-| `id` | Numeric flow ID. |
-| `user` | Flow owner ID. |
-| `gang` | Team ID (0 if the flow is personal). |
-| `name` | Flow name. |
-| `code` | Symbolic hex code of the flow. |
-| `url` | Full flow URL. |
+**Request example:**
 
-**Example of a successful server response:**
+```bash
+curl "https://domain.com/api/flows/list.json?id={token}&fid=12345"
+```
+
+**Successful response example:**
 
 ```json
 {
     "status": "ok",
-    "total": 2,
+    "total": 1,
     "page": 1,
     "show": 100,
     "data": {
@@ -152,53 +159,53 @@ When `short=true` the composition of the `data` element is shortened:
             "id": 12345,
             "user": 7,
             "gang": 0,
-            "name": "My Flow",
+            "name": "My flow",
             "domain": 0,
-            "code": "ef1c",
-            "url": "https://click.example.com/ef1c",
-            "algo": 0,
-            "direct": 0,
+            "code": "a1b2c3d4e5f60718",
+            "url": "https://click.domain.com/a1b2c3d4e5f60718?utm_source=fb&utm_campaign=spring&subid=s1&cpc=0.4",
+            "algo": 3,
+            "direct": 50,
             "rotor": 0,
             "template": 0,
             "nostore": 0,
             "simple": false,
             "autourl": true,
             "nocookie": 0,
-            "pixel": false,
+            "pixel": true,
             "filter": {
                 "filter": 0,
-                "bots": false,
+                "bots": true,
                 "filters": false,
-                "geo": false,
+                "geo": true,
                 "lang": false,
                 "adid": false,
-                "geos": [],
+                "geos": [ "us", "ca" ],
                 "url": false,
                 "site": 0,
                 "spath": false,
                 "method": 0
             },
             "tags": {
-                "source": false,
-                "campaign": false,
+                "source": "fb",
+                "campaign": "spring",
                 "content": false,
                 "term": false,
                 "medium": false,
-                "subid": false,
+                "subid": "s1",
                 "data1": false,
                 "data2": false,
-                "cpc": false,
+                "cpc": "0.4",
                 "cur": "usd"
             },
             "stats": {
-                "cr": 0.0,
-                "epc": 0.0,
-                "appr": 0.0,
-                "money": 0.0
+                "cr": 2.4,
+                "epc": 0.18,
+                "appr": 61.5,
+                "money": 1204.5
             },
             "postback": {
                 "global": false,
-                "new": false,
+                "new": "https://tracker.example.com/pb?lead={click}",
                 "hold": false,
                 "approve": false,
                 "cancel": false,
@@ -209,7 +216,28 @@ When `short=true` the composition of the `data` element is shortened:
 }
 ```
 
-**Example of an error server response:**
+**Successful response example, `short=1`:**
+
+```json
+{
+    "status": "ok",
+    "total": 1,
+    "page": 1,
+    "show": 100,
+    "data": {
+        "12345": {
+            "id": 12345,
+            "user": 7,
+            "gang": 0,
+            "name": "My flow",
+            "code": "a1b2c3d4e5f60718",
+            "url": "https://click.domain.com/a1b2c3d4e5f60718?utm_source=fb&utm_campaign=spring&subid=s1&cpc=0.4"
+        }
+    }
+}
+```
+
+**Error response example:**
 
 ```json
 {
@@ -218,120 +246,103 @@ When `short=true` the composition of the `data` element is shortened:
 }
 ```
 
----
+<a id="get"></a>
+## Get flow
 
-<a id="flowsget"></a>
-## Get Flow
-
-**Webmaster URL**: `https://domain.com/api/flows/get.json?id={token}`
+**User URL**: `https://domain.com/api/flows/get.json?id={token}`
 
 **Team URL**: `https://domain.com/api/flows/get.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/flows/get.json?id={token}&scope=admin`
 
-Returns a detailed flow record together with the list of all its ways.
+Returns a flow with all its settings and all its ways.
 
-The function accepts the following input parameters:
-
-| Field | Description |
-| --- | --- |
-| `flow`* | Symbolic flow code. Required if `fid` is not provided. |
-| `fid`* | Numeric flow ID. Required if `flow` is not provided. |
-| `user` | User ID for `gang` scope (filter within team) or `admin`. |
-| `gang` | Team ID for `admin` scope. |
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `data` | Object with flow data. Field composition is described below. |
+| `flow`* | Flow character code. Required unless `fid` is given. If both are given, `flow` is used. |
+| `fid`* | Numeric flow ID. Required unless `flow` is given. |
+| `user` | Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error. |
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `data` | The flow with its ways, see below. |
 
 Error codes:
 
-- `scope` — invalid value of the `scope` parameter or insufficient permissions.
-- `unpaid` — no active subscription.
-- `no-id` — neither `flow` nor `fid` was provided.
-- `bad-id` — flow with the specified identifier not found.
-- `access-denied` — the flow belongs to another user (`user` scope) or another team (`gang` scope).
-- `wrong-user` — `gang` scope, `user` parameter was provided, but the flow owner is a different user.
+- `scope` - the workspace is not available to you.
+- `unpaid` - no active subscription (only on servers with paid plans).
+- `no-id` - neither `flow` nor `fid` given, or `flow` is not a flow code.
+- `bad-id` - the flow is not found.
+- `access-denied` - in the user workspace the flow is someone else's, in the team workspace it belongs to another team.
+- `wrong-user` - in the team workspace the flow belongs to a member other than the one in `user`.
 
-Composition of the `data` field:
-
-The `data` field contains the full flow structure (all fields described in [flows/list](#flowslist), including the extended set in `tags`: `data1..data5`, `hide1..hide6`) plus the additional `ways` field.
+`data` holds every field from [Flow list](#list), and the `tags` object also has `data3`, `data4`, `data5` and the hidden fields `hide1` to `hide6`. On top of that, `data` has these fields:
 
 | Field | Description |
 | --- | --- |
-| `id` | Numeric flow ID. |
-| `user` | Flow owner ID. |
-| `gang` | Team ID (0 if the flow is personal). |
-| `name` | Flow name. |
-| `domain` | Parked domain ID (0 if not linked). |
-| `code` | Symbolic hex code of the flow. |
-| `url` | Full flow URL. |
-| `gif` | Pixel image HTML tag for tracking (`<img ...>`). |
-| `algo` | Optimization mode (0..8). |
-| `direct` | Share of traffic to the best way (0..100). |
-| `rotor` | Rotor mode (0 or 1). |
-| `template` | Template ID (0 if not set). |
-| `nostore` | Click storage mode (0/1/2). |
-| `simple` | Simplified mode (true/false). |
-| `autourl` | Auto URL (true/false). |
-| `nocookie` | Cookie-free mode (0/1/2). |
-| `pixel` | Pixel tracking (true/false). |
-| `filter` | Filter settings (object, see [flows/list](#flowslist)). |
-| `tags` | UTM tags and additional fields, including `data1..data5`, `hide1..hide6`, `cpc`, `cur`. |
-| `stats` | Aggregated statistics: `cr`, `epc`, `appr`, `money`. |
-| `postback` | Postback settings (see [flows/list](#flowslist)). |
-| `ways` | Associative array of flow ways, where the key is the numeric way ID (see below). |
+| `gif` | HTML tag of the flow's tracking pixel. |
+| `ways` | Flow ways: an object keyed by numeric way ID. Item fields are described below. |
 
-Composition of an element in the `ways` field:
+Fields of a `ways` item. For more on ways, see [Working with flows](flows.md#ways) and [Split testing](split.md#ways).
 
 | Field | Description |
 | --- | --- |
 | `id` | Numeric way ID. |
 | `name` | Way name. |
-| `active` | Way is active (true/false). |
-| `nostore` | Click storage mode for the way (0/1). |
-| `prio` | Way priority. |
-| `site` | Storage site ID (0 if not set). |
-| `spath` | Path to the site in storage (false if not set). |
-| `url` | URL of the first step of the way. |
-| `method` | Way operation method (0..9, see [flows/create](#flowscreate)). |
-| `nxsite` | Storage site ID for the second step (0 if not set). |
-| `nxpath` | Path to the storage site for the second step. |
-| `nxurl` | URL of the second step. |
-| `nxmethod` | Second step method. |
-| `pos` | Way weight (≥ 0). |
-| `w1`..`w7` | Activity by day of week: w1 — Monday, w7 — Sunday (true/false). |
-| `from` | Start of the active period (time). |
-| `to` | End of the active period (time). |
-| `tz` | Time zone for the schedule. |
-| `shift` | Schedule shift. |
-| `limit` | Cap period (0..7). |
-| `cap` | Lead limit (0 — unlimited). |
-| `goal` | Goal for cap calculation. |
-| `status` | Lead statuses counted toward the cap. |
-| `geo` | Array of ISO codes of allowed countries. |
-| `nogeo` | Array of ISO codes of blocked countries. |
-| `mobile` | Device type filter (0..4). |
-| `bots` | Pass bots through (true/false). |
-| `adid` | Ad identifier filter (true/false). |
-| `filter` | Cloaking filter ID for the way (0 if not set). |
-| `filters` | Extended filtering for the way (true/false). |
-| `lang` | Language filtering (true/false). |
-| `uwl` | Referrer URL whitelist of words (array). |
-| `ubl` | Referrer URL blacklist of words (array). |
-| `cr` | Way conversion rate. |
-| `epc` | Earnings per click for the way. |
-| `appr` | Approval rate for the way. |
-| `money` | Total earnings for the way. |
-| `crg` | JSON map "country → conversion rate". |
-| `epcg` | JSON map "country → EPC". |
-| `hide1`..`hide6` | Hidden way fields. |
+| `active` | The way receives traffic (true/false). |
+| `nostore` | `1` - clicks of this way are not stored, `0` - the flow setting applies. |
+| `prio` | Way priority, `-9` to `9`. The lower the number, the higher the priority. |
+| `site` | ID of the storage site for the first step, `0` if not set. |
+| `spath` | Path of that site in the storage, `false` if not set. |
+| `url` | First step link, `false` if not set. |
+| `method` | Working method of the first step, `0` to `9`, see [Create flow](#create). |
+| `nxsite` | ID of the storage site for the second step, `0` if not set. |
+| `nxpath` | Path of that site in the storage, `false` if not set. |
+| `nxurl` | Second step link, `false` if not set. |
+| `nxmethod` | Working method of the second step. |
+| `pos` | Way probability in percent, `0` - not set. |
+| `w1`, `w2`, `w3`, `w4`, `w5`, `w6`, `w7` | The way works on this day of the week (true/false): `w1` is Monday, `w7` is Sunday. |
+| `from` | Start time as an `HHMM` number: for example, `930` is 09:30. `false` means 00:00. |
+| `to` | End time in the same format. |
+| `tz` | Schedule time zone, `false` if not set. |
+| `shift` | Reserved, always `0`. |
+| `limit` | Cap period, `0` to `7`, see [Edit way](#edit). |
+| `cap` | Cap: how many leads the way accepts per period. `0` - not set. |
+| `goal` | Goal of the leads counted in the cap, see [Edit way](#edit). |
+| `status` | Lead statuses counted in the cap, see [Edit way](#edit). |
+| `geo` | Array of country codes the way is shown for. Empty - any country. |
+| `nogeo` | Array of country codes the way is hidden for. |
+| `mobile` | Device filter, `0` to `4`, see [Edit way](#edit). |
+| `bots` | Bots are excluded from the way (true/false). |
+| `adid` | The way is shown only to visits with an ad click ID (true/false). |
+| `filter` | Reserved, always `false`. |
+| `filters` | Blacklist filtering is on for the way (true/false). |
+| `lang` | Browser language filtering is on for the way (true/false). |
+| `uwl` | Array of words the visit link must contain. `false` if not set. |
+| `ubl` | Array of words the visit link must not contain. `false` if not set. |
+| `cr` | Way conversion rate, in percent. |
+| `epc` | Way earnings per click. |
+| `appr` | Way approval rate, in percent. |
+| `money` | Way total earnings. |
+| `crg` | Conversion rate by country: an object `country code → value`; `[]` when there is no data. |
+| `epcg` | Earnings per click by country: an object `country code → value`; `[]` when there is no data. |
+| `hide1`, `hide2`, `hide3`, `hide4`, `hide5`, `hide6` | Hidden way fields, `false` if not set. |
 
-**Example of a successful server response:**
+Way statistics are calculated the same way as flow statistics. Each item of `uwl` and `ubl` is a single word or an array of words. You get an array when one line holds several comma-separated words: the link must contain all of them.
+
+**Request example:**
+
+```bash
+curl "https://domain.com/api/flows/get.json?id={token}&fid=12345"
+```
+
+**Successful response example** (one way shown):
 
 ```json
 {
@@ -340,40 +351,133 @@ Composition of an element in the `ways` field:
         "id": 12345,
         "user": 7,
         "gang": 0,
-        "name": "My Flow",
+        "name": "My flow",
         "domain": 0,
-        "code": "ef1c",
-        "url": "https://click.example.com/ef1c",
-        "gif": "<img src=\"https://click.example.com/ef1c/pixel.gif\" width=\"1\" height=\"1\" />",
-        "algo": 0,
-        "direct": 0,
+        "code": "a1b2c3d4e5f60718",
+        "url": "https://click.domain.com/a1b2c3d4e5f60718?utm_source=fb&utm_campaign=spring&subid=s1&cpc=0.4",
+        "gif": "<img src=\"https://click.domain.com/a1b2c3d4e5f60718/pixel.gif\" alt=\"\" width=\"1\" height=\"1\" />",
+        "algo": 3,
+        "direct": 50,
         "rotor": 0,
         "template": 0,
         "nostore": 0,
         "simple": false,
         "autourl": true,
         "nocookie": 0,
-        "pixel": false,
-        "filter": { },
-        "tags": { },
-        "stats": { "cr": 0.0, "epc": 0.0, "appr": 0.0, "money": 0.0 },
-        "postback": { },
+        "pixel": true,
+        "filter": {
+            "filter": 0,
+            "bots": true,
+            "filters": false,
+            "geo": true,
+            "lang": false,
+            "adid": false,
+            "geos": [ "us", "ca" ],
+            "url": false,
+            "site": 0,
+            "spath": false,
+            "method": 0
+        },
+        "tags": {
+            "source": "fb",
+            "campaign": "spring",
+            "content": false,
+            "term": false,
+            "medium": false,
+            "subid": "s1",
+            "data1": false,
+            "data2": false,
+            "data3": false,
+            "data4": false,
+            "data5": false,
+            "hide1": false,
+            "hide2": false,
+            "hide3": false,
+            "hide4": false,
+            "hide5": false,
+            "hide6": false,
+            "cpc": "0.4",
+            "cur": "usd"
+        },
+        "stats": {
+            "cr": 2.4,
+            "epc": 0.18,
+            "appr": 61.5,
+            "money": 1204.5
+        },
+        "postback": {
+            "global": false,
+            "new": "https://tracker.example.com/pb?lead={click}",
+            "hold": false,
+            "approve": false,
+            "cancel": false,
+            "trash": false
+        },
         "ways": {
-            "678": {
-                "id": 678,
-                "name": "Main",
+            "679": {
+                "id": 679,
+                "name": "Reserve",
                 "active": true,
-                "url": "https://lp.example.com",
-                "method": 0,
-                "cap": 0,
-                "leads": 0
+                "nostore": 0,
+                "prio": 1,
+                "site": 0,
+                "spath": false,
+                "url": "https://reserve.example.com/offer",
+                "method": 1,
+                "nxsite": 0,
+                "nxpath": false,
+                "nxurl": "https://reserve.example.com/next",
+                "nxmethod": 2,
+                "pos": 30,
+                "w1": true,
+                "w2": true,
+                "w3": true,
+                "w4": true,
+                "w5": true,
+                "w6": false,
+                "w7": false,
+                "from": 900,
+                "to": 1830,
+                "tz": "America/New_York",
+                "shift": 0,
+                "limit": 1,
+                "cap": 50,
+                "goal": 1,
+                "status": 3,
+                "geo": [ "us", "ca" ],
+                "nogeo": [ "ru" ],
+                "mobile": 1,
+                "bots": true,
+                "adid": false,
+                "filter": false,
+                "filters": false,
+                "lang": false,
+                "uwl": [ "promo" ],
+                "ubl": [ "test" ],
+                "cr": 3.1,
+                "epc": 0.22,
+                "appr": 58.3,
+                "money": 312.8,
+                "crg": {
+                    "us": 3.4,
+                    "ca": 2.2
+                },
+                "epcg": {
+                    "us": 0.25
+                },
+                "hide1": false,
+                "hide2": false,
+                "hide3": false,
+                "hide4": false,
+                "hide5": false,
+                "hide6": false
             }
         }
     }
 }
 ```
 
-**Example of an error server response:**
+**Error response example:**
 
 ```json
 {
@@ -382,64 +486,69 @@ Composition of an element in the `ways` field:
 }
 ```
 
----
+<a id="file"></a>
+## Client file
 
-<a id="flowsfile"></a>
-## TDS Client File
-
-**Webmaster URL**: `https://domain.com/api/flows/file.json?id={token}`
+**User URL**: `https://domain.com/api/flows/file.json?id={token}`
 
 **Team URL**: `https://domain.com/api/flows/file.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/flows/file.json?id={token}&scope=admin`
 
-Generates a ready-to-use TDS client PHP file for embedding on a third-party server. The resulting file (`index.php`) contains the client library and a call to the `tds()` function with your flow's parameters.
+Creates the flow's client file `index.php` for you to put on your own server. The file holds the client library and a call to the `tds()` function with the flow address. This call asks the tracker which way to show the visitor and shows it from your server, see [Link and local file](flows.md#link). If the flow has a trafficback (a site or a link), the file keeps it as a fallback and shows it when the tracker does not answer.
 
-To download the file as an attachment, pass the `format=raw` parameter directly in the URL (`api/flows/file.raw`). In this case, the request terminates immediately after the file is served and is not logged. In the standard JSON format, the file contents are returned as a string in the `data` field.
+By default the file comes as a string in the `data` field. To download it as a file, put the `raw` format in the address: `api/flows/file.raw`.
 
-The function accepts the following input parameters:
-
-| Field | Description |
-| --- | --- |
-| `flow`* | Symbolic flow code. Required if `fid` is not provided. |
-| `fid`* | Numeric flow ID. Required if `flow` is not provided. |
-| `user` | User ID for `gang` or `admin` scope. |
-| `gang` | Team ID for `admin` scope. |
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `data` | Contents of the PHP client file as a string (JSON format only). |
+| `flow`* | Flow character code. Required unless `fid` is given. If both are given, `flow` is used. |
+| `fid`* | Numeric flow ID. Required unless `flow` is given. |
+| `user` | Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error. |
 
-When requested with `format=raw`, the response is a file attachment:
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `data` | Text of the PHP file. |
+
+In the `raw` format you get the file itself, with these headers:
 
 ```
-Content-type: text/plain
+Content-Type: text/plain
 Content-Disposition: attachment; filename=index.php
 ```
 
 Error codes:
 
-- `scope` — invalid value of the `scope` parameter or insufficient permissions.
-- `unpaid` — no active subscription.
-- `no-id` — neither `flow` nor `fid` was provided.
-- `bad-id` — flow with the specified identifier not found.
-- `access-denied` — the flow belongs to another user or team.
-- `wrong-user` — the flow owner does not match the provided `user` (`gang` scope).
+- `scope` - the workspace is not available to you.
+- `unpaid` - no active subscription (only on servers with paid plans).
+- `no-id` - neither `flow` nor `fid` given, or `flow` is not a flow code.
+- `bad-id` - the flow is not found.
+- `access-denied` - in the user workspace the flow is someone else's, in the team workspace it belongs to another team.
+- `wrong-user` - in the team workspace the flow belongs to a member other than the one in `user`.
 
-**Example of a successful server response:**
+In the `raw` format an error comes without a JSON body: its code is in the `X-API-Error` response header and in the HTTP status.
+
+**Request example:**
+
+```bash
+curl -o index.php "https://domain.com/api/flows/file.raw?id={token}&fid=12345"
+```
+
+**Successful response example:**
 
 ```json
 {
     "status": "ok",
-    "data": "<?php\n/* AlterCPA TDS client */\n..."
+    "data": "<?php\n\n/* ... */\n\n...\n\ntds( 'https://domain.com/track-tds/a1b2c3d4e5f60718' );"
 }
 ```
 
-**Example of an error server response:**
+**Error response example:**
 
 ```json
 {
@@ -448,57 +557,121 @@ Error codes:
 }
 ```
 
----
+<a id="bundle"></a>
+## Flow archive
 
-<a id="flowscaps"></a>
-## Current Way Caps
+**User URL**: `https://domain.com/api/flows/bundle.json?id={token}`
 
-**Webmaster URL**: `https://domain.com/api/flows/caps.json?id={token}`
+**Team URL**: `https://domain.com/api/flows/bundle.json?id={token}&scope=gang`
+
+**Admin URL**: `https://domain.com/api/flows/bundle.json?id={token}&scope=admin`
+
+Builds a ZIP archive with everything the flow needs on your own server. The archive holds the client file `index.php`, the same as in [Client file](#file), and the files of every [storage site](api-sites.md) the flow uses: the trafficback site, the way sites and the sites of their second steps.
+
+One site, the default one, goes in the archive root. So that its start page `index.php`, `index.html` or `index.htm` does not clash with the client file, it is renamed to `<path>-direct.<extension>`. Here `<path>` is the site's path in the storage with slashes replaced by hyphens. The other sites go in folders named after their storage paths.
+
+Request parameters:
+
+| Field | Description |
+| --- | --- |
+| `flow`* | Flow character code. Required unless `fid` is given. If both are given, `flow` is used. |
+| `fid`* | Numeric flow ID. Required unless `flow` is given. |
+| `site` | ID of the storage site to put in the archive root. It must be one of the flow's sites, otherwise it is ignored. By default, the flow's trafficback site, or one of its way sites if there is none. |
+| `user` | Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error. |
+
+Request the archive with the `json` extension, as in the example, so that errors come as JSON. On success you get the archive itself, with these headers:
+
+```
+Content-Type: application/zip
+Content-Disposition: attachment; filename=bundle-12345.zip
+```
+
+On failure the function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | Always `error`. |
+| `error` | Error code, see the list below. |
+
+Error codes:
+
+- `scope` - the workspace is not available to you.
+- `unpaid` - no active subscription (only on servers with paid plans).
+- `no-id` - neither `flow` nor `fid` given, or `flow` is not a flow code.
+- `bad-id` - the flow is not found.
+- `access-denied` - in the user workspace the flow is someone else's, in the team workspace it belongs to another team.
+- `wrong-user` - in the team workspace the flow belongs to a member other than the one in `user`.
+- `failed` - the archive could not be built.
+
+**Request example:**
+
+```bash
+curl -o bundle.zip "https://domain.com/api/flows/bundle.json?id={token}&fid=12345"
+```
+
+**Error response example:**
+
+```json
+{
+    "status": "error",
+    "error": "bad-id"
+}
+```
+
+<a id="caps"></a>
+## Way caps
+
+**User URL**: `https://domain.com/api/flows/caps.json?id={token}`
 
 **Team URL**: `https://domain.com/api/flows/caps.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/flows/caps.json?id={token}&scope=admin`
 
-Returns the lead limit (cap) state for all ways of a flow. Data is cached for 60 seconds — this allows the function to be used for frequent monitoring without excessive database load.
+Returns the [cap](split.md#caps) state of every way of a flow: how many leads each way has in the current period and whether it can still take traffic. Leads are recounted at most once a minute, so you can call the function often.
 
-The function accepts the following input parameters:
-
-| Field | Description |
-| --- | --- |
-| `flow`* | Symbolic flow code. Required if `fid` is not provided. |
-| `fid`* | Numeric flow ID. Required if `flow` is not provided. |
-| `user` | User ID for `gang` or `admin` scope. |
-| `gang` | Team ID for `admin` scope. |
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `data` | Associative array of ways, where the key is the numeric way ID. Field composition is described below. |
+| `flow`* | Flow character code. Required unless `fid` is given. If both are given, `flow` is used. |
+| `fid`* | Numeric flow ID. Required unless `flow` is given. |
+| `user` | Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error. |
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `data` | Ways: an object keyed by numeric way ID. Item fields are described below. |
 
 Error codes:
 
-- `scope` — invalid value of the `scope` parameter or insufficient permissions.
-- `unpaid` — no active subscription.
-- `no-id` — neither `flow` nor `fid` was provided.
-- `bad-id` — flow with the specified identifier not found.
-- `access-denied` — the flow belongs to another user or team.
-- `wrong-user` — the flow owner does not match the provided `user` (`gang` scope).
+- `scope` - the workspace is not available to you.
+- `unpaid` - no active subscription (only on servers with paid plans).
+- `no-id` - neither `flow` nor `fid` given, or `flow` is not a flow code.
+- `bad-id` - the flow is not found.
+- `access-denied` - in the user workspace the flow is someone else's, in the team workspace it belongs to another team.
+- `wrong-user` - in the team workspace the flow belongs to a member other than the one in `user`.
 
-Composition of an element in the `data` field:
+Fields of a `data` item:
 
 | Field | Description |
 | --- | --- |
 | `id` | Numeric way ID. |
 | `name` | Way name. |
-| `active` | Way is active (true/false). |
-| `available` | Way is available to receive traffic: false if a cap is set and has already been reached. |
-| `cap` | Configured lead limit (0 — unlimited). |
-| `leads` | Number of leads in the current period (0 if no cap is set). |
+| `active` | The way is switched on (true/false). |
+| `available` | The way can take traffic (true/false). `false` if a cap period is set and the cap is reached. A period with the cap `0` also closes the way. |
+| `cap` | Way cap, `0` - not set. |
+| `leads` | Leads in the current period. `0` if the way has no cap period. |
 
-**Example of a successful server response:**
+**Request example:**
+
+```bash
+curl "https://domain.com/api/flows/caps.json?id={token}&fid=12345"
+```
+
+**Successful response example:**
 
 ```json
 {
@@ -524,7 +697,7 @@ Composition of an element in the `data` field:
 }
 ```
 
-**Example of an error server response:**
+**Error response example:**
 
 ```json
 {
@@ -533,80 +706,91 @@ Composition of an element in the `data` field:
 }
 ```
 
----
+<a id="create"></a>
+## Create flow
 
-<a id="flowscreate"></a>
-## Create Flow
-
-**Webmaster URL**: `https://domain.com/api/flows/create.json?id={token}`
+**User URL**: `https://domain.com/api/flows/create.json?id={token}`
 
 **Team URL**: `https://domain.com/api/flows/create.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/flows/create.json?id={token}&scope=admin`
 
-Creates a new flow with one initial way. For `gang` scope the `user` parameter is required — the flow is created on behalf of the specified team member. In `user` scope the owner is determined automatically from the token.
+Creates a flow with one way. The owner depends on the workspace: in the user workspace it is you, in the team and administrator workspaces it is the user given in `user`. Set the other flow settings afterwards with [Change flow](#change), and the way settings with [Edit way](#edit).
 
-The function accepts the following input parameters:
-
-| Field | Description |
-| --- | --- |
-| `name`* | Flow name. Required. |
-| `url`* | URL of the first way. Required if `site` is not provided. |
-| `site`* | Storage site ID for the first way. Required if `url` is not provided. |
-| `user` | Owner ID. Required for `gang` and `admin` scope. In `user` scope it is set automatically. |
-| `gang` | Team ID for `admin` scope. |
-| `method` | Operation method for the first way (see below). Default: 0. |
-| `simple` | Simplified mode: 1 — enable. In this mode the only way is named `Default`. Default: 0. |
-
-Description of method values (`method`):
-
-- `0` — HTTP 302 (temporary redirect).
-- `1` — HTTP 301 (permanent redirect).
-- `2` — JavaScript redirect.
-- `3` — Iframe.
-- `4` — Proxy (server-side proxying request).
-- `5` — cURL (server-side page download).
-- `6` — Local (local file in storage).
-- `7` — Error (return an error).
-- `8` — Blank (empty page).
-- `9` — JS Go (JavaScript-based redirect).
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `data` | Full structure of the created flow, including the `ways` field with the first way (see [flows/get](#flowsget)). |
+| `name`* | Required. Flow name; the first way gets the same name. |
+| `url`* | Link of the first way. Required if `site` is not given. |
+| `site`* | ID of a [storage site](api-sites.md) for the first way. Required if `url` is not given. The site must belong to the owner or the owner's team. Someone else's site is ignored without an error, and without `url` the way is created empty. |
+| `user` | Owner ID. Required in the team and administrator workspaces, ignored in the user workspace. |
+| `method` | Working method of the first way, see below. Default: `0`. |
+| `simple` | `1` - simplified mode, the only way is named `Default`. Default: `0`. |
+
+Values of `method`, explained in [Traffic processing methods](method.md#available). All the `method` and `nxmethod` fields of a flow and its ways take the same values:
+
+| Value | Method |
+| --- | --- |
+| `0` | [Redirect by URL (302)](method.md#http302) |
+| `1` | [Redirect by URL and glue (301)](method.md#http301) |
+| `2` | [Redirect via separate page (meta)](method.md#redirect) |
+| `3` | [Show the URL in IFrame](method.md#iframe) |
+| `4` | [Show the URL contents (curl)](method.md#curl) |
+| `5` | [Show the URL contents with no changes](method.md#proxy) |
+| `6` | [Open local file](method.md#local) |
+| `7` | [Show error page](method.md#error) |
+| `8` | [Show blank page](method.md#blank) |
+| `9` | [Redirect via script (js)](method.md#jsgo) |
+
+If a site is set, the way shows the [site from the storage](method.md#site), and `method` has no effect.
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `data` | The new flow, with the first way in `ways`. The fields are those of [Get flow](#get). |
 
 Error codes:
 
-- `scope` — invalid value of the `scope` parameter or insufficient permissions.
-- `unpaid` — no active subscription.
-- `user-required` — the `user` parameter was not provided (required for `admin` and `gang` scope).
-- `limit-reached` — the flow limit under the current plan has been reached.
-- `no-name` — flow name was not specified.
-- `no-way` — neither `url` nor `site` was provided for the first way.
-- `create` — error writing to the database.
+- `scope` - the workspace is not available to you.
+- `user-required` - `user` is missing: the team and administrator workspaces need an owner.
+- `limit-reached` - your plan's flow limit is reached or you have no active subscription (only on servers with paid plans).
+- `no-name` - no flow name given.
+- `no-way` - neither `url` nor `site` given.
+- `create` - the flow could not be created.
 
-**Example of a successful server response:**
+**Request example:**
+
+```bash
+curl -X POST "https://domain.com/api/flows/create.json?id={token}" \
+  --data-urlencode "name=My flow" \
+  --data-urlencode "url=https://lp.example.com/offer"
+```
+
+**Successful response example:**
 
 ```json
 {
     "status": "ok",
     "data": {
-        "id": 12346,
+        "id": 12345,
         "user": 7,
         "gang": 0,
-        "name": "New Flow",
-        "code": "ab3d",
-        "url": "https://click.example.com/ab3d",
+        "name": "My flow",
+        "domain": 0,
+        "code": "a1b2c3d4e5f60718",
+        "url": "https://click.domain.com/a1b2c3d4e5f60718",
+        ...
         "ways": {
-            "680": {
-                "id": 680,
-                "name": "Default",
+            "678": {
+                "id": 678,
+                "name": "My flow",
                 "active": true,
-                "url": "https://lp.example.com",
+                ...
+                "url": "https://lp.example.com/offer",
                 "method": 0
             }
         }
@@ -614,7 +798,7 @@ Error codes:
 }
 ```
 
-**Example of an error server response:**
+**Error response example:**
 
 ```json
 {
@@ -623,168 +807,249 @@ Error codes:
 }
 ```
 
----
+<a id="clone"></a>
+## Clone flow
 
-<a id="flowsclone"></a>
-## Clone Flow
-
-**Webmaster URL**: `https://domain.com/api/flows/clone.json?id={token}`
+**User URL**: `https://domain.com/api/flows/clone.json?id={token}`
 
 **Team URL**: `https://domain.com/api/flows/clone.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/flows/clone.json?id={token}&scope=admin`
 
-Creates a full copy of an existing flow together with all its ways. The statistics of the new flow and its ways are reset to zero.
+Creates a copy of a flow with all its ways and settings. The copy belongs to the owner of the source flow and gets a new code. Its statistics, and those of its ways, start from zero.
 
-The function accepts the following input parameters:
-
-| Field | Description |
-| --- | --- |
-| `flow`* | Symbolic code of the flow to clone. Required if `fid` is not provided. |
-| `fid`* | Numeric ID of the flow to clone. Required if `flow` is not provided. |
-| `name`* | Name of the new flow. Required. |
-| `user` | User ID for `gang` or `admin` scope. |
-| `gang` | Team ID for `admin` scope. |
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `data` | Full structure of the new flow, including the `ways` field (see [flows/get](#flowsget)). |
+| `flow`* | Character code of the source flow. Required unless `fid` is given. If both are given, `flow` is used. |
+| `fid`* | Numeric ID of the source flow. Required unless `flow` is given. |
+| `name`* | Required. Name of the new flow. |
+| `user` | Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error. |
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `data` | The new flow, with all its ways in `ways`. The fields are those of [Get flow](#get). |
 
 Error codes:
 
-- `scope` — invalid value of the `scope` parameter or insufficient permissions.
-- `unpaid` — no active subscription.
-- `no-id` — neither `flow` nor `fid` was provided.
-- `bad-id` — source flow not found.
-- `access-denied` — the source flow belongs to another user or team.
-- `wrong-user` — the source flow owner does not match the provided `user` (`gang` scope).
-- `limit-reached` — the flow limit under the current plan has been reached.
-- `no-name` — name for the new flow was not specified.
-- `create` — error writing to the database.
+- `scope` - the workspace is not available to you.
+- `unpaid` - no active subscription (only on servers with paid plans).
+- `no-id` - neither `flow` nor `fid` given, or `flow` is not a flow code.
+- `bad-id` - the source flow is not found.
+- `access-denied` - in the user workspace the flow is someone else's, in the team workspace it belongs to another team.
+- `wrong-user` - in the team workspace the flow belongs to a member other than the one in `user`.
+- `limit-reached` - your plan's flow limit is reached (only on servers with paid plans).
+- `no-name` - no name given for the new flow.
+- `create` - the copy could not be created.
 
-**Example of a successful server response:**
+**Request example:**
+
+```bash
+curl -X POST "https://domain.com/api/flows/clone.json?id={token}" \
+  -d "fid=12345" \
+  --data-urlencode "name=My flow (copy)"
+```
+
+**Successful response example:**
 
 ```json
 {
     "status": "ok",
     "data": {
-        "id": 12347,
+        "id": 12346,
         "user": 7,
         "gang": 0,
-        "name": "My Flow (copy)",
-        "code": "cc7f",
-        "url": "https://click.example.com/cc7f",
-        "ways": { }
+        "name": "My flow (copy)",
+        "domain": 0,
+        "code": "b2c3d4e5f6071829",
+        "url": "https://click.domain.com/b2c3d4e5f6071829?utm_source=fb&utm_campaign=spring&subid=s1&cpc=0.4",
+        ...
+        "ways": {
+            "681": {
+                "id": 681,
+                "name": "My flow",
+                "active": true,
+                ...
+                "url": "https://lp.example.com/offer",
+                "method": 0
+            },
+            "682": {
+                "id": 682,
+                "name": "Reserve",
+                "active": true,
+                ...
+                "url": "https://reserve.example.com/offer",
+                "method": 1
+            },
+            "683": {
+                "id": 683,
+                "name": "Reserve copy",
+                "active": true,
+                ...
+                "url": "https://reserve.example.com/offer",
+                "method": 1
+            }
+        }
     }
 }
 ```
 
-**Example of an error server response:**
+**Error response example:**
 
 ```json
 {
     "status": "error",
-    "error": "limit-reached"
+    "error": "no-name"
 }
 ```
 
----
+<a id="change"></a>
+## Change flow
 
-<a id="flowschange"></a>
-## Edit Flow Settings
-
-**Webmaster URL**: `https://domain.com/api/flows/change.json?id={token}`
+**User URL**: `https://domain.com/api/flows/change.json?id={token}`
 
 **Team URL**: `https://domain.com/api/flows/change.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/flows/change.json?id={token}&scope=admin`
 
-Updates flow fields. Partial updates are supported: pass only the fields you want to change — the rest will remain unchanged. The `name` field cannot be explicitly cleared: if an empty string is passed, the operation will be rejected.
+Changes the settings of a flow. Pass only the fields you want to change; the rest stay as they are. The name cannot be made empty.
 
-Cloaking filters (`filter`) are personal — there are no team-level filters. If a filter ID belonging to another user is provided, the field will be automatically reset to zero.
+Numbers are saved as given: the function does not check them against the value lists below. The exception is a [filter campaign](api-filter.md) or storage site the flow owner cannot use: see the `filter` and `site` fields.
 
-The function accepts the following input parameters:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `flow`* | Symbolic flow code. Required if `fid` is not provided. |
-| `fid`* | Numeric flow ID. Required if `flow` is not provided. |
-| `user` | User ID for `gang` or `admin` scope. |
-| `gang` | Team ID for `admin` scope. |
+| `flow`* | Flow character code. Required unless `fid` is given. If both are given, `flow` is used. |
+| `fid`* | Numeric flow ID. Required unless `flow` is given. |
+| `user` | Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error. |
 | `name` | New flow name. Cannot be empty. |
-| `domain` | Parked domain ID (0 — unlink). |
-| `algo` | Optimization mode (0..8). |
-| `direct` | Share of traffic to the best way (0..100). |
-| `rotor` | Rotor mode (0 or 1). |
-| `template` | Tracker template ID (0 — disable). |
-| `nostore` | Click storage mode (0/1/2). |
-| `simple` | Simplified mode (0 or 1). |
-| `autourl` | Auto URL (0 or 1). |
-| `pixel` | Pixel tracking (0 or 1). |
-| `nocookie` | Cookie-free mode (0/1/2). |
-| `filter` | Cloaking filter ID from the [Traffic Filtering](api-filter.md) section. Must belong to the flow owner; otherwise it is reset to zero. |
-| `bots` | Bot filtering (0 or 1). |
-| `filters` | Extended filtering (0 or 1). |
-| `geo` | Geo filtering enabled (0 or 1). |
-| `lang` | Browser language filtering (0 or 1). |
-| `adid` | Ad identifier filtering (0 or 1). |
-| `geos` | List of ISO country codes for the geo filter (string or array). Values `ww` and `zz` reset the list. |
-| `back` | White page URL for trafficback. |
-| `site` | Storage site ID for trafficback. |
-| `method` | Trafficback method (see [flows/create](#flowscreate)). |
-| `utms` | UTM source tag. |
-| `utmc` | UTM campaign tag. |
-| `utmn` | UTM content tag. |
-| `utmt` | UTM term tag. |
-| `utmm` | UTM medium tag. |
-| `subid` | SubID. |
-| `data1`..`data5` | Additional data fields. |
-| `hide1`..`hide6` | Hidden fields. |
-| `cpc` | Cost per click. |
-| `cur` | Currency, three-letter code. |
-| `pbglobal` | Postback URL for any lead status change. |
-| `pbnew` | Postback URL when a new lead is created. |
-| `pbhold` | Postback URL when a lead transitions to "hold" status. |
-| `pbapprove` | Postback URL when a lead is approved. |
-| `pbcancel` | Postback URL when a lead is cancelled. |
-| `pbtrash` | Postback URL when a lead is sent to trash. |
+| `domain` | ID of the [parked domain](api-domains.md) for the flow link, `0` - the default domain. |
+| `algo` | Optimization algorithm, see below. |
+| `direct` | Percentage of traffic that always goes to the best way, `0` to `100`. |
+| `rotor` | Rotation: `0` - keep the same way for a visitor, `1` - pick a new way on every visit. |
+| `template` | Network template ID, `0` - manual settings. |
+| `nostore` | Click saving mode, see below. |
+| `simple` | Simplified mode, `0` or `1`. |
+| `autourl` | Add the click ID to the way links automatically, `0` or `1`. Works only with a network template set in `template`. |
+| `pixel` | Allow tracking via [pixels](pixel.md), `0` or `1`. |
+| `nocookie` | Sending of extra headers and cookies, see below. |
+| `filter` | ID of a filter campaign from the [Filtering API](api-filter.md), `0` - manual settings. A campaign that belongs to another user or does not exist is not linked: `filter` is reset to `0`. |
+| `bots` | Bot filtering, `0` or `1`. |
+| `filters` | Blacklist filtering, `0` or `1`. |
+| `geo` | Country filtering, `0` or `1`. |
+| `lang` | Browser language filtering, `0` or `1`. |
+| `adid` | Block visits without an ad click ID, `0` or `1`. |
+| `geos` | Country codes for the country and language filters: a comma-separated string or an array. If the codes include `ww` or `zz`, the list is cleared. |
+| `back` | Trafficback link. |
+| `site` | ID of the storage site used as trafficback, `0` - none. A site that belongs to neither the flow owner nor the owner's team is skipped without an error; the other fields are still saved. If the request has no other fields, you get the `create` error. |
+| `method` | Working method of the trafficback link, values in [Create flow](#create). |
+| `utms` | UTM Source tag of the flow link. |
+| `utmc` | UTM Campaign tag. |
+| `utmn` | UTM Content tag. |
+| `utmt` | UTM Term tag. |
+| `utmm` | UTM Medium tag. |
+| `subid` | SubID tag. |
+| `data1`, `data2`, `data3`, `data4`, `data5` | Extra data fields. |
+| `hide1`, `hide2`, `hide3`, `hide4`, `hide5`, `hide6` | Hidden data fields. |
+| `cpc` | Click price. |
+| `cur` | Click price currency, a three-letter code. |
+| `pbglobal` | Postback link for any lead change. |
+| `pbnew` | Postback link for a new lead. |
+| `pbhold` | Postback link for a lead moved to hold. |
+| `pbapprove` | Postback link for a lead approval. |
+| `pbcancel` | Postback link for a lead cancellation. |
+| `pbtrash` | Postback link for a lead moved to trash. |
 
-The function returns an associative array:
+Values of `algo`, explained in [Optimization algorithms](split.md#algorithms):
+
+| Value | Algorithm |
+| --- | --- |
+| `0` | Uniform distribution |
+| `1` | Priority of conversion |
+| `2` | Priority of conversion and approve |
+| `3` | Priority of EPC |
+| `4` | Priority of approve |
+| `5` | Priority of profit |
+| `6` | Priority of conversion by geo |
+| `7` | Priority of EPC by geo |
+| `8` | Stupid uniform distribution |
+
+Values of `nostore`:
+
+- `0` - save all clicks in the log.
+- `1` - save no clicks at all.
+- `2` - do not save clicks sent to trafficback.
+
+Values of `nocookie`:
+
+- `0` - send all the cookies and extra headers the tracker needs.
+- `1` - send no extra headers or cookies to anyone.
+- `2` - do not send them on trafficback only.
+
+The function returns:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `data` | Updated flow structure (see [flows/get](#flowsget)). |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `data` | The changed flow, with its ways in `ways`. The fields are those of [Get flow](#get). |
 
 Error codes:
 
-- `scope` — invalid value of the `scope` parameter or insufficient permissions.
-- `unpaid` — no active subscription.
-- `no-id` — neither `flow` nor `fid` was provided.
-- `bad-id` — flow not found.
-- `access-denied` — the flow belongs to another user or team.
-- `wrong-user` — the flow owner does not match the provided `user` (`gang` scope).
-- `create` — operation error: either no fields were provided for updating, or the `name` field was explicitly cleared, or an error occurred writing to the database.
+- `scope` - the workspace is not available to you.
+- `unpaid` - no active subscription (only on servers with paid plans).
+- `no-id` - neither `flow` nor `fid` given, or `flow` is not a flow code.
+- `bad-id` - the flow is not found.
+- `access-denied` - in the user workspace the flow is someone else's, in the team workspace it belongs to another team.
+- `wrong-user` - in the team workspace the flow belongs to a member other than the one in `user`.
+- `create` - nothing changed: no known field was passed, all fields were skipped, the name is empty or saving failed.
 
-**Example of a successful server response:**
+**Request example:**
+
+```bash
+curl -X POST "https://domain.com/api/flows/change.json?id={token}" \
+  -d "fid=12345" \
+  -d "algo=3" \
+  -d "direct=50"
+```
+
+**Successful response example:**
 
 ```json
 {
     "status": "ok",
     "data": {
         "id": 12345,
-        "name": "Updated Flow Name",
-        "algo": 2
+        "user": 7,
+        "gang": 0,
+        "name": "My flow",
+        "domain": 0,
+        "code": "a1b2c3d4e5f60718",
+        "url": "https://click.domain.com/a1b2c3d4e5f60718?utm_source=fb&utm_campaign=spring&subid=s1&cpc=0.4",
+        ...
+        "algo": 3,
+        "direct": 50,
+        "ways": {
+            "678": {
+                "id": 678,
+                "name": "My flow",
+                "active": true,
+                ...
+                "url": "https://lp.example.com/offer",
+                "method": 0
+            }
+        }
     }
 }
 ```
 
-**Example of an error server response:**
+**Error response example:**
 
 ```json
 {
@@ -793,60 +1058,68 @@ Error codes:
 }
 ```
 
----
+<a id="remove"></a>
+## Delete flow
 
-<a id="flowsremove"></a>
-## Delete Flow
-
-**Webmaster URL**: `https://domain.com/api/flows/remove.json?id={token}`
+**User URL**: `https://domain.com/api/flows/remove.json?id={token}`
 
 **Team URL**: `https://domain.com/api/flows/remove.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/flows/remove.json?id={token}&scope=admin`
 
-Deletes a flow together with all its ways. Click and lead statistics accumulated for this flow and its ways are **not deleted** and remain available in reports.
+Deletes a flow with all its ways. A deleted flow cannot be restored, but the click and lead statistics of the flow and its ways stay in the reports. Domains [attached](api-domains.md#glue) to the flow stay attached to its ID: attach them to another flow or detach them.
 
-The function accepts the following input parameters:
-
-| Field | Description |
-| --- | --- |
-| `flow`* | Symbolic flow code. Required if `fid` is not provided. |
-| `fid`* | Numeric flow ID. Required if `flow` is not provided. |
-| `user` | User ID for `gang` or `admin` scope. |
-| `gang` | Team ID for `admin` scope. |
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `data` | Structure of the deleted flow at the time of deletion (see [flows/get](#flowsget)). |
+| `flow`* | Flow character code. Required unless `fid` is given. If both are given, `flow` is used. |
+| `fid`* | Numeric flow ID. Required unless `flow` is given. |
+| `user` | Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error. |
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `data` | The deleted flow as it was, without `ways`. The fields are those of [Get flow](#get). |
 
 Error codes:
 
-- `scope` — invalid value of the `scope` parameter or insufficient permissions.
-- `unpaid` — no active subscription.
-- `no-id` — neither `flow` nor `fid` was provided.
-- `bad-id` — flow not found.
-- `access-denied` — the flow belongs to another user or team.
-- `wrong-user` — the flow owner does not match the provided `user` (`gang` scope).
-- `create` — error performing the delete operation.
+- `scope` - the workspace is not available to you.
+- `unpaid` - no active subscription (only on servers with paid plans).
+- `no-id` - neither `flow` nor `fid` given, or `flow` is not a flow code.
+- `bad-id` - the flow is not found.
+- `access-denied` - in the user workspace the flow is someone else's, in the team workspace it belongs to another team.
+- `wrong-user` - in the team workspace the flow belongs to a member other than the one in `user`.
+- `create` - the flow could not be deleted.
 
-**Example of a successful server response:**
+**Request example:**
+
+```bash
+curl "https://domain.com/api/flows/remove.json?id={token}&fid=12345"
+```
+
+**Successful response example:**
 
 ```json
 {
     "status": "ok",
     "data": {
         "id": 12345,
-        "name": "My Flow",
-        "code": "ef1c"
+        "user": 7,
+        "gang": 0,
+        "name": "My flow",
+        "domain": 0,
+        "code": "a1b2c3d4e5f60718",
+        "url": "https://click.domain.com/a1b2c3d4e5f60718",
+        ...
     }
 }
 ```
 
-**Example of an error server response:**
+**Error response example:**
 
 ```json
 {
@@ -855,69 +1128,77 @@ Error codes:
 }
 ```
 
----
+<a id="add"></a>
+## Add way
 
-<a id="flowsadd"></a>
-## Add Way to Flow
-
-**Webmaster URL**: `https://domain.com/api/flows/add.json?id={token}`
+**User URL**: `https://domain.com/api/flows/add.json?id={token}`
 
 **Team URL**: `https://domain.com/api/flows/add.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/flows/add.json?id={token}&scope=admin`
 
-Creates a new way inside an existing flow. The storage site (`site`), if provided, is validated for ownership by the current user or team.
+Adds a way to an existing flow. The new way is active and has default settings. Set its schedule, caps and filters with [Edit way](#edit).
 
-The function accepts the following input parameters:
-
-| Field | Description |
-| --- | --- |
-| `flow`* | Symbolic code of the parent flow. Required if `fid` is not provided. |
-| `fid`* | Numeric ID of the parent flow. Required if `flow` is not provided. |
-| `name`* | Way name. Required. |
-| `url`* | Way URL. Required if `site` is not provided. |
-| `site`* | Storage site ID. Required if `url` is not provided. |
-| `user` | User ID for `gang` or `admin` scope. |
-| `gang` | Team ID for `admin` scope. |
-| `method` | Way operation method (see [flows/create](#flowscreate)). Default: 0. |
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `data` | Structure of the new way (see [flows/get](#flowsget) section `ways`) plus the `flow` field — numeric ID of the parent flow. |
+| `flow`* | Flow character code. Required unless `fid` is given. If both are given, `flow` is used. |
+| `fid`* | Numeric flow ID. Required unless `flow` is given. |
+| `name`* | Required. Way name. |
+| `url`* | Way link. Required if `site` is not given. |
+| `site`* | ID of a [storage site](api-sites.md). Required if `url` is not given. The site must belong to the flow owner or the owner's team, otherwise you get the `add` error. |
+| `method` | Working method of the way, values in [Create flow](#create). Default: `0`. |
+| `user` | Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error. |
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `data` | The new way, with the fields of a `ways` item from [Get flow](#get) plus `flow`, the numeric flow ID. |
 
 Error codes:
 
-- `scope` — invalid value of the `scope` parameter or insufficient permissions.
-- `unpaid` — no active subscription.
-- `no-id` — parent flow identifier was not provided.
-- `bad-id` — parent flow not found.
-- `access-denied` — the flow belongs to another user or team.
-- `wrong-user` — the flow owner does not match the provided `user` (`gang` scope).
-- `no-name` — way name was not specified.
-- `no-way` — neither `url` nor `site` was provided.
-- `add` — error writing to the database or the specified site is not accessible.
+- `scope` - the workspace is not available to you.
+- `unpaid` - no active subscription (only on servers with paid plans).
+- `no-id` - neither `flow` nor `fid` given, or `flow` is not a flow code.
+- `bad-id` - the flow is not found.
+- `access-denied` - in the user workspace the flow is someone else's, in the team workspace it belongs to another team.
+- `wrong-user` - in the team workspace the flow belongs to a member other than the one in `user`.
+- `no-name` - no way name given.
+- `no-way` - neither `url` nor `site` given.
+- `add` - the way was not added: the site is not available to the flow owner, or saving failed.
 
-**Example of a successful server response:**
+**Request example:**
+
+```bash
+curl -X POST "https://domain.com/api/flows/add.json?id={token}" \
+  -d "fid=12345" \
+  -d "name=Reserve" \
+  --data-urlencode "url=https://reserve.example.com/offer" \
+  -d "method=1"
+```
+
+**Successful response example:**
 
 ```json
 {
     "status": "ok",
     "data": {
-        "id": 681,
-        "flow": 12345,
-        "name": "New Way",
+        "id": 679,
+        "name": "Reserve",
         "active": true,
-        "url": "https://lp.example.com",
-        "method": 0
+        ...
+        "url": "https://reserve.example.com/offer",
+        "method": 1,
+        "flow": 12345
     }
 }
 ```
 
-**Example of an error server response:**
+**Error response example:**
 
 ```json
 {
@@ -926,67 +1207,73 @@ Error codes:
 }
 ```
 
----
+<a id="copy"></a>
+## Copy way
 
-<a id="flowscopy"></a>
-## Copy Way
-
-**Webmaster URL**: `https://domain.com/api/flows/copy.json?id={token}`
+**User URL**: `https://domain.com/api/flows/copy.json?id={token}`
 
 **Team URL**: `https://domain.com/api/flows/copy.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/flows/copy.json?id={token}&scope=admin`
 
-Copies an existing way — into the same flow or into another flow belonging to the same owner. The statistics of the new way are reset to zero. Copying a way between flows of different users — including between members of the same team — is not allowed.
+Copies a way with all its settings into the same flow or another flow of the same owner. The statistics of the new way start from zero. A way cannot be copied into another user's flow, even one of your own team members.
 
-The function accepts the following input parameters:
-
-| Field | Description |
-| --- | --- |
-| `way`* | Numeric ID of the way to copy. Required. |
-| `name`* | Name of the new way. Required. |
-| `flow` | Symbolic code of the target flow. If not provided, the copy is created in the source flow. |
-| `fid` | Numeric ID of the target flow. Used if `flow` is not set. |
-| `user` | User ID for `gang` or `admin` scope. |
-| `gang` | Team ID for `admin` scope. |
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `data` | Structure of the new way plus the `flow` field — numeric ID of the target flow. |
+| `way`* | Required. Numeric ID of the way to copy. |
+| `name`* | Required. Name of the new way. |
+| `flow` | Character code of the flow to copy into. Without `flow` and `fid`, the way is copied into its own flow. |
+| `fid` | Numeric ID of the flow to copy into. Used if `flow` is not given. |
+| `user` | Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error. |
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `data` | The new way, with the fields of a `ways` item from [Get flow](#get) plus `flow`, the numeric ID of the flow it landed in. |
 
 Error codes:
 
-- `scope` — invalid value of the `scope` parameter or insufficient permissions.
-- `unpaid` — no active subscription.
-- `no-id` — `way` was not provided.
-- `bad-id` — way not found.
-- `access-denied` — the flow belongs to another user or team.
-- `wrong-user` — the flow owner does not match the provided `user` (`gang` scope).
-- `wrong-way` — the way does not belong to an accessible flow.
-- `no-name` — name for the new way was not specified.
-- `create` — error writing to the database or the owners of the source way and the target flow differ.
+- `scope` - the workspace is not available to you.
+- `unpaid` - no active subscription (only on servers with paid plans).
+- `no-id` - `way` is missing, or `flow` is not a flow code.
+- `bad-id` - the way or the target flow is not found.
+- `access-denied` - in the user workspace the flow is someone else's, in the team workspace it belongs to another team.
+- `wrong-user` - in the team workspace the flow belongs to a member other than the one in `user`.
+- `wrong-way` - the way does not belong to a flow you can access.
+- `no-name` - no name given for the new way.
+- `create` - the way was not copied: the target flow has another owner, or saving failed.
 
-**Example of a successful server response:**
+**Request example:**
+
+```bash
+curl -X POST "https://domain.com/api/flows/copy.json?id={token}" \
+  -d "way=679" \
+  -d "name=Reserve copy"
+```
+
+**Successful response example:**
 
 ```json
 {
     "status": "ok",
     "data": {
-        "id": 682,
-        "flow": 12345,
-        "name": "Way Copy",
+        "id": 680,
+        "name": "Reserve copy",
         "active": true,
-        "url": "https://lp.example.com",
-        "method": 0
+        ...
+        "url": "https://reserve.example.com/offer",
+        "method": 1,
+        "flow": 12345
     }
 }
 ```
 
-**Example of an error server response:**
+**Error response example:**
 
 ```json
 {
@@ -995,95 +1282,145 @@ Error codes:
 }
 ```
 
----
+<a id="edit"></a>
+## Edit way
 
-<a id="flowsedit"></a>
-## Edit Way Settings
-
-**Webmaster URL**: `https://domain.com/api/flows/edit.json?id={token}`
+**User URL**: `https://domain.com/api/flows/edit.json?id={token}`
 
 **Team URL**: `https://domain.com/api/flows/edit.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/flows/edit.json?id={token}&scope=admin`
 
-Partially updates way fields. Pass only the fields you want to change — the rest will remain unchanged. The `name` field cannot be explicitly cleared. Storage sites (`site`, `nxsite`) are validated for ownership by the current user or team; if access is denied, the field is silently skipped.
+Changes the settings of a way. Pass only the fields you want to change; the rest stay as they are. The name cannot be made empty. Numbers are saved as given, except that values outside the ranges in the table below are moved to the nearest bound. Negative `pos`, `cap` and `goal` become `0`.
 
-The function accepts the following input parameters:
+A storage site in `site` or `nxsite` must belong to the flow owner or the owner's team. Someone else's site is skipped without an error, and the other fields are still saved.
+
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `way`* | Numeric way ID. Required. |
-| `user` | User ID for `gang` or `admin` scope. |
-| `gang` | Team ID for `admin` scope. |
+| `way`* | Required. Numeric ID of the way. |
+| `user` | Team workspace only: a member of your team. If the way's flow belongs to another member, you get the `wrong-user` error. |
 | `name` | New way name. Cannot be empty. |
-| `site` | Storage site ID for the first step. Validated for accessibility. |
-| `url` | URL of the first step. |
-| `active` | Way activity (0 or 1). |
-| `method` | Operation method for the first step (see [flows/create](#flowscreate)). |
-| `nostore` | Click storage mode for the way (0 or 1). |
-| `pos` | Way weight (≥ 0). |
-| `prio` | Way priority (from -9 to 9). |
-| `wd1`..`wd7` | Activity by day of week (0 or 1). `wd1` — Monday, `wd7` — Sunday. |
-| `fh` | Start hour of the active period (0..23). |
-| `fm` | Start minute of the active period (0..59). |
-| `th` | End hour of the active period (0..23). |
-| `tm` | End minute of the active period (0..59). |
-| `tz` | Schedule time zone (e.g., `Europe/Moscow`). |
-| `limit` | Cap period (0..7). |
-| `cap` | Lead limit (0 — unlimited). |
-| `goal` | Goal for cap calculation. |
-| `status` | Lead statuses counted toward the cap. |
-| `nxsite` | Storage site ID for the second step. Validated for accessibility. |
-| `nxurl` | URL of the second step. |
-| `nxmethod` | Second step method (see [flows/create](#flowscreate)). |
-| `geo` | Allowed countries: ISO codes as comma-separated string or array. Values `ww` and `zz` reset the list. |
-| `nogeo` | Blocked countries (same format as `geo`). |
-| `mobile` | Device type filter (0..4). |
-| `bots` | Pass bots through (0 or 1). |
-| `adid` | Ad identifier filter (0 or 1). |
-| `filters` | Extended filtering (0 or 1). |
-| `lang` | Browser language filtering (0 or 1). |
-| `uwl` | Referrer URL whitelist of words (string, words separated by newline). |
-| `ubl` | Referrer URL blacklist of words (string, words separated by newline). |
-| `hide1`..`hide6` | Hidden way fields. |
+| `site` | ID of the [storage site](api-sites.md) for the first step, `0` - none. |
+| `url` | Link of the first step. |
+| `active` | The way receives traffic, `0` or `1`. |
+| `method` | Working method of the first step, values in [Create flow](#create). |
+| `nostore` | `1` - do not save the clicks of this way, `0` - the flow setting applies. |
+| `pos` | Way probability in percent, from `1`; `0` - not set. Ways without a probability share the remainder equally. |
+| `prio` | Priority, `-9` to `9`; the lower the number, the higher the priority. Traffic goes to the available ways with the lowest value. The next value comes into play only when none of them can take the visit. |
+| `wd1`, `wd2`, `wd3`, `wd4`, `wd5`, `wd6`, `wd7` | The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday. |
+| `fh` | Start hour of the working period, `0` to `23`. |
+| `fm` | Start minute of the working period, `0` to `59`. |
+| `th` | End hour of the working period, `0` to `23`. |
+| `tm` | End minute of the working period, `0` to `59`. |
+| `tz` | Schedule time zone, for example `Europe/Moscow`. An unknown value clears it, and the server time zone applies. |
+| `limit` | Cap period, see below. |
+| `cap` | Cap: how many leads the way takes per period. |
+| `goal` | Goal of the leads counted in the cap, see below. |
+| `status` | Statuses of the leads counted in the cap, see below. |
+| `nxsite` | ID of the storage site for the second step, `0` - none. |
+| `nxurl` | Link of the second step. |
+| `nxmethod` | Working method of the second step, values in [Create flow](#create). |
+| `geo` | Country codes the way is shown to: a comma-separated string or an array. If the codes include `ww` or `zz`, the list is cleared. |
+| `nogeo` | Country codes the way is hidden from, in the same format. |
+| `mobile` | Device filter, see below. |
+| `bots` | Keep bots off the way, `0` or `1`. |
+| `adid` | Show the way only to visits with an ad click ID, `0` or `1`. |
+| `filters` | Blacklist filtering, `0` or `1`. |
+| `lang` | Browser language filtering, `0` or `1`. |
+| `uwl` | Words the visit URL must contain, one per line. A line of several comma-separated words matches only if the URL contains all of them. |
+| `ubl` | Words the visit URL must not contain, in the same format. |
+| `hide1`, `hide2`, `hide3`, `hide4`, `hide5`, `hide6` | Hidden data fields of the way. A non-empty value is used instead of the flow's value. |
 
-The function returns an associative array:
+The working period is set by `fh`, `fm`, `th` and `tm`. If the start is later than the end, the period runs past midnight. If both weekdays and a period are set, the weekday of the period start counts, see [Caps and limits](split.md#caps).
+
+Values of `limit`:
+
+| Value | Cap period |
+| --- | --- |
+| `0` | Cap disabled |
+| `1` | 24 hours from the current moment |
+| `2` | From midnight, the current calendar day |
+| `3` | Week, 7 days from the current moment |
+| `4` | Month, 30 days from the current moment |
+| `5` | Year, 365 days from the current moment |
+| `6` | Any time |
+| `7` | Working hours: the leads of the last working period. If the period has no start and end, works as `2` |
+
+If a cap period is set and `cap` is `0`, the way gets no traffic.
+
+Values of `status`:
+
+| Value | Leads counted |
+| --- | --- |
+| `0` | Any leads |
+| `1` | Valid leads only: new, hold, approve and cancel |
+| `2` | New leads only |
+| `3` | Approved leads only |
+| `4` | Approved and hold |
+| `5` | Any except cancelled: new, hold and approve |
+
+Values of `goal`: `0` - leads of any goal, `1` - leads without a goal, `2` to `6` - leads of goals `1` to `5`, see [Goals](goal.md).
+
+Values of `mobile`:
+
+- `0` - any traffic.
+- `1` - mobile traffic only.
+- `2` - desktop traffic only.
+- `3` - mobile traffic: iOS only.
+- `4` - mobile traffic: all but iOS.
+
+The function returns:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `data` | Updated way structure plus the `flow` field — numeric ID of the parent flow. |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `data` | The changed way, with the fields of a `ways` item from [Get flow](#get) plus `flow`, the numeric ID of its flow. |
 
 Error codes:
 
-- `scope` — invalid value of the `scope` parameter or insufficient permissions.
-- `unpaid` — no active subscription.
-- `no-id` — `way` was not provided.
-- `bad-id` — way not found.
-- `access-denied` — the flow belongs to another user or team.
-- `wrong-user` — the flow owner does not match the provided `user` (`gang` scope).
-- `wrong-way` — the way does not belong to an accessible flow.
-- `create` — operation error: either no fields were provided for updating, or the `name` field was explicitly cleared, or an error occurred writing to the database.
+- `scope` - the workspace is not available to you.
+- `unpaid` - no active subscription (only on servers with paid plans).
+- `no-id` - `way` is missing.
+- `bad-id` - the way is not found.
+- `access-denied` - in the user workspace the way's flow is someone else's, in the team workspace it belongs to another team.
+- `wrong-user` - in the team workspace the flow belongs to a member other than the one in `user`.
+- `wrong-way` - the way does not belong to a flow you can access.
+- `create` - nothing changed: no known field was passed, all fields were skipped, the name is empty or saving failed.
 
-**Example of a successful server response:**
+**Request example:**
+
+```bash
+curl -X POST "https://domain.com/api/flows/edit.json?id={token}" \
+  -d "way=679" \
+  -d "limit=1" \
+  -d "cap=50" \
+  -d "status=3"
+```
+
+**Successful response example:**
 
 ```json
 {
     "status": "ok",
     "data": {
-        "id": 678,
-        "flow": 12345,
-        "name": "Main",
-        "active": false,
-        "url": "https://lp.example.com",
-        "method": 0,
-        "cap": 200
+        "id": 679,
+        "name": "Reserve",
+        "active": true,
+        ...
+        "url": "https://reserve.example.com/offer",
+        "method": 1,
+        "limit": 1,
+        "cap": 50,
+        "status": 3,
+        "flow": 12345
     }
 }
 ```
 
-**Example of an error server response:**
+**Error response example:**
 
 ```json
 {
@@ -1092,62 +1429,67 @@ Error codes:
 }
 ```
 
----
+<a id="del"></a>
+## Delete way
 
-<a id="flowsdel"></a>
-## Delete Way
-
-**Webmaster URL**: `https://domain.com/api/flows/del.json?id={token}`
+**User URL**: `https://domain.com/api/flows/del.json?id={token}`
 
 **Team URL**: `https://domain.com/api/flows/del.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/flows/del.json?id={token}&scope=admin`
 
-Deletes an individual way from a flow. Click and lead statistics accumulated for this way are **not deleted** and remain available in reports. Deletion of the last way in a flow is not blocked — a flow with no ways will be unable to receive traffic.
+Deletes a way from its flow; the click and lead statistics of the way stay in the reports. The last way can be deleted too, but a flow without ways gets no traffic.
 
-The function accepts the following input parameters:
-
-| Field | Description |
-| --- | --- |
-| `way`* | Numeric way ID. Required. |
-| `user` | User ID for `gang` or `admin` scope. |
-| `gang` | Team ID for `admin` scope. |
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `data` | Structure of the deleted way at the time of deletion plus the `flow` field — numeric ID of the parent flow. |
+| `way`* | Required. Numeric ID of the way. |
+| `user` | Team workspace only: a member of your team. If the way's flow belongs to another member, you get the `wrong-user` error. |
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `data` | The deleted way as it was: the fields of a `ways` item from [Get flow](#get) plus `flow`, the numeric ID of its flow. |
 
 Error codes:
 
-- `scope` — invalid value of the `scope` parameter or insufficient permissions.
-- `unpaid` — no active subscription.
-- `no-id` — `way` was not provided.
-- `bad-id` — way not found.
-- `access-denied` — the flow belongs to another user or team.
-- `wrong-user` — the flow owner does not match the provided `user` (`gang` scope).
-- `wrong-way` — the way does not belong to an accessible flow.
-- `create` — error performing the delete operation.
+- `scope` - the workspace is not available to you.
+- `unpaid` - no active subscription (only on servers with paid plans).
+- `no-id` - `way` is missing.
+- `bad-id` - the way is not found.
+- `access-denied` - in the user workspace the way's flow is someone else's, in the team workspace it belongs to another team.
+- `wrong-user` - in the team workspace the flow belongs to a member other than the one in `user`.
+- `wrong-way` - the way does not belong to a flow you can access.
+- `create` - the way could not be deleted.
 
-**Example of a successful server response:**
+**Request example:**
+
+```bash
+curl "https://domain.com/api/flows/del.json?id={token}&way=680"
+```
+
+**Successful response example:**
 
 ```json
 {
     "status": "ok",
     "data": {
-        "id": 678,
-        "flow": 12345,
-        "name": "Main",
+        "id": 680,
+        "name": "Reserve copy",
         "active": true,
-        "url": "https://lp.example.com"
+        ...
+        "url": "https://reserve.example.com/offer",
+        "method": 1,
+        "flow": 12345
     }
 }
 ```
 
-**Example of an error server response:**
+**Error response example:**
 
 ```json
 {

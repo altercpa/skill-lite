@@ -1,121 +1,210 @@
 # API interface
 
-The filter and tracker APIs allow you to work with visit checking, traffic and statistics. To get an API token, go to your [profile](/profile) page in the system. Interaction with the service is carried out via the HTTP protocol. A successful response has status 200, and an error is returned with the matching HTTP status (for example 400, 401, 402, 403, 404 or 500) and a JSON body with the `status` and `error` fields. The standard request format is GET or "pure" POST (`form-urlencoded`). When submitting in JSON, don't forget the `Content-type: application/json` header. The result format is JSON. There is no limit on the number of requests.
+The filter and tracker API lets your code check visits, manage traffic and get statistics. It also manages filter campaigns, blacklists, flows and ways, domains, the site storage, expense import, the team and the profile. This page covers the rules shared by all functions: the token, addresses, the request and response format, errors and permissions; the functions themselves are described on [separate pages](#pages).
 
-Futher in the text, important parameters are shown in curly brackets:
+<a id="notation"></a>
+## Notation
 
-- `{token}` - your API key from [personal account](/profile), for example `123-abdce`.
-- `{key}` - your postback key from [any flow](/track-flows), for example `666c93ba7cebe113`.
-- `{flow}` - symbolic identifier of a flow from the list, for example `ef1c`.
-- `{click}` - character ID of a click from the tracker, for example `ca1337`.
+Values you substitute are shown in curly brackets:
 
-**Important!** When using links and data, don't use curly braces, only the values themselves!
+- `{token}` - your token from your profile, for example `123-abdce`.
+- `{key}` - your postback key, for example `666c93ba7cebe113`. It is not the API key and is the same for all your flows. The "Postbacks" button on the Flows page and the [Account status](api-tracker.md#status) function show it.
+- `{flow}` - the flow character code from the flow list, for example `ef1c`.
+- `{click}` - the click ID from the tracker, for example `ca1337`.
 
-> The tracker functions can work for both the webmaster and the team. For regular work, use the URL for yser. For team-level work, use the URL for team with the key of any of the team leads.
+> [!WARNING]
+> **Important!** Do not type the curly brackets: put only the values themselves into links and data.
 
-Most of the API can be run in either user, team, or administrator space. By default, work is performed in user space. To specify the workspace, use the `scope` field:
+<a id="token"></a>
+## Token
 
-- `user` - standard request, run as the user, accessible to all users.
-- `team` or `gang` - run as the team leader, accessible only to team leaders.
-- `admin` - run as the tracker administrator, accessible only to administrators.
+Your token is shown on your profile page. It is your user ID and your API key joined by a hyphen, for example `123-abdce`. Pass the token with every API request in one of two ways:
 
-Some functions have separate URLs for team work. Using the `scope` parameter is not required for these functions. The documentation provides sample URLs for different access levels, if supported.
+- in the request URL, in the `id` parameter: `?id={token}`;
+- in the body of a POST request, in the `authid` field.
 
-## Filtering
+If the request body is JSON, put the token in the URL: it is not read from a JSON body.
 
-  1. [Check the visit](api-filter.md#check)
-  2. [Campaign setup](api-filter.md#filterset)
-  3. [Campaigns list](api-filter.md#filterlist)
-  4. [Get campaign info](api-filter.md#filterget)
-  5. [Delete campaign](api-filter.md#filterdel)
-  6. [Download filtering file](api-filter.md#filtermake)
-  7. [Block IP or header](api-filter.md#filterblock)
-  8. [Postback for mini-tracker](api-filter.md#filterpostback)
-  9. [Visit log](api-filter.md#filterlog)
-  10. [Visit statistics](api-filter.md#filterstats)
+Only the functions whose pages say so work without a token, for example issuing a token by email and password and recovering a password in the [Profile API](api-profile.md#functions).
 
-## Blacklists
+> [!WARNING]
+> Anyone with the token can work with all the data of your account on your behalf. Do not publish it and do not put it into the code of pages your visitors can see.
 
-  1. [Available lists](api-blacklist.md#blacklistavail)
-  2. [List of blacklists](api-blacklist.md#blacklistlist)
-  3. [List entries](api-blacklist.md#blacklistshow)
-  4. [Create a list](api-blacklist.md#blacklistadd)
-  5. [Edit a list](api-blacklist.md#blacklistedit)
-  6. [Delete a list](api-blacklist.md#blacklistdel)
-  7. [Add an entry](api-blacklist.md#blacklistblock)
-  8. [Remove an entry](api-blacklist.md#blacklistremove)
-  9. [Change an entry](api-blacklist.md#blacklistchange)
-  10. [Import entries](api-blacklist.md#blacklistimport)
-  11. [Export entries](api-blacklist.md#blacklistexport)
+<a id="sign"></a>
+### Request signature
 
-## Integration with tracker
+Instead of the API key, the token can carry a request signature: `{user}-{sign}`. Here `{user}` is your user ID and `{sign}` is the HMAC-SHA1 of the POST body as a `form-urlencoded` string, signed with your API key. For a request without a body, the signature is calculated from an empty string. A PHP example:
 
-  1. [Sending postback](api-tracker.md#postback)
-  2. [Import spend statistics](api-tracker.md#spend)
-  3. [Postback templates](api-tracker.md#templates)
-  4. [Traffic sources](api-tracker.md#networks)
+```php
+// $user is your user number, $key is your API key
+$body = http_build_query( [ 'show' => 1, 'page' => 1 ] );
+$sign = hash_hmac( 'sha1', $body, $key );
+$curl = curl_init( 'https://domain.com/api/flows/list.json?id=' . $user . '-' . $sign );
+curl_setopt( $curl, CURLOPT_POST, true );
+curl_setopt( $curl, CURLOPT_POSTFIELDS, $body );
+curl_setopt( $curl, CURLOPT_RETURNTRANSFER, true );
+$result = curl_exec( $curl );
+curl_close( $curl );
+```
 
-## Tracker statistics
+Pass a signed token in the address, in the `id` parameter: an `authid` field would itself be part of the signed body. The server does not check the signature against the body as it arrived. It encodes the received POST parameters again, the way PHP's `http_build_query` does, and signs that string. So build the body the same way:
 
-  1. [Leads list](api-stats.md#leads)
-  2. [Lead details](api-stats.md#lead)
-  3. [Click statistics](api-stats.md#stats)
-  4. [Click list](api-stats.md#clicks)
+- Latin letters, digits, `-`, `_` and `.` stay as they are;
+- a space is `+`, everything else is `%XX` with upper-case letters, brackets included: `data%5B0%5D=1`;
+- with a JSON body, sign the same parameters in this form: `true` is `1`, `false` and `null` are empty values.
 
-## Click API — click processing
+A value with a quote (`'` or `"`) or a backslash fails the signature check: send such a request with the API key.
 
-1. [Register a click by flow code](api-click.md#tds)
-2. [Register a click by domain](api-click.md#domain)
+<a id="urls"></a>
+## Request URLs
 
-## Site Storage
+API functions are called at this address:
 
-1. [Sites list](api-sites.md#siteslist)
-2. [Upload site](api-sites.md#sitesadd)
-3. [Edit site](api-sites.md#sitesedit)
-4. [Delete site](api-sites.md#sitesdel)
-5. [Download site](api-sites.md#sitesdownload)
+```
+https://domain.com/api/{app}/{function}.json?id={token}
+```
 
-## Parked Domains
+| Part of the address | Meaning |
+| --- | --- |
+| `https://domain.com/api` | the API address of your server |
+| `{app}` | the API section: `filter`, `blacklist`, `tracker`, `flows`, `domains`, `sites`, `adv`, `logs` or `profile`; the `gangs` section holds [team management](api-team.md) and the team variants of the tracker functions; add-on modules use `fbpix`, `ttpix`, `bgpix`, `gclid` and `p2b` |
+| `{function}` | the function name, for example `list` |
+| `json` | the response format, see [Response](#response) |
+| `id={token}` | your token, see [Token](#token) |
 
-1. [Domains list](api-domains.md#domainslist)
-2. [Add domain](api-domains.md#domainsadd)
-3. [Check domain](api-domains.md#domainscheck)
-4. [Delete domain](api-domains.md#domainsdel)
-5. [Link domain to flow](api-domains.md#domainsglue)
-6. [List confirmation files](api-domains.md#domainsfiles)
-7. [Create confirmation file](api-domains.md#domainsconfirm)
-8. [Change confirmation file](api-domains.md#domainschange)
-9. [Remove confirmation file](api-domains.md#domainsremove)
-10. [DNS records for a domain](api-domains.md#domainsdns)
+The page of each function gives its full address. If the function also works for a team, the team address is given next to it. Usually it is the same address with the `scope=gang` parameter (see [Workspaces and permissions](#scope)); for the tracker functions it is the address in the `gangs` section, for example `https://domain.com/api/gangs/stats.json?id={token}`.
 
-## Flows and Ways
+Three kinds of requests do not go through `/api`:
 
-1. [Flow list](api-flows.md#flowslist)
-2. [Get flow](api-flows.md#flowsget)
-3. [TDS client file](api-flows.md#flowsfile)
-4. [Current way caps](api-flows.md#flowscaps)
-5. [Create flow](api-flows.md#flowscreate)
-6. [Clone flow](api-flows.md#flowsclone)
-7. [Edit flow settings](api-flows.md#flowschange)
-8. [Delete flow](api-flows.md#flowsremove)
-9. [Add way to flow](api-flows.md#flowsadd)
-10. [Copy way](api-flows.md#flowscopy)
-11. [Edit way settings](api-flows.md#flowsedit)
-12. [Delete way](api-flows.md#flowsdel)
+| Address | Purpose |
+| --- | --- |
+| `https://domain.com/fltr/{user}-{key}-{id}` | the visit check by the filter: `{user}-{key}` is your token and `{id}` is the filter campaign ID; see [Filtering API](api-filter.md) |
+| `https://domain.com/postbacks/{key}?click={click}` | receiving a postback by the postback key; see [Tracker integration API](api-tracker.md) |
+| `https://domain.com/track-tds/{flow}` | click registration by the client script, no token needed; see [Click API](api-click.md) |
 
-## Ad Spend Connectors
+<a id="request"></a>
+## Request
 
-1. [Connector types](api-adv.md#advtypes)
-2. [Spend-matching tag labels](api-adv.md#advtags)
-3. [Integrations list](api-adv.md#advlist)
-4. [Get integration edit form](api-adv.md#advform)
-5. [Create integration](api-adv.md#advadd)
-6. [Edit integration](api-adv.md#advedit)
-7. [Force integration run](api-adv.md#advupdate)
-8. [Delete integration](api-adv.md#advdel)
-9. [Integration request log](api-adv.md#advlog)
+Requests go over HTTP, as GET or as a plain POST with a `form-urlencoded` body. You can also send the body as JSON; then add the `Content-type: application/json` header. Functions that take a file expect it in a `multipart/form-data` body.
 
-## Logs
+Parameters go in the query string or in the body of a POST request. If a parameter is in both, the body value wins. The exception is `scope`: pass it in the URL only, see [Workspaces and permissions](#scope). The page of each function says which parameters are required.
 
-1. [API requests log](api-logs.md#logsrequests)
-2. [Outgoing postbacks log](api-logs.md#logspostbacks)
+The visit check and the Click API work differently: they read only the POST body. They ignore parameters in the URL and treat a JSON body as empty.
+
+Do not name a parameter `action` in any request to the server, the addresses outside `/api` included: the name is taken by the protection against request forgery. If it is in the URL or in a form body and the `Referer` header does not point to the tracker itself, the server drops the whole POST body, `authid` included. A JSON body is not dropped.
+
+There is no limit on the number of requests.
+
+**GET request:**
+
+```bash
+curl "https://domain.com/api/flows/list.json?id={token}&show=1"
+```
+
+**POST request in JSON, team workspace:**
+
+```bash
+curl -X POST "https://domain.com/api/flows/list.json?id={token}&scope=gang" \
+  -H "Content-Type: application/json" \
+  -d '{"show":1}'
+```
+
+<a id="response"></a>
+## Response
+
+The function returns a JSON object with these fields:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure |
+| `error` | Error code, only when `status` is `error`; see [Errors](#errors) |
+
+The other fields depend on the function and are described on its page. Some functions return a plain list or a file instead of an object; their pages say so.
+
+A successful response comes with HTTP status 200, an error with the status that matches its code, see [Errors](#errors). The `X-API-Status` and `X-API-Error` response headers repeat the `status` and `error` fields.
+
+The visit check and Click API always answer with status 200, even on failure: read the result from the `status` and `error` fields. A postback by key answers with the same statuses as the API, except that the `wrong-code` error comes with status 200.
+
+The response format is chosen by the extension in the function address:
+
+| Extension | Response |
+| --- | --- |
+| `json` | compact JSON in UTF-8; the same format when no extension is given |
+| `jsone` | the same JSON with indents, easy to read by eye |
+| `text` | a query string such as `status=ok&total=2&...`; nested arrays are written as `data[1][id]=1` |
+| `serial` | the array in PHP serialized form |
+| `raw` | only for functions that return a file: for example, `flows/file.raw` returns the file as an attachment. An error in this format has no JSON body: read its code from the `X-API-Error` header and the HTTP status |
+
+`json` and `jsone` responses come with the `Content-Type: application/json; charset=utf-8` header, `text` and `serial` responses with `text/plain; charset=utf-8`.
+
+**Error response example** - the token is missing or wrong, HTTP status 401:
+
+```json
+{
+    "status": "error",
+    "error": "key"
+}
+```
+
+<a id="errors"></a>
+## Errors
+
+On failure `status` is `error` and the `error` field holds the reason code. The codes shared by all functions and their HTTP statuses:
+
+| HTTP | `error` code | When it is returned |
+| --- | --- | --- |
+| 400 | `request` | the address has no section or function name |
+| 400 | `scope` | the `scope` workspace is not available to you, see [Workspaces and permissions](#scope) |
+| 400 | `limit`, `limit-reached` | the limit on the number of objects or on the file size is exceeded |
+| 401 | `key` | the token is missing or wrong |
+| 401 | `auth` | you have no rights to the function or the object; the function page says whether it returns `auth` or `access` |
+| 402 | `unpaid` | the function is unavailable until the plan is paid; only on servers with paid plans |
+| 403 | `ban` | your account is blocked or inactive |
+| 403 | `access` | you have no rights to the object, for example to another user's campaign or integration |
+| 404 | `not-found`, `no-id`, `bad-id`, `no-click`, `bad-click`, `no-flow`, `bad-flow` | the object is not found or its ID is missing |
+| 418 | `bot` | the request came from a link preview bot: the User-Agent contains `SkypeUriPreview`, `TelegramBot` or `TwitterBot` |
+| 500 | `func` | there is no such function, including when the API section name is wrong |
+| 500 | `db` | a database error on the server |
+
+Other codes, such as `no-site` or `bad-list`, come with HTTP status 400, except `empty` and `bad-status`, which come with 404. The function pages explain what each code means.
+
+<a id="scope"></a>
+## Workspaces and permissions
+
+Most functions work in one of three workspaces: the user's, the team's or the administrator's. The workspace is chosen with the `scope` parameter in the request URL. It is not read from the POST body, JSON included.
+
+| `scope` | Description |
+| --- | --- |
+| `user` | work as yourself, available to all users. The default. Any unknown value also means `user`, so watch for typos |
+| `team` or `gang` | work as your team, available to team leads only |
+| `admin` | work as the tracker administrator, available to administrators only; aliases `sys`, `system` and `all` |
+
+If the workspace is not available to you, the function usually returns the `scope` error. This happens for `team` when you have no team or are not its team lead, and for `admin` when you are not an administrator. Exceptions are noted on the function pages.
+
+In the team workspace, the `user` parameter narrows a request to one member; if that user is not in your team, you get the `scope` error. In the administrator workspace, `user` picks one user and `gang` picks one team. The function pages say which functions accept these parameters. More about teams: [Teamwork](team.md); to manage a team from code, see the [Team API](api-team.md).
+
+> [!NOTE]
+> The tracker functions work both for a user and for a team. For your own work, call the user URL; for team work, call the team URL with the token of any of the team leads. Addresses in the `gangs` section need no `scope` parameter.
+
+<a id="pages"></a>
+## Reference pages
+
+| Page | What is inside |
+| --- | --- |
+| [Filtering API](api-filter.md) | the visit check, filter campaigns, the visit log and statistics, blocking IPs and headers |
+| [Tracker integration API](api-tracker.md) | sending a postback, expense import, postback templates, traffic sources |
+| [Tracker statistics API](api-stats.md) | the list and details of leads, click statistics, the list of clicks |
+| [Blacklists API](api-blacklist.md) | lists of blocked IPs, networks and headers, their entries, import and export |
+| [Click API](api-click.md) | click registration by the client script, by flow code or by domain |
+| [Site storage API](api-sites.md) | listing, uploading, editing, deleting and downloading local sites |
+| [Domains API](api-domains.md) | parked domains, linking to flows, confirmation files, DNS records |
+| [Flows and ways API](api-flows.md) | flows and ways: list, create, clone, edit, delete, caps, the client file |
+| [Ad spend import API](api-adv.md) | integrations that load expenses from ad networks automatically |
+| [Logs API](api-logs.md) | the API request log and the outgoing postback log |
+| [Team API](api-team.md) | creating a team, joining and leaving, settings, members, the join link |
+| [Profile API](api-profile.md) | a token by email and password, the profile and the API key, password recovery |
+| [Facebook pixel API](api-fbpix.md) | add-on module: sending conversion events about your leads to Facebook |
+| [TikTok pixel API](api-ttpix.md) | add-on module: sending conversion events about your leads to TikTok |
+| [BIGO pixel API](api-bgpix.md) | add-on module: sending conversion events about your leads to BIGO Ads |
+| [Google conversions API](api-gclid.md) | add-on module: offline conversion exports for Google Ads |
+| [Postbacks 2.0 API](api-p2b.md) | add-on module: HTTP requests and Telegram messages on lead events |

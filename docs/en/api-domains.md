@@ -1,107 +1,167 @@
-# Parked Domains
+# Domains API
 
-The parked domains API lets you manage domains parked on tracker storage: retrieve the list, add domains, trigger a status check, delete domains, and link them to [flows](api-flows.md). Domains are used as the primary link address for a flow and support IDN (internationalized domain names). It also lets you manage confirmation files served at the domain root — small text/markup files (e.g. search-engine ownership verification files, `ads.txt`) that prove ownership of the domain or serve static declarations, without deploying a real web server behind the parked domain. Finally, it returns the parking IP addresses and the DNS records to point a domain to the tracker ([DNS records for a domain](#domainsdns)).
+The domains API parks your domains in the tracker: you list, add and delete them, check their status, attach them to flows and find out which DNS records a domain needs. It also handles the confirmation files the tracker serves at the root of a domain: `ads.txt` and the files search engines and ad networks request to make sure the domain is yours.
 
-Each domain belongs either to a specific user (personal domain) or to the team as a whole (team domain). When working with `scope=gang` the API serves exclusively team domains — shared across the entire team. Personal domains of team members are not accessible in gang scope. The same ownership convention applies to confirmation files: a file's owner is copied from its parent domain's owner at creation time and does not change afterwards.
+The functions do the same as the domains section of your account. What parking is, how to set up the DNS zone and what the statuses mean is explained in [Domain parking](domain.md). A parked domain can be used in the links of a [flow](api-flows.md) and attached to a flow, so that its main page opens that flow, see [Binding a domain to a flow](domain.md#glue).
 
-<a id="domainslist"></a>
-## Domains List
+The token, request format, errors and workspaces are described in [API interface](api.md).
 
-**Webmaster URL**: `https://domain.com/api/domains/list.json?id={token}`
+<a id="scopes"></a>
+## Workspaces and owners
+
+A domain belongs either to one user or to a team: a personal domain or a team domain. A team domain is shared by all members of the team. The `scope` parameter selects whose domains a function works with.
+
+| Workspace | Description |
+| --- | --- |
+| `scope=user` | Default, also for any unknown value. Your personal domains; new domains are created as yours. |
+| `scope=gang` | Alias: `team`. Team leads only. The team domains of your team; members' personal domains are not available here. New domains and files are created as team ones. |
+| `scope=admin` | Aliases: `sys`, `system`, `all`. Administrators only. The domains of every owner. |
+
+Two more parameters go with the workspace:
+
+| Field | Description |
+| --- | --- |
+| `user` | For `scope=admin`: ID of the owner user. In the [domains list](#list) it is a filter, when [adding a domain](#add) it is the owner of the new domain, in the [DNS records](#dns) it is the user whose parking addresses you want. For `scope=gang` it is not needed. If passed, it must be a member of your team, otherwise you get the `scope` error. The [domains list](#list) then finds nothing, since team domains have no owner user. |
+| `gang` | For `scope=admin`: ID of the owner team. In the [domains list](#list) it is a filter, when [adding a domain](#add) it is the owner of the new domain. If both `gang` and `user` are passed, [add](#add) creates a team domain and the [list](#list) finds nothing: a domain has only one owner. |
+
+A confirmation file has the same owner as its domain. If a domain or a file is not available in your workspace, the function answers `not-found`, as if it did not exist. Only the [domains list](#list), [adding a domain](#add) and the [DNS records](#dns) return the `scope` error.
+
+<a id="ident"></a>
+## Identifying a domain
+
+[check](#check), [del](#del), [glue](#glue), [files](#files) and [confirm](#confirm) work with one domain. Pass it in one of these fields:
+
+- `uid` - the numeric domain ID from the [domains list](#list);
+- `url` - the domain name;
+- `domain` - the same as `url`.
+
+The name is read only when `uid` is empty, and `url` is read before `domain`. The name is cleaned as when [adding a domain](#add): the protocol, the path and a leading `www.` are dropped, and case does not matter. An IDN name may be written in Unicode or in punycode. If none of the three fields points to a domain, the function answers `not-found`.
+
+<a id="statuses"></a>
+## Domain statuses
+
+`status` is the result of the tracker's last check of the domain, and `stage` is the same in words. The tracker rechecks every domain on its own every few hours; [Check a domain](#check) does it right away.
+
+| Status | Stage | Name in the account | Meaning |
+| --- | --- | --- | --- |
+| `0` | `wait` | Waiting | The domain is added but not checked yet. |
+| `1` | `active` | Working | The check passed over HTTP. |
+| `2` | `ok` | OK + SSL | The check passed over HTTPS: the domain has an SSL certificate. |
+| `3` | `error` | Error | The domain does not answer the check. The tracker deletes a domain that stays in this status for 15 days. |
+| `4` | `wrong` | Wrong! | The domain answers, but from a different address than at the previous check, for example after moving to another server. This is a working status, like `1` and `2`. |
+
+<a id="list"></a>
+## Domains list
+
+**User URL**: `https://domain.com/api/domains/list.json?id={token}`
 
 **Team URL**: `https://domain.com/api/domains/list.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/domains/list.json?id={token}&scope=admin`
 
-The function returns a list of parked domains with filtering and pagination support. All filters are combined with AND logic. Billing is not checked when `scope=admin`.
+Returns the domains of the request's [workspace](#scopes), with filters and pages. Filters combine: a domain is listed only if it matches all of them. In the `admin` workspace, payment for access is not checked.
 
-The function accepts the following input parameters:
-
-| Field | Description |
-| --- | --- |
-| `scope` | Workspace: `user` (default), `gang`/`team`, `admin`/`sys`. |
-| `gang` | For `scope=admin`: team ID to filter by. |
-| `flow` | Symbolic flow code to filter by binding (format `flow_code`, as returned by the [flows API](api-flows.md)). |
-| `fid` | Numeric flow ID to filter by binding. |
-| `url` | Substring search by human-readable domain name. |
-| `addr` | Substring search by the punycode form of the domain. |
-| `ip` | IP address to filter by domain host. |
-| `status` | Filter by domain status (see below). |
-| `uid` | Exact search by numeric domain ID. |
-| `page` | Results page (≥ 1). Default: 1. |
-| `show` | Page size. Default: 0 (return all records without limit). |
-
-`status` field values:
-
-- `0` — Waiting (domain added, no check performed yet).
-- `1` — Active (HTTP check passed successfully).
-- `2` — OK + SSL (HTTPS check passed successfully).
-- `3` — Error (domain is not responding).
-- `4` — Wrong (domain responds but points to a different server).
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `total` | Total number of records matching the filters. Calculated by a separate query when `show > 0`. |
+| `scope` | Workspace: `user` (default), `gang` or `admin`, see [Workspaces and owners](#scopes). |
+| `user` | For `scope=admin`: only the personal domains of this user. |
+| `gang` | For `scope=admin`: only the domains of this team. |
+| `flow` | Flow character code, the `code` field in the [flows API](api-flows.md) responses: only the domains attached to this flow. A code that cannot be decoded is ignored. |
+| `fid` | Numeric flow ID, the same filter. `0` lists the domains attached to no flow. |
+| `url` | Part of the domain name as shown in the account. Unicode for an IDN name. |
+| `addr` | Part of the name in punycode. |
+| `ip` | IP address: only the domains that answered the last check from this address. An invalid address is ignored. |
+| `status` | Domain status, see [Domain statuses](#statuses). |
+| `uid` | ID of one domain. |
+| `page` | Page number, starting from 1. Default: 1. |
+| `show` | Domains per page. Default: 0, all the domains found in one response. |
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `total` | Number of domains found, across all pages. |
 | `page` | Current page. |
 | `show` | Page size. |
-| `data` | Dictionary of domains, keyed by numeric domain ID (see below). |
+| `data` | The domains found, keyed by numeric domain ID. An empty array `[]` if nothing is found. |
 
 Error codes:
 
-- `scope` — workspace permission check failed (invalid scope, missing team lead or administrator rights, or, for `scope=gang`, a `user` parameter that is not a member of your team).
-- `unpaid` — tracker access has expired or is unpaid (only for `scope=user` and `scope=gang`).
+- `scope` - the workspace is not available to you: you are not a team lead (`scope=gang`) or not an administrator (`scope=admin`), your account is blocked, or for `scope=gang` the `user` is not on your team.
+- `unpaid` - access to the tracker is not paid for. Checked in the `user` and `gang` workspaces on servers with paid access.
 
-Fields of a record in `data`:
+Fields of a `data` item:
 
 | Field | Description |
 | --- | --- |
 | `uid` | Numeric domain ID. |
-| `url` | Human-readable domain name (IDN-decoded). |
-| `addr` | Punycode form of the domain name. |
-| `ip` | IP address recorded at the last check. |
+| `url` | Domain name as shown in the account. Unicode for an IDN name. |
+| `addr` | The name in punycode. |
+| `ip` | IP address the domain answered the last check from, that is, the address it points to. An empty string until the first successful check. |
 | `user` | ID of the owner user; `0` for a team domain. |
 | `gang` | ID of the owner team; `0` for a personal domain. |
-| `flow` | Numeric ID of the linked flow; `0` if not linked. |
-| `status` | Domain status (see above). |
-| `stage` | String status: `wait`, `active`, `ok`, `error`, `wrong`. |
-| `time` | Unix timestamp when the domain was added. |
-| `created` | WHOIS registration date in `Ymd` format (e.g., `20210914`). |
-| `expires` | WHOIS registration expiry date in `Ymd` format. |
-| `isok` | WHOIS delegation status: `0` — no data, `1` — delegated, `2` — issues detected. |
+| `flow` | Numeric ID of the attached flow; `0` if no flow is attached. |
+| `status` | Domain status, see [Domain statuses](#statuses). |
+| `stage` | The status in words: `wait`, `active`, `ok`, `error`, `wrong`. |
+| `time` | When the domain was added, Unix time. |
+| `created` | Registration date of the domain in `Ymd` format, for example `20230914`. `0` if unknown. |
+| `expires` | Registration expiry date in `Ymd` format. `0` if unknown: some zones do not disclose it. |
+| `isok` | Registration state: `0` - no data, `1` - the domain is delegated, `2` - there are problems. |
 
-Example of a successful server response:
+**Request example:**
+
+```bash
+curl "https://domain.com/api/domains/list.json?id={token}&show=20"
+```
+
+**Successful response example:**
 
 ```json
 {
     "status": "ok",
     "total": 2,
     "page": 1,
-    "show": 0,
+    "show": 20,
     "data": {
         "42": {
             "uid": 42,
-            "url": "пример.рф",
-            "addr": "xn--e1afmkfd.xn--p1ai",
+            "url": "promo.example.com",
+            "addr": "promo.example.com",
             "ip": "203.0.113.10",
-            "user": 0,
-            "gang": 3,
+            "user": 7,
+            "gang": 0,
             "flow": 18,
             "status": 2,
             "stage": "ok",
-            "time": 1714723200,
-            "created": 20210914,
-            "expires": 20260914,
+            "time": 1764000000,
+            "created": 20230914,
+            "expires": 20270914,
             "isok": 1
+        },
+        "57": {
+            "uid": 57,
+            "url": "shop.example.org",
+            "addr": "shop.example.org",
+            "ip": "",
+            "user": 7,
+            "gang": 0,
+            "flow": 0,
+            "status": 0,
+            "stage": "wait",
+            "time": 1795000000,
+            "created": 0,
+            "expires": 0,
+            "isok": 0
         }
     }
 }
 ```
 
-Example of an error server response:
+**Error response example:**
 
 ```json
 {
@@ -110,43 +170,45 @@ Example of an error server response:
 }
 ```
 
-<a id="domainsadd"></a>
-## Add Domain
+<a id="add"></a>
+## Add a domain
 
-**Webmaster URL**: `https://domain.com/api/domains/add.json?id={token}`
+**User URL**: `https://domain.com/api/domains/add.json?id={token}`
 
 **Team URL**: `https://domain.com/api/domains/add.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/domains/add.json?id={token}&scope=admin`
 
-The function adds a single parked domain. The domain name may be supplied with a protocol (`https://example.com`) or with a `www.` prefix — the tracker normalizes it automatically. The added domain is assigned status 0 (Waiting); the actual check is triggered later, either by the CRON schedule or by an explicit call to [domain check](#domainscheck). When working with `scope=gang` the domain is immediately created as a team domain belonging to the team as a whole, not to any individual member.
+Adds one domain. You may pass the name with a protocol, a path or a `www.` prefix, for example `https://www.landing.example.net/`: the tracker cleans it up. A Unicode name is stored in two forms: the readable one in `url` and punycode in `addr`. For example, `bücher.example` becomes `xn--bcher-kva.example`.
 
-The function accepts the following input parameters:
+A new domain gets status `0` (Waiting). The tracker checks it on its own soon, or you can run a [check](#check) right away. To find out which DNS records the domain needs, call [DNS records for a domain](#dns); the whole procedure is in [Domain parking](domain.md#parking).
 
-| Field | Description |
-| --- | --- |
-| `url`* | Domain name. Required. |
-| `scope` | Workspace: `user` (default), `gang`/`team`, `admin`/`sys`. |
-| `user` | For `scope=admin` without `gang`: ID of the owner user for the new domain. |
-| `gang` | For `scope=admin`: ID of the owner team for the new domain. |
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `data` | Data of the created domain (see below). |
+| `url`* | Required. Domain name. |
+| `scope` | Workspace: `user` (default), `gang` or `admin`, see [Workspaces and owners](#scopes). |
+| `user` | For `scope=admin`: ID of the user who will own the domain. This workspace needs `user` or `gang`. |
+| `gang` | For `scope=admin`: ID of the team that will own the domain. If `user` is passed too, the team gets the domain. |
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `data` | The created domain, fields below. |
 
 Error codes:
 
-- `scope` — workspace permission check failed.
-- `unpaid` — tracker access has expired or is unpaid (only for `scope=user` and `scope=gang`).
-- `no-user` — neither `user` nor `gang` was provided for `scope=admin`.
-- `no-url` — the `url` parameter was not provided or is empty.
-- `bad-url` — the domain name was empty after normalization.
-- `duplicate` — a domain with this name is already registered in the system.
-- `bad-domain` — unable to add the domain: an IP address was supplied, it is a system tracker domain, the name failed IDNA validation, or a database error occurred.
+- `scope` - the workspace is not available to you: you are not a team lead (`scope=gang`) or not an administrator (`scope=admin`), or your account is blocked.
+- `unpaid` - access to the tracker is not paid for. Checked in the `user` and `gang` workspaces on servers with paid access.
+- `no-user` - for `scope=admin`, neither `user` nor `gang` is passed. This is checked before `url`.
+- `no-url` - `url` is missing or empty.
+- `bad-url` - nothing is left of the name after cleaning, for example if it was only spaces or dots.
+- `duplicate` - a domain with this name is already in the tracker, under any user or team.
+- `bad-domain` - the name is rejected: it is an IP address, the tracker's system domain, or a name with characters a host name cannot have, such as spaces or underscores. The same error is returned on a database failure.
 
 Fields of `data`:
 
@@ -155,25 +217,31 @@ Fields of `data`:
 | `id` | Numeric ID of the created domain. |
 | `user` | ID of the owner user; `0` for a team domain. |
 | `gang` | ID of the owner team; `0` for a personal domain. |
-| `url` | Human-readable domain name. |
-| `addr` | Punycode form of the domain name. |
+| `url` | Readable domain name. |
+| `addr` | The name in punycode. |
 
-Example of a successful server response:
+**Request example:**
+
+```bash
+curl -d "url=https://www.landing.example.net/" "https://domain.com/api/domains/add.json?id={token}"
+```
+
+**Successful response example:**
 
 ```json
 {
     "status": "ok",
     "data": {
-        "id": 137,
-        "user": 0,
-        "gang": 3,
-        "url": "пример.рф",
-        "addr": "xn--e1afmkfd.xn--p1ai"
+        "id": 58,
+        "user": 7,
+        "gang": 0,
+        "url": "landing.example.net",
+        "addr": "landing.example.net"
     }
 }
 ```
 
-Example of an error server response:
+**Error response example:**
 
 ```json
 {
@@ -182,66 +250,70 @@ Example of an error server response:
 }
 ```
 
-<a id="domainscheck"></a>
-## Check Domain
+<a id="check"></a>
+## Check a domain
 
-**Webmaster URL**: `https://domain.com/api/domains/check.json?id={token}`
+**User URL**: `https://domain.com/api/domains/check.json?id={token}`
 
 **Team URL**: `https://domain.com/api/domains/check.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/domains/check.json?id={token}&scope=admin`
 
-The function immediately triggers a domain status check and returns up-to-date data. During the check, the tracker sends HTTP and HTTPS requests to the domain and updates the WHOIS information. The response contains the domain state after the check completes.
+Checks a domain right away and returns its fresh data. The tracker requests the domain over HTTPS, then over HTTP, and if the check passes, also updates its registration dates. The response comes when the check is over. For a domain that does not answer this can take up to a minute, so allow for it in your request timeout. This check sends no notification about a status change. As with the check button in the account, do not check the same domain more than once every 15 minutes.
 
-The domain is identified by `uid` (numeric ID) or by name (`url` or `domain`). If the domain is not found or the caller lacks sufficient scope permissions, the function returns `not-found` without specifying the reason.
+Pass the domain in `uid`, `url` or `domain`, see [Identifying a domain](#ident).
 
-The function accepts the following input parameters:
-
-| Field | Description |
-| --- | --- |
-| `uid` | Numeric domain ID. |
-| `url` | Domain name. Used if `uid` is not provided. |
-| `domain` | Alternative field for the domain name. Used if neither `uid` nor `url` is provided. |
-| `scope` | Workspace: `user` (default), `gang`/`team`, `admin`/`sys`. |
-
-At least one of the fields `uid`, `url`, or `domain` must be provided.
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `data` | Domain data after the check (field composition is the same as in the [domains list](#domainslist)). |
+| `uid` | Domain ID. |
+| `url` | Domain name. Read if `uid` is not passed. |
+| `domain` | The same as `url`. Read if neither `uid` nor `url` is passed. |
+| `scope` | Workspace: `user` (default), `gang` or `admin`, see [Workspaces and owners](#scopes). |
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `data` | The domain after the check, with the same fields as in the [domains list](#list). |
 
 Error codes:
 
-- `not-found` — domain not found, no identifier provided, or insufficient scope permissions.
+- `not-found` - the domain does not exist, is not specified, or is not available in your workspace.
 
-Example of a successful server response:
+**Request example:**
+
+```bash
+curl "https://domain.com/api/domains/check.json?id={token}&uid=42"
+```
+
+**Successful response example:**
 
 ```json
 {
     "status": "ok",
     "data": {
         "uid": 42,
-        "url": "пример.рф",
-        "addr": "xn--e1afmkfd.xn--p1ai",
+        "url": "promo.example.com",
+        "addr": "promo.example.com",
         "ip": "203.0.113.10",
-        "user": 0,
-        "gang": 3,
+        "user": 7,
+        "gang": 0,
         "flow": 18,
         "status": 2,
         "stage": "ok",
-        "time": 1714723200,
-        "created": 20210914,
-        "expires": 20260914,
+        "time": 1764000000,
+        "created": 20230914,
+        "expires": 20270914,
         "isok": 1
     }
 }
 ```
 
-Example of an error server response:
+**Error response example:**
 
 ```json
 {
@@ -250,42 +322,40 @@ Example of an error server response:
 }
 ```
 
-<a id="domainsdel"></a>
-## Delete Domain
+<a id="del"></a>
+## Delete a domain
 
-**Webmaster URL**: `https://domain.com/api/domains/del.json?id={token}`
+**User URL**: `https://domain.com/api/domains/del.json?id={token}`
 
 **Team URL**: `https://domain.com/api/domains/del.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/domains/del.json?id={token}&scope=admin`
 
-The function deletes a domain from the system. Along with the domain record, all associated files (verification and other files in the domain root) are deleted. Flows that had this domain selected as their link domain lose the binding — it is recommended to update the affected [flows](api-flows.md) in advance.
+Deletes a domain together with all its confirmation files. Flows that used it as their link domain lose that setting and fall back to the tracker's system domain.
 
-The domain is identified by `uid` or by name (`url` or `domain`). When working with `scope=gang` only team domains of that team are accessible — personal domains of team members are not available.
+Pass the domain in `uid`, `url` or `domain`, see [Identifying a domain](#ident). In the `gang` workspace you can delete only the team domains of your team.
 
-The function accepts the following input parameters:
-
-| Field | Description |
-| --- | --- |
-| `uid` | Numeric domain ID. |
-| `url` | Domain name. Used if `uid` is not provided. |
-| `domain` | Alternative field for the domain name. Used if neither `uid` nor `url` is provided. |
-| `scope` | Workspace: `user` (default), `gang`/`team`, `admin`/`sys`. |
-
-At least one of the fields `uid`, `url`, or `domain` must be provided.
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `data` | Data of the deleted domain (see below). |
+| `uid` | Domain ID. |
+| `url` | Domain name. Read if `uid` is not passed. |
+| `domain` | The same as `url`. Read if neither `uid` nor `url` is passed. |
+| `scope` | Workspace: `user` (default), `gang` or `admin`, see [Workspaces and owners](#scopes). |
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `data` | The deleted domain, fields below. |
 
 Error codes:
 
-- `not-found` — domain not found, no identifier provided, or insufficient scope permissions.
-- `bad-domain` — unable to delete the domain: database error or ownership condition not met.
+- `not-found` - the domain does not exist, is not specified, or is not available in your workspace.
+- `bad-domain` - the domain could not be deleted.
 
 Fields of `data`:
 
@@ -294,25 +364,31 @@ Fields of `data`:
 | `id` | Numeric ID of the deleted domain. |
 | `user` | ID of the owner user; `0` for a team domain. |
 | `gang` | ID of the owner team; `0` for a personal domain. |
-| `url` | Human-readable domain name. |
-| `addr` | Punycode form of the domain name. |
+| `url` | Readable domain name. |
+| `addr` | The name in punycode. |
 
-Example of a successful server response:
+**Request example:**
+
+```bash
+curl "https://domain.com/api/domains/del.json?id={token}&url=landing.example.net"
+```
+
+**Successful response example:**
 
 ```json
 {
     "status": "ok",
     "data": {
-        "id": 42,
-        "user": 0,
-        "gang": 3,
-        "url": "пример.рф",
-        "addr": "xn--e1afmkfd.xn--p1ai"
+        "id": 58,
+        "user": 7,
+        "gang": 0,
+        "url": "landing.example.net",
+        "addr": "landing.example.net"
     }
 }
 ```
 
-Example of an error server response:
+**Error response example:**
 
 ```json
 {
@@ -321,46 +397,46 @@ Example of an error server response:
 }
 ```
 
-<a id="domainsglue"></a>
-## Link Domain to Flow
+<a id="glue"></a>
+## Attach a domain to a flow
 
-**Webmaster URL**: `https://domain.com/api/domains/glue.json?id={token}`
+**User URL**: `https://domain.com/api/domains/glue.json?id={token}`
 
 **Team URL**: `https://domain.com/api/domains/glue.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/domains/glue.json?id={token}&scope=admin`
 
-The function links a domain to a flow or unlinks it. The flow is specified by symbolic code (`flow`) or numeric ID (`fid`). To unlink a domain from a flow, pass `flow=0` or provide neither `flow` nor `fid`.
+Attaches a domain to a flow, so that the domain's main page opens that flow, or detaches it. A flow can have any number of domains, but a domain has only one flow: a new attachment replaces the old one. For how this looks in the account, see [Binding a domain to a flow](domain.md#glue).
 
-The flow must belong to the same owner as the domain: for `scope=user` — the same user, for `scope=gang` — the same team. Linking to a flow owned by a different party returns a `glue` error.
+Pass the flow as a character code in `flow` or as a numeric ID in `fid`. `fid` is read when `flow` is empty or cannot be decoded. If neither field gives a flow, the domain is detached: this happens when nothing is passed, when `flow=0`, or when the code cannot be decoded and there is no `fid`.
 
-The domain is identified by `uid` or by name (`url` or `domain`).
+The flow must belong to the domain's owner: a personal domain takes a flow of the same user, a team domain a flow of the same team. The `admin` workspace follows the same rule and compares with the domain's owner. Otherwise the function returns the `glue` error.
 
-The function accepts the following input parameters:
+Pass the domain in `uid`, `url` or `domain`, see [Identifying a domain](#ident).
 
-| Field | Description |
-| --- | --- |
-| `uid` | Numeric domain ID. |
-| `url` | Domain name. Used if `uid` is not provided. |
-| `domain` | Alternative field for the domain name. Used if neither `uid` nor `url` is provided. |
-| `flow` | Symbolic flow code (e.g., `ef1c`). |
-| `fid` | Numeric flow ID. Used if `flow` is not provided or cannot be decoded. |
-| `scope` | Workspace: `user` (default), `gang`/`team`, `admin`/`sys`. |
-
-At least one of the fields `uid`, `url`, or `domain` must be provided.
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `data` | Domain data after linking (see below). |
+| `uid` | Domain ID. |
+| `url` | Domain name. Read if `uid` is not passed. |
+| `domain` | The same as `url`. Read if neither `uid` nor `url` is passed. |
+| `flow` | Flow character code, the `code` field in the [flows API](api-flows.md) responses. |
+| `fid` | Numeric flow ID. Read if `flow` is not passed or cannot be decoded. |
+| `scope` | Workspace: `user` (default), `gang` or `admin`, see [Workspaces and owners](#scopes). |
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `data` | The domain after attaching, fields below. |
 
 Error codes:
 
-- `not-found` — domain not found, no identifier provided, or insufficient scope permissions.
-- `glue` — linking failed: the flow belongs to a different owner or a database error occurred.
+- `not-found` - the domain does not exist, is not specified, or is not available in your workspace.
+- `glue` - the flow does not exist or belongs to another owner.
 
 Fields of `data`:
 
@@ -369,29 +445,35 @@ Fields of `data`:
 | `id` | Numeric domain ID. |
 | `user` | ID of the owner user; `0` for a team domain. |
 | `gang` | ID of the owner team; `0` for a personal domain. |
-| `url` | Human-readable domain name. |
-| `addr` | Punycode form of the domain name. |
-| `flow` | Numeric ID of the linked flow; `0` when unlinked. |
-| `code` | Symbolic code of the linked flow; `false` when unlinked. |
+| `url` | Domain name. |
+| `addr` | The name in punycode. |
+| `flow` | Numeric ID of the attached flow; `0` if the domain is detached. |
+| `code` | Flow character code; `false` if the domain is detached. |
 
-Example of a successful server response:
+**Request example:**
+
+```bash
+curl "https://domain.com/api/domains/glue.json?id={token}&uid=42&flow=1a2b3c4d5e6f7a8b"
+```
+
+**Successful response example:**
 
 ```json
 {
     "status": "ok",
     "data": {
         "id": 42,
-        "user": 0,
-        "gang": 3,
-        "url": "пример.рф",
-        "addr": "xn--e1afmkfd.xn--p1ai",
+        "user": 7,
+        "gang": 0,
+        "url": "promo.example.com",
+        "addr": "promo.example.com",
         "flow": 18,
-        "code": "ef1c"
+        "code": "1a2b3c4d5e6f7a8b"
     }
 }
 ```
 
-Example of an error server response:
+**Error response example:**
 
 ```json
 {
@@ -400,55 +482,59 @@ Example of an error server response:
 }
 ```
 
-<a id="domainsfiles"></a>
-## List Confirmation Files
+<a id="files"></a>
+## List confirmation files
 
-**Webmaster URL**: `https://domain.com/api/domains/files.json?id={token}`
+**User URL**: `https://domain.com/api/domains/files.json?id={token}`
 
 **Team URL**: `https://domain.com/api/domains/files.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/domains/files.json?id={token}&scope=admin`
 
-The function returns all confirmation files stored at a domain's root, with their full content. A confirmation file is a small text/markup file (e.g. a search-engine ownership verification file, or `ads.txt`) served directly by the tracker's front-end when a request to the parked domain matches a single root-level path with an allowed extension — no real web server is required behind the domain. There is no pagination: the whole file list of the domain is always returned. Unlike [domains list](#domainslist) and [add domain](#domainsadd), this function does not check billing status.
+Returns all the confirmation files of a domain with their content. A confirmation file is a small text file the tracker itself serves at the root of a domain, for example `https://promo.example.com/ads.txt`, so the domain needs no web server for it. The files are sorted by name, and the list is never split into pages.
 
-The domain is identified by `uid` or by name (`url` or `domain`) — the same convention as [check domain](#domainscheck), [delete domain](#domainsdel), and [link domain to flow](#domainsglue).
+Pass the domain in `uid`, `url` or `domain`, see [Identifying a domain](#ident).
 
-The function accepts the following input parameters:
-
-| Field | Description |
-| --- | --- |
-| `uid` | Numeric domain ID. |
-| `url` | Domain name. Used if `uid` is not provided. |
-| `domain` | Alternative field for the domain name. Used if neither `uid` nor `url` is provided. |
-| `scope` | Workspace: `user` (default), `gang`/`team`, `admin`/`sys`. |
-
-At least one of the fields `uid`, `url`, or `domain` must be provided.
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `total` | Total number of confirmation files on the domain. |
-| `data` | Dictionary of confirmation files, keyed by numeric file ID (see below). |
+| `uid` | Domain ID. |
+| `url` | Domain name. Read if `uid` is not passed. |
+| `domain` | The same as `url`. Read if neither `uid` nor `url` is passed. |
+| `scope` | Workspace: `user` (default), `gang` or `admin`, see [Workspaces and owners](#scopes). |
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `total` | Number of files the domain has. |
+| `data` | The files, keyed by numeric file ID. An empty array `[]` if the domain has no files. |
 
 Error codes:
 
-- `not-found` — domain not found, no identifier provided, or insufficient scope permissions.
+- `not-found` - the domain does not exist, is not specified, or is not available in your workspace.
 
-Fields of a record in `data`:
+Fields of a `data` item:
 
 | Field | Description |
 | --- | --- |
 | `id` | Numeric file ID. |
-| `dom` | Numeric ID of the parent domain. |
+| `dom` | Numeric domain ID. |
 | `user` | ID of the owner user; `0` for a team file. |
 | `gang` | ID of the owner team; `0` for a personal file. |
-| `name` | File name at the domain root, e.g. `ads.txt`. |
-| `data` | Raw file content. |
+| `name` | File name at the domain root, for example `ads.txt`. |
+| `data` | File content. |
 
-Example of a successful server response:
+**Request example:**
+
+```bash
+curl "https://domain.com/api/domains/files.json?id={token}&uid=42"
+```
+
+**Successful response example:**
 
 ```json
 {
@@ -458,16 +544,16 @@ Example of a successful server response:
         "7": {
             "id": 7,
             "dom": 42,
-            "user": 0,
-            "gang": 3,
+            "user": 7,
+            "gang": 0,
             "name": "ads.txt",
             "data": "google.com, pub-0000000000000000, DIRECT"
         },
         "8": {
             "id": 8,
             "dom": 42,
-            "user": 0,
-            "gang": 3,
+            "user": 7,
+            "gang": 0,
             "name": "google1234567890.html",
             "data": "google-site-verification: google1234567890.html"
         }
@@ -475,7 +561,7 @@ Example of a successful server response:
 }
 ```
 
-Example of an error server response:
+**Error response example:**
 
 ```json
 {
@@ -484,76 +570,93 @@ Example of an error server response:
 }
 ```
 
-<a id="domainsconfirm"></a>
-## Create Confirmation File
+<a id="confirm"></a>
+## Create a confirmation file
 
-**Webmaster URL**: `https://domain.com/api/domains/confirm.json?id={token}`
+**User URL**: `https://domain.com/api/domains/confirm.json?id={token}`
 
 **Team URL**: `https://domain.com/api/domains/confirm.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/domains/confirm.json?id={token}&scope=admin`
 
-The function creates a confirmation file at the domain root. Since a file name is unique within a domain, calling this function again with the same `name` for the same domain silently overwrites the existing file's content instead of returning a duplicate error — the function behaves as an upsert (create-or-replace). This function does not check billing status.
+Creates a confirmation file at the root of a domain. If a file with this name already exists, there is no error: its content is replaced. The tracker serves the file on every request to the domain whose path equals the file name, for example `https://promo.example.com/ads.txt`, whether or not the domain is attached to a flow.
 
-The domain (not the file) is identified by `uid` or by name (`url` or `domain`) — the same convention as [check domain](#domainscheck), [delete domain](#domainsdel), and [link domain to flow](#domainsglue).
+The content type of the response depends on the extension:
 
-The function accepts the following input parameters:
+- `html` and `htm` - `text/html`;
+- `js` - `text/javascript`;
+- `json` - `application/json`;
+- `css` - `text/css`;
+- anything else - `text/plain`.
 
-| Field | Description |
-| --- | --- |
-| `uid` | Numeric domain ID. |
-| `url` | Domain name. Used if `uid` is not provided. |
-| `domain` | Alternative field for the domain name. Used if neither `uid` nor `url` is provided. |
-| `name`* | File name at the domain root, e.g. `ads.txt`, `google123.html`. Required parameter. |
-| `data` | File content. Defaults to an empty string. |
-| `scope` | Workspace: `user` (default), `gang`/`team`, `admin`/`sys`. |
+Pass the domain in `uid`, `url` or `domain`, see [Identifying a domain](#ident).
 
-At least one of the fields `uid`, `url`, or `domain` must be provided.
-
-`name` is cleaned before use: any character outside `[A-Za-z0-9._-]` is stripped, and leading/trailing `.`, `-`, `_` are trimmed. The extension (the part after the last `.`, lowercased) must be one of `txt`, `js`, `json`, `htm`, `html`, `css`, `xml` — any other extension, or a name that becomes empty after cleanup, is rejected. `data` is trimmed and truncated to 3500 characters; empty content is allowed.
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `data` | Data of the created or updated file (see below). |
+| `uid` | Domain ID. |
+| `url` | Domain name. Read if `uid` is not passed. |
+| `domain` | The same as `url`. Read if neither `uid` nor `url` is passed. |
+| `name`* | Required. File name, for example `ads.txt` or `google123.html`. |
+| `data` | File content. Without it an empty file is created. |
+| `scope` | Workspace: `user` (default), `gang` or `admin`, see [Workspaces and owners](#scopes). |
+
+Before saving, `name` and `data` are cleaned:
+
+- `name` loses every character except Latin letters, digits, `.`, `_` and `-`, and `.`, `-`, `_` are trimmed from both ends. There are no folders: the file always sits at the domain root.
+- The extension, the part after the last dot, must be `txt`, `js`, `json`, `htm`, `html`, `css`, `xml` or `csv`, in any case. Otherwise, or if nothing is left of the name, you get the `bad-file` error.
+- A name longer than 100 characters is cut, extension and all, so keep it within 100.
+- `data` loses leading and trailing spaces and line breaks and is silently cut to 3500 bytes.
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `data` | The created or updated file, fields below. |
 
 Error codes:
 
-- `not-found` — domain not found, no identifier provided, or insufficient scope permissions.
-- `no-name` — the `name` parameter was not provided or is empty.
-- `bad-file` — the file could not be created: invalid file name or extension after cleanup, or a database error occurred.
+- `not-found` - the domain does not exist, is not specified, or is not available in your workspace.
+- `no-name` - `name` is missing or empty. This is checked before the name is cleaned.
+- `bad-file` - after cleaning, the name or the extension is not acceptable, or the file could not be saved.
 
 Fields of `data`:
 
 | Field | Description |
 | --- | --- |
 | `id` | Numeric file ID. |
-| `dom` | Numeric ID of the parent domain. |
+| `dom` | Numeric domain ID. |
 | `user` | ID of the owner user; `0` for a team file. |
 | `gang` | ID of the owner team; `0` for a personal file. |
 | `name` | File name at the domain root. |
-| `data` | Raw file content (see above). |
+| `data` | File content as saved, that is, after cleaning (see above). |
 
-Example of a successful server response:
+**Request example:**
+
+```bash
+curl -d "name=ads.txt" --data-urlencode "data=google.com, pub-0000000000000000, DIRECT" "https://domain.com/api/domains/confirm.json?id={token}&uid=42"
+```
+
+**Successful response example:**
 
 ```json
 {
     "status": "ok",
     "data": {
-        "id": 8,
+        "id": 7,
         "dom": 42,
-        "user": 0,
-        "gang": 3,
-        "name": "google1234567890.html",
-        "data": "google-site-verification: google1234567890.html"
+        "user": 7,
+        "gang": 0,
+        "name": "ads.txt",
+        "data": "google.com, pub-0000000000000000, DIRECT"
     }
 }
 ```
 
-Example of an error server response:
+**Error response example:**
 
 ```json
 {
@@ -562,73 +665,79 @@ Example of an error server response:
 }
 ```
 
-<a id="domainschange"></a>
-## Change Confirmation File
+<a id="change"></a>
+## Change a confirmation file
 
-**Webmaster URL**: `https://domain.com/api/domains/change.json?id={token}`
+**User URL**: `https://domain.com/api/domains/change.json?id={token}`
 
 **Team URL**: `https://domain.com/api/domains/change.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/domains/change.json?id={token}&scope=admin`
 
-The function renames and/or rewrites the content of an existing confirmation file. Unlike [create confirmation file](#domainsconfirm), this is a plain update, not an upsert: if the new `name` collides with another existing file of the same domain, the call fails with `bad-file`. This function does not check billing status.
+Renames a confirmation file, replaces its content, or both. Unlike [Create a confirmation file](#confirm), it only updates an existing file: if the new `name` is taken by another file of the same domain, it returns the `bad-file` error. To change only the content, pass the current name.
 
-The file itself (not its parent domain) is identified directly by numeric file ID, via `fid` or `file` (an alias, tried second if `fid` is missing) — unlike [create confirmation file](#domainsconfirm), there is no `uid`/`url`/`domain` parameter here.
+Pass the file by its numeric ID from [List confirmation files](#files) or [Create a confirmation file](#confirm): in `fid`, or in `file` if `fid` is not passed at all. No domain is needed; there is no `uid`, `url` or `domain` here.
 
-The function accepts the following input parameters:
-
-| Field | Description |
-| --- | --- |
-| `fid` | Numeric file ID. |
-| `file` | Alternative field for the numeric file ID. Used if `fid` is not provided. |
-| `name`* | New file name at the domain root. Required parameter. |
-| `data` | New file content. Defaults to an empty string. |
-| `scope` | Workspace: `user` (default), `gang`/`team`, `admin`/`sys`. |
-
-At least one of the fields `fid` or `file` must be provided. `name` and `data` are cleaned the same way as in [create confirmation file](#domainsconfirm).
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `data` | Data of the updated file (see below). |
+| `fid` | File ID. |
+| `file` | The same as `fid`. Read only if `fid` is not passed. |
+| `name`* | Required. New file name. |
+| `data` | New file content. Always pass it: without `data` the file becomes empty. |
+| `scope` | Workspace: `user` (default), `gang` or `admin`, see [Workspaces and owners](#scopes). |
+
+`name` and `data` follow the same rules as in [Create a confirmation file](#confirm).
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `data` | The updated file, fields below. |
 
 Error codes:
 
-- `not-found` — file not found, no identifier provided, or insufficient scope permissions.
-- `no-name` — the `name` parameter was not provided or is empty.
-- `bad-file` — the file could not be updated: invalid file name or extension after cleanup, the new name collides with another file of the same domain, or a database error occurred.
+- `not-found` - the file does not exist, no ID is passed, or the file is not available in your workspace.
+- `no-name` - `name` is missing or empty.
+- `bad-file` - the name or the extension is not acceptable, the name is taken by another file of the same domain, or the file could not be saved.
 
 Fields of `data`:
 
 | Field | Description |
 | --- | --- |
 | `id` | Numeric file ID. |
-| `dom` | Numeric ID of the parent domain. |
+| `dom` | Numeric domain ID. |
 | `user` | ID of the owner user; `0` for a team file. |
 | `gang` | ID of the owner team; `0` for a personal file. |
-| `name` | File name at the domain root (see above). |
-| `data` | Raw file content (see above). |
+| `name` | File name at the domain root. |
+| `data` | File content. |
 
-Example of a successful server response:
+**Request example:**
+
+```bash
+curl -d "fid=7" -d "name=ads.txt" --data-urlencode "data=google.com, pub-1111111111111111, DIRECT" "https://domain.com/api/domains/change.json?id={token}"
+```
+
+**Successful response example:**
 
 ```json
 {
     "status": "ok",
     "data": {
-        "id": 8,
+        "id": 7,
         "dom": 42,
-        "user": 0,
-        "gang": 3,
-        "name": "google1234567890.html",
-        "data": "google-site-verification: google1234567890.html (updated)"
+        "user": 7,
+        "gang": 0,
+        "name": "ads.txt",
+        "data": "google.com, pub-1111111111111111, DIRECT"
     }
 }
 ```
 
-Example of an error server response:
+**Error response example:**
 
 ```json
 {
@@ -637,55 +746,59 @@ Example of an error server response:
 }
 ```
 
-<a id="domainsremove"></a>
-## Remove Confirmation File
+<a id="remove"></a>
+## Remove a confirmation file
 
-**Webmaster URL**: `https://domain.com/api/domains/remove.json?id={token}`
+**User URL**: `https://domain.com/api/domains/remove.json?id={token}`
 
 **Team URL**: `https://domain.com/api/domains/remove.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/domains/remove.json?id={token}&scope=admin`
 
-The function deletes a single confirmation file. Unlike [delete domain](#domainsdel), which deletes all files of a domain as a side effect, this function removes exactly one file and leaves the domain and its other files untouched. This function does not check billing status.
+Deletes one confirmation file; the domain and its other files stay. To delete a domain with all its files, call [Delete a domain](#del).
 
-The file is identified directly by numeric file ID, via `fid` or `file` (an alias, tried second if `fid` is missing) — the same convention as [change confirmation file](#domainschange).
+Pass the file by its numeric ID, as in [Change a confirmation file](#change): in `fid`, or in `file` if `fid` is not passed at all.
 
-The function accepts the following input parameters:
-
-| Field | Description |
-| --- | --- |
-| `fid` | Numeric file ID. |
-| `file` | Alternative field for the numeric file ID. Used if `fid` is not provided. |
-| `scope` | Workspace: `user` (default), `gang`/`team`, `admin`/`sys`. |
-
-At least one of the fields `fid` or `file` must be provided.
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `data` | Data of the deleted file (see below). |
+| `fid` | File ID. |
+| `file` | The same as `fid`. Read only if `fid` is not passed. |
+| `scope` | Workspace: `user` (default), `gang` or `admin`, see [Workspaces and owners](#scopes). |
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `data` | The deleted file, fields below. |
 
 Error codes:
 
-- `not-found` — file not found, no identifier provided, or insufficient scope permissions.
-- `bad-file` — unable to delete the file: ownership condition not met or a database error occurred.
+- `not-found` - the file does not exist, no ID is passed, or the file is not available in your workspace.
+- `bad-file` - the file could not be deleted.
 
 Fields of `data`:
 
 | Field | Description |
 | --- | --- |
 | `id` | Numeric file ID. |
-| `dom` | Numeric ID of the parent domain. |
+| `dom` | Numeric domain ID. |
 | `user` | ID of the owner user; `0` for a team file. |
 | `gang` | ID of the owner team; `0` for a personal file. |
 | `name` | File name at the domain root. |
 
-Unlike the other confirmation-file functions, this record has no `data` sub-field for file content — the deleted content is not echoed back.
+The content of the deleted file is not returned: unlike the other file functions, `data` has no `data` field.
 
-Example of a successful server response:
+**Request example:**
+
+```bash
+curl "https://domain.com/api/domains/remove.json?id={token}&fid=8"
+```
+
+**Successful response example:**
 
 ```json
 {
@@ -693,14 +806,14 @@ Example of a successful server response:
     "data": {
         "id": 8,
         "dom": 42,
-        "user": 0,
-        "gang": 3,
+        "user": 7,
+        "gang": 0,
         "name": "google1234567890.html"
     }
 }
 ```
 
-Example of an error server response:
+**Error response example:**
 
 ```json
 {
@@ -709,53 +822,61 @@ Example of an error server response:
 }
 ```
 
-<a id="domainsdns"></a>
-## DNS Records for a Domain
+<a id="dns"></a>
+## DNS records for a domain
 
-**Webmaster URL**: `https://domain.com/api/domains/dns.json?id={token}`
+**User URL**: `https://domain.com/api/domains/dns.json?id={token}`
 
 **Team URL**: `https://domain.com/api/domains/dns.json?id={token}&scope=gang`
 
 **Admin URL**: `https://domain.com/api/domains/dns.json?id={token}&scope=admin`
 
-The function returns the parking IP addresses and the ready DNS records to create at the domain registrar so that a domain points to the tracker. The function only reads data: no domain is added or changed, and billing status is not checked. The addresses depend on the parking setup of the user: a user who belongs to a team gets the addresses of the team setup. For `scope=gang` the setup of your own account is used. If `user` is given, it must be a member of your team, otherwise the function returns the `scope` error; a valid member does not change the result.
+Returns the parking IP addresses and the DNS records to create at your registrar so that a domain points to the tracker. The function only reads: no domain is added or changed.
 
-The function accepts the following input parameters:
+The addresses depend on where you park your domains, see [Where to park?](domain.md#ip). The first that exists is used: your team's storage or PrivateFlare, then your personal one, then the tracker's central server. For `scope=gang`, the settings of your own account are used.
 
-| Field | Description |
-| --- | --- |
-| `scope` | Workspace: `user` (default), `gang`/`team`, `admin`/`sys`. |
-| `user` | For `scope=admin`: ID of the user whose parking addresses are returned. Required for `scope=admin`. |
-
-The function returns an associative array:
+Request parameters:
 
 | Field | Description |
 | --- | --- |
-| `status` | Operation result: `ok` on success, `error` on failure. |
-| `error` | Error code for `error` status (see below). |
-| `data` | Parking addresses and DNS records (see below). |
+| `scope` | Workspace: `user` (default), `gang` or `admin`, see [Workspaces and owners](#scopes). |
+| `user` | For `scope=admin`: required, ID of the user whose parking addresses you want. For `scope=gang` it is not needed. If passed, it must be a member of your team, otherwise you get the `scope` error. |
+
+The function returns:
+
+| Field | Description |
+| --- | --- |
+| `status` | `ok` on success, `error` on failure. |
+| `error` | Error code, only when `status` is `error`. |
+| `data` | Parking addresses and DNS records, fields below. |
 
 Error codes:
 
-- `scope` — the requested workspace is not available to you (not a team leader, not an administrator, the account is blocked, or, with `scope=gang`, `user` names someone who is not a member of your team).
-- `no-user` — `scope=admin` was used without the `user` parameter.
+- `scope` - the workspace is not available to you: you are not a team lead (`scope=gang`) or not an administrator (`scope=admin`), your account is blocked, or for `scope=gang` the `user` is not on your team.
+- `no-user` - `scope=admin` without `user`.
 
 Fields of `data`:
 
 | Field | Description |
 | --- | --- |
-| `ips` | List of parking IP addresses (IPv4 and IPv6) as strings; an empty list if there are none. |
-| `records` | List of DNS records to create (see below); an empty list if there are no addresses. It holds at most one `A` and one `AAAA` record. If the setup has several addresses, a random one is chosen on every call. |
+| `ips` | Parking IP addresses, IPv4 and IPv6, as a list of strings. An empty list if there are none. |
+| `records` | DNS records to create, fields below. An empty list if there are no addresses. At most one `A` and one `AAAA` record: if there are several addresses of one kind, each call returns a random one. |
 
-Each entry of `records`:
+Fields of a `records` item:
 
 | Field | Description |
 | --- | --- |
-| `name` | Record name; always `@` (the domain root). |
+| `name` | Record name, always `@`, the domain root. |
 | `type` | Record type: `A` for an IPv4 address, `AAAA` for an IPv6 address. |
 | `value` | IP address the record points to. |
 
-Example of a successful server response:
+**Request example:**
+
+```bash
+curl "https://domain.com/api/domains/dns.json?id={token}"
+```
+
+**Successful response example:**
 
 ```json
 {
@@ -770,7 +891,7 @@ Example of a successful server response:
 }
 ```
 
-Example of an error server response:
+**Error response example:**
 
 ```json
 {

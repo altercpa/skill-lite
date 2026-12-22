@@ -1,820 +1,1409 @@
 {
-  "openapi": "3.1.0",
-  "info": {
-    "title": "AlterCPA Lite — Sites Storage API",
-    "version": "1.0.0",
-    "description": "Manage landing page storage: listing, uploading (ZIP or mirror), editing, deleting, and downloading sites. Sites are stored on separate storage servers; the site record and storage operations are independent — if storage is unavailable, the site record is created/deleted but files may not appear/disappear. All sites/* functions require an active subscription except scope=admin, which skips billing entirely. Success is HTTP 200; an error is answered with the HTTP status of its error code (400 generic, 401 key/auth, 402 unpaid, 403 access/ban, 404 no-id/bad-id/not-found, 500 app/func/db; bot answers 418) and repeated in the X-API-Status and X-API-Error headers."
-  },
-  "servers": [
-    {
-      "url": "https://{tracker}",
-      "variables": {
-        "tracker": {
-          "default": "example.com"
-        }
-      }
+ "openapi": "3.1.0",
+ "info": {
+  "title": "AlterCPA Lite API: sites",
+  "version": "1.0.0",
+  "description": "Generated from the reference pages. A parameter without a type has none stated there; nested response fields are described only in the reference. Outside /api a failure may come with HTTP status 200: read `status` and `error`."
+ },
+ "servers": [
+  {
+   "url": "https://{tracker}",
+   "variables": {
+    "tracker": {
+     "default": "domain.com",
+     "description": "The host of your tracker"
     }
-  ],
-  "security": [
-    {
-      "ApiToken": []
-    }
-  ],
-  "components": {
-    "securitySchemes": {
-      "ApiToken": {
-        "type": "apiKey",
-        "in": "query",
-        "name": "id",
-        "description": "Format: {user_id}-{api_key}"
-      }
-    },
-    "parameters": {
-      "Scope": {
-        "name": "scope",
-        "in": "query",
-        "schema": {
-          "type": "string",
-          "enum": [
-            "user",
-            "gang",
-            "team",
-            "admin",
-            "sys",
-            "system",
-            "all"
-          ]
-        },
-        "description": "Access scope (default: user)"
+   }
+  }
+ ],
+ "security": [
+  {
+   "token": []
+  }
+ ],
+ "paths": {
+  "/api/sites/list.json": {
+   "get": {
+    "operationId": "sitesListGet",
+    "summary": "Site list",
+    "description": "Returns the sites of the chosen workspace. Filters combine with \"and\", and with no filters the function returns all sites of the workspace.\n\nReference: references/api-sites.md#list",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
       },
-      "SiteId": {
-        "name": "uid",
-        "in": "query",
-        "schema": {
-          "type": "integer"
-        },
-        "description": "Site ID. Also accepted as sid="
+      "description": "Workspace: `user` (default), `gang` (`team`) or `admin`, see Workspaces and permissions."
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "In the `gang` workspace, the ID of a member of your team: the function returns only the sites assigned to them. A member of another team causes the `scope` error. In the `admin` workspace, a user ID: the function returns their personal sites and the team sites assigned to them.",
+      "schema": {}
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "The `admin` workspace only: a team ID, the function returns that team's sites.",
+      "schema": {}
+     },
+     {
+      "name": "uid",
+      "in": "query",
+      "description": "A site ID, to get only that site.",
+      "schema": {}
+     },
+     {
+      "name": "glue",
+      "in": "query",
+      "description": "Visibility marker of a team site: `0`, `-1` or a member ID, see Visibility marker. Use it with `scope=gang` or with the `gang` parameter.",
+      "schema": {}
+     },
+     {
+      "name": "type",
+      "in": "query",
+      "description": "Site type, see Site type. The value `0` selects sites without a type.",
+      "schema": {}
+     },
+     {
+      "name": "search",
+      "in": "query",
+      "description": "Case-insensitive search by name. The text is split into words at spaces. A site matches if its name contains all the words, even as parts of words.",
+      "schema": {}
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "description": "Page number, starting from `1`. Default: `1`.",
+      "schema": {
+       "type": "integer"
       }
-    },
-    "headers": {
-      "XApiStatus": {
-        "schema": {
-          "type": "string",
-          "enum": [
-            "ok",
-            "error"
-          ]
-        },
-        "description": "Result status repeated from the body"
-      },
-      "XApiError": {
-        "schema": {
-          "type": "string"
-        },
-        "description": "Error code repeated from the body"
-      }
-    },
+     },
+     {
+      "name": "show",
+      "in": "query",
+      "description": "Sites per page. Default: `0`, all sites at once, without pagination.",
+      "schema": {}
+     }
+    ],
     "responses": {
-      "BadRequest": {
-        "description": "Function-level error (HTTP 400): scope, user-required, wrong-glue, add, edit, del, download; any error code not listed for another status.",
-        "headers": {
-          "X-API-Status": {
-            "$ref": "#/components/headers/XApiStatus"
-          },
-          "X-API-Error": {
-            "$ref": "#/components/headers/XApiError"
-          }
-        },
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ErrorResponse"
-            },
-            "example": {
-              "status": "error",
-              "error": "scope"
-            }
-          }
-        }
-      },
-      "Unauthorized": {
-        "description": "Error key (API key missing or wrong) or auth (site not owned by the caller in the resolved scope).",
-        "headers": {
-          "X-API-Status": {
-            "$ref": "#/components/headers/XApiStatus"
-          },
-          "X-API-Error": {
-            "$ref": "#/components/headers/XApiError"
-          }
-        },
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ErrorResponse"
-            },
-            "example": {
-              "status": "error",
-              "error": "auth"
-            }
-          }
-        }
-      },
-      "PaymentRequired": {
-        "description": "Error unpaid (active subscription required).",
-        "headers": {
-          "X-API-Status": {
-            "$ref": "#/components/headers/XApiStatus"
-          },
-          "X-API-Error": {
-            "$ref": "#/components/headers/XApiError"
-          }
-        },
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ErrorResponse"
-            },
-            "example": {
-              "status": "error",
-              "error": "unpaid"
-            }
-          }
-        }
-      },
-      "Forbidden": {
-        "description": "Error ban (user banned or inactive) or access.",
-        "headers": {
-          "X-API-Status": {
-            "$ref": "#/components/headers/XApiStatus"
-          },
-          "X-API-Error": {
-            "$ref": "#/components/headers/XApiError"
-          }
-        },
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ErrorResponse"
-            },
-            "example": {
-              "status": "error",
-              "error": "ban"
-            }
-          }
-        }
-      },
-      "NotFound": {
-        "description": "no-id (site id missing), bad-id (site not found).",
-        "headers": {
-          "X-API-Status": {
-            "$ref": "#/components/headers/XApiStatus"
-          },
-          "X-API-Error": {
-            "$ref": "#/components/headers/XApiError"
-          }
-        },
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ErrorResponse"
-            },
-            "example": {
-              "status": "error",
-              "error": "bad-id"
-            }
-          }
-        }
-      },
-      "ServerError": {
-        "description": "Error db (database failure); framework errors func/app.",
-        "headers": {
-          "X-API-Status": {
-            "$ref": "#/components/headers/XApiStatus"
-          },
-          "X-API-Error": {
-            "$ref": "#/components/headers/XApiError"
-          }
-        },
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ErrorResponse"
-            },
-            "example": {
-              "status": "error",
-              "error": "db"
-            }
-          }
-        }
-      }
-    },
-    "schemas": {
-      "ErrorResponse": {
-        "type": "object",
-        "required": [
-          "status",
-          "error"
-        ],
-        "properties": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
           "status": {
-            "type": "string",
-            "enum": [
-              "error"
-            ]
+           "description": "`ok` on success, `error` on failure."
           },
           "error": {
-            "type": "string"
-          }
-        }
-      },
-      "Site": {
-        "type": "object",
-        "description": "Site record. Note: list uses uid as the id key, add/edit/del use id.",
-        "properties": {
-          "id": {
-            "type": "integer",
-            "description": "Site ID (in add/edit/del responses)"
-          },
-          "uid": {
-            "type": "integer",
-            "description": "Site ID (in list response)"
-          },
-          "user": {
-            "type": "integer",
-            "description": "Owner user ID. 0 for gang sites."
-          },
-          "gang": {
-            "type": "integer",
-            "description": "Owner gang ID. 0 for personal sites."
-          },
-          "glue": {
-            "type": "integer",
-            "description": "Gang site visibility marker: 0=hidden from team, -1=public, >0=specific member ID. Meaningless for personal sites."
-          },
-          "name": {
-            "type": "string"
-          },
-          "path": {
-            "type": "string",
-            "description": "Path on storage server in format {2hex}/{enc-id} (e.g. ab/cm6gh1)"
-          }
-        }
-      },
-      "SiteListResponse": {
-        "type": "object",
-        "required": [
-          "status",
-          "total",
-          "page",
-          "show",
-          "data"
-        ],
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "ok"
-            ]
+           "description": "Error code, only when `status` is `error`."
           },
           "total": {
-            "type": "integer",
-            "description": "Total matching records"
+           "description": "How many sites match the filters in total."
           },
           "page": {
-            "type": "integer"
+           "description": "Current page number."
           },
           "show": {
-            "type": "integer"
+           "description": "Page size, `0` without pagination."
           },
           "data": {
-            "type": "object",
-            "additionalProperties": {
-              "$ref": "#/components/schemas/Site"
-            },
-            "description": "Sites keyed by site ID"
+           "description": "The sites, keyed by site ID. If there are no sites, an empty array comes back."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "total": 2,
+         "page": 1,
+         "show": 20,
+         "data": {
+          "42": {
+           "uid": 42,
+           "user": 7,
+           "gang": 0,
+           "glue": 0,
+           "name": "Landing about insurance",
+           "type": 3,
+           "path": "3f/a1b2c3d4e5f6"
+          },
+          "43": {
+           "uid": 43,
+           "user": 0,
+           "gang": 3,
+           "glue": -1,
+           "name": "Team landing",
+           "type": 3,
+           "path": "b8/0f9e8d7c6b5a"
+          }
+         }
         }
+       }
       }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
     }
+   },
+   "post": {
+    "operationId": "sitesListPost",
+    "summary": "Site list",
+    "description": "Returns the sites of the chosen workspace. Filters combine with \"and\", and with no filters the function returns all sites of the workspace.\n\nReference: references/api-sites.md#list",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "user": {
+          "description": "In the `gang` workspace, the ID of a member of your team: the function returns only the sites assigned to them. A member of another team causes the `scope` error. In the `admin` workspace, a user ID: the function returns their personal sites and the team sites assigned to them."
+         },
+         "gang": {
+          "description": "The `admin` workspace only: a team ID, the function returns that team's sites."
+         },
+         "uid": {
+          "description": "A site ID, to get only that site."
+         },
+         "glue": {
+          "description": "Visibility marker of a team site: `0`, `-1` or a member ID, see Visibility marker. Use it with `scope=gang` or with the `gang` parameter."
+         },
+         "type": {
+          "description": "Site type, see Site type. The value `0` selects sites without a type."
+         },
+         "search": {
+          "description": "Case-insensitive search by name. The text is split into words at spaces. A site matches if its name contains all the words, even as parts of words."
+         },
+         "page": {
+          "type": "integer",
+          "description": "Page number, starting from `1`. Default: `1`."
+         },
+         "show": {
+          "description": "Sites per page. Default: `0`, all sites at once, without pagination."
+         }
+        }
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "user": {
+          "description": "In the `gang` workspace, the ID of a member of your team: the function returns only the sites assigned to them. A member of another team causes the `scope` error. In the `admin` workspace, a user ID: the function returns their personal sites and the team sites assigned to them."
+         },
+         "gang": {
+          "description": "The `admin` workspace only: a team ID, the function returns that team's sites."
+         },
+         "uid": {
+          "description": "A site ID, to get only that site."
+         },
+         "glue": {
+          "description": "Visibility marker of a team site: `0`, `-1` or a member ID, see Visibility marker. Use it with `scope=gang` or with the `gang` parameter."
+         },
+         "type": {
+          "description": "Site type, see Site type. The value `0` selects sites without a type."
+         },
+         "search": {
+          "description": "Case-insensitive search by name. The text is split into words at spaces. A site matches if its name contains all the words, even as parts of words."
+         },
+         "page": {
+          "type": "integer",
+          "description": "Page number, starting from `1`. Default: `1`."
+         },
+         "show": {
+          "description": "Sites per page. Default: `0`, all sites at once, without pagination."
+         }
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace: `user` (default), `gang` (`team`) or `admin`, see Workspaces and permissions."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "total": {
+           "description": "How many sites match the filters in total."
+          },
+          "page": {
+           "description": "Current page number."
+          },
+          "show": {
+           "description": "Page size, `0` without pagination."
+          },
+          "data": {
+           "description": "The sites, keyed by site ID. If there are no sites, an empty array comes back."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "total": 2,
+         "page": 1,
+         "show": 20,
+         "data": {
+          "42": {
+           "uid": 42,
+           "user": 7,
+           "gang": 0,
+           "glue": 0,
+           "name": "Landing about insurance",
+           "type": 3,
+           "path": "3f/a1b2c3d4e5f6"
+          },
+          "43": {
+           "uid": 43,
+           "user": 0,
+           "gang": 3,
+           "glue": -1,
+           "name": "Team landing",
+           "type": 3,
+           "path": "b8/0f9e8d7c6b5a"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
   },
-  "paths": {
-    "/api/sites/list.json": {
-      "get": {
-        "operationId": "sitesList",
-        "summary": "List sites",
-        "tags": [
-          "Sites"
-        ],
-        "description": "With scope=admin and neither user nor gang supplied, no owner filter is applied at all (spans every user's and team's sites) — unlike domains/list. Error codes by HTTP status: 400 scope; 402 unpaid.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
+  "/api/sites/add.json": {
+   "get": {
+    "operationId": "sitesAddGet",
+    "summary": "Upload a site",
+    "description": "Creates a site in the storage. What goes into it depends on the parameters:\n\nMethod: POST. Send an archive as `multipart/form-data`; without an archive GET works too.\n\nReference: references/api-sites.md#add",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace: `user` (default), `gang` (`team`) or `admin`, see Workspaces and permissions."
+     },
+     {
+      "name": "name",
+      "in": "query",
+      "required": true,
+      "description": "Required. Site name, spaces at the edges are trimmed. HTML tags are removed, and quotation marks are stored as the codes `&#34;` and `&#39;`. An empty name causes the `add` error.",
+      "schema": {}
+     },
+     {
+      "name": "type",
+      "in": "query",
+      "description": "Site type, see Site type. Default: `0`.",
+      "schema": {}
+     },
+     {
+      "name": "glue",
+      "in": "query",
+      "description": "Visibility marker of a team site, see Visibility marker. Works in the `gang` workspace and in the `admin` workspace with the `gang` parameter. A positive value must be the ID of a member of that team, otherwise you get `wrong-glue`. Default: `0`.",
+      "schema": {}
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "The `admin` workspace without `gang` only: ID of the user who owns the new site.",
+      "schema": {}
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "The `admin` workspace only: ID of the team that owns the new site.",
+      "schema": {}
+     },
+     {
+      "name": "archive",
+      "in": "query",
+      "description": "ZIP archive of the site, a `multipart/form-data` field. Put the files in the root of the archive. If the whole site sits in one folder, we take the files out of it. Service folders and files in the root, such as `__MACOSX`, `.git` or `.DS_Store`, are dropped.",
+      "schema": {}
+     },
+     {
+      "name": "url",
+      "in": "query",
+      "description": "Address the storage downloads the site from. Ignored if `archive` is sent.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
           },
-          {
-            "name": "user",
-            "in": "query",
-            "schema": {
-              "type": "integer"
-            },
-            "description": "Filter by user (gang/admin scope)"
+          "error": {
+           "description": "Error code, only when `status` is `error`."
           },
-          {
-            "name": "gang",
-            "in": "query",
-            "schema": {
-              "type": "integer"
-            },
-            "description": "Filter by gang (admin scope)"
-          },
-          {
-            "name": "uid",
-            "in": "query",
-            "schema": {
-              "type": "integer"
-            },
-            "description": "Exact site ID match"
-          },
-          {
-            "name": "glue",
-            "in": "query",
-            "schema": {
-              "type": "integer"
-            },
-            "description": "Filter by the visibility marker (team sites)"
-          },
-          {
-            "name": "offer",
-            "in": "query",
-            "schema": {
-              "type": "integer"
-            },
-            "description": "Filter by offer ID (reserved field, rarely populated)"
-          },
-          {
-            "name": "search",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Search in the site name"
-          },
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "default": 1
-            }
-          },
-          {
-            "name": "show",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "default": 0
-            },
-            "description": "Page size; 0 = return all"
+          "data": {
+           "description": "The new site with the fields `id`, `user`, `gang`, `glue`, `name`, `type` and `path`, as in the site list. Here the site ID comes in the `id` field."
           }
-        ],
-        "responses": {
-          "200": {
-            "description": "Site list.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SiteListResponse"
-                },
-                "example": {
-                  "status": "ok",
-                  "total": 2,
-                  "page": 1,
-                  "show": 0,
-                  "data": {
-                    "42": {
-                      "uid": 42,
-                      "user": 7,
-                      "gang": 0,
-                      "glue": 0,
-                      "name": "Insurance landing",
-                      "path": "ab/cm6gh1"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "402": {
-            "$ref": "#/components/responses/PaymentRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    },
-    "/api/sites/add.json": {
-      "post": {
-        "operationId": "sitesAdd",
-        "summary": "Upload site",
-        "tags": [
-          "Sites"
-        ],
-        "description": "Creates a new site in storage. For ZIP upload use multipart/form-data with field 'archive'. If both archive and url provided, archive wins. If neither — empty folder created.\n\nScope rules: user=personal site for current user (cannot create a gang site this way), gang=team site (visibility marker 0 unless glue set), admin+gang=gang site, admin+user=personal site for that user, admin without either=user-required.\n\nThe storage upload result is NOT checked — the site record is created regardless of whether storage succeeds.\n\nError codes by HTTP status: 400 scope, user-required, wrong-glue, add; 402 unpaid.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "name"
-                ],
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "description": "Site name"
-                  },
-                  "archive": {
-                    "type": "string",
-                    "format": "binary",
-                    "description": "ZIP archive of site files"
-                  },
-                  "url": {
-                    "type": "string",
-                    "description": "Mirror URL for httrack download (ignored if archive present)"
-                  },
-                  "glue": {
-                    "type": "integer",
-                    "description": "Visibility marker for gang site: 0=hidden, -1=public, >0=member ID"
-                  },
-                  "user": {
-                    "type": "integer",
-                    "description": "Owner user ID (admin scope)"
-                  },
-                  "gang": {
-                    "type": "integer",
-                    "description": "Owner gang ID (admin scope)"
-                  }
-                }
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "name"
-                ],
-                "properties": {
-                  "name": {
-                    "type": "string"
-                  },
-                  "url": {
-                    "type": "string"
-                  },
-                  "glue": {
-                    "type": "integer"
-                  },
-                  "user": {
-                    "type": "integer"
-                  },
-                  "gang": {
-                    "type": "integer"
-                  }
-                }
-              }
-            }
-          }
+         }
         },
-        "responses": {
-          "200": {
-            "description": "Created site.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "status",
-                    "data"
-                  ],
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/Site"
-                    }
-                  }
-                },
-                "example": {
-                  "status": "ok",
-                  "data": {
-                    "id": 42,
-                    "user": 7,
-                    "gang": 0,
-                    "glue": 0,
-                    "name": "Insurance landing",
-                    "path": "ab/cm6gh1"
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "402": {
-            "$ref": "#/components/responses/PaymentRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 42,
+          "user": 7,
+          "gang": 0,
+          "glue": 0,
+          "name": "Landing about insurance",
+          "type": 3,
+          "path": "3f/a1b2c3d4e5f6"
+         }
         }
+       }
       }
-    },
-    "/api/sites/edit.json": {
-      "post": {
-        "operationId": "sitesEdit",
-        "summary": "Edit site",
-        "tags": [
-          "Sites"
-        ],
-        "description": "Change name, visibility (glue), and/or replace content. Cannot change owner of a personal site — only the team-site visibility marker can change via glue. If archive/url is present, storage content is completely replaced; otherwise no storage request is sent. A call without any editable field still succeeds and changes nothing; an empty name is ignored. Error edit means the save failed (a database error, or the site has no owner). Error codes by HTTP status: 400 scope, wrong-glue, edit; 401 auth; 402 unpaid; 404 no-id, bad-id.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "uid": {
-                    "type": "integer",
-                    "description": "Site ID (also accepted as sid)"
-                  },
-                  "name": {
-                    "type": "string",
-                    "description": "New name (preserved if not set)"
-                  },
-                  "glue": {
-                    "type": "integer",
-                    "description": "New visibility marker (gang/admin only)"
-                  },
-                  "archive": {
-                    "type": "string",
-                    "format": "binary",
-                    "description": "New ZIP archive (replaces content)"
-                  },
-                  "url": {
-                    "type": "string",
-                    "description": "New mirror URL (replaces content)"
-                  }
-                }
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "uid": {
-                    "type": "integer"
-                  },
-                  "name": {
-                    "type": "string"
-                  },
-                  "glue": {
-                    "type": "integer"
-                  },
-                  "url": {
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated site.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/Site"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "402": {
-            "$ref": "#/components/responses/PaymentRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `user-required`, `wrong-glue`, `add`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
         }
+       }
       }
-    },
-    "/api/sites/del.json": {
-      "post": {
-        "operationId": "sitesDel",
-        "summary": "Delete site",
-        "tags": [
-          "Sites"
-        ],
-        "description": "Deletes the site record and removes files from storage (result of the storage request is not checked). Does NOT clean up the references to the site held by ways (site, second-step nxsite), flows (traffic-back site) and the stored clicks and leads. Error codes by HTTP status: 400 scope, del; 401 auth; 402 unpaid; 404 no-id, bad-id.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "uid": {
-                    "type": "integer"
-                  },
-                  "sid": {
-                    "type": "integer",
-                    "description": "Alias for uid"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Deleted site data.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/Site"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "402": {
-            "$ref": "#/components/responses/PaymentRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    },
-    "/api/sites/download.json": {
-      "get": {
-        "operationId": "sitesDownload",
-        "summary": "Download site as ZIP",
-        "tags": [
-          "Sites"
-        ],
-        "description": "Returns a binary ZIP archive of all site files. Admin scope can download any site without ownership check. Error codes by HTTP status: 400 scope, download; 401 auth; 402 unpaid; 404 no-id, bad-id.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          },
-          {
-            "$ref": "#/components/parameters/SiteId"
-          },
-          {
-            "name": "sid",
-            "in": "query",
-            "schema": {
-              "type": "integer"
-            },
-            "description": "Site ID alias"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "ZIP archive of the site files.",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            },
-            "headers": {
-              "Content-Disposition": {
-                "schema": {
-                  "type": "string"
-                },
-                "example": "attachment; filename=site.zip"
-              },
-              "Content-type": {
-                "schema": {
-                  "type": "string"
-                },
-                "example": "application/octet-stream"
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "402": {
-            "$ref": "#/components/responses/PaymentRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
+     }
     }
+   },
+   "post": {
+    "operationId": "sitesAddPost",
+    "summary": "Upload a site",
+    "description": "Creates a site in the storage. What goes into it depends on the parameters:\n\nMethod: POST. Send an archive as `multipart/form-data`; without an archive GET works too.\n\nReference: references/api-sites.md#add",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "description": "Required. Site name, spaces at the edges are trimmed. HTML tags are removed, and quotation marks are stored as the codes `&#34;` and `&#39;`. An empty name causes the `add` error."
+         },
+         "type": {
+          "description": "Site type, see Site type. Default: `0`."
+         },
+         "glue": {
+          "description": "Visibility marker of a team site, see Visibility marker. Works in the `gang` workspace and in the `admin` workspace with the `gang` parameter. A positive value must be the ID of a member of that team, otherwise you get `wrong-glue`. Default: `0`."
+         },
+         "user": {
+          "description": "The `admin` workspace without `gang` only: ID of the user who owns the new site."
+         },
+         "gang": {
+          "description": "The `admin` workspace only: ID of the team that owns the new site."
+         },
+         "archive": {
+          "description": "ZIP archive of the site, a `multipart/form-data` field. Put the files in the root of the archive. If the whole site sits in one folder, we take the files out of it. Service folders and files in the root, such as `__MACOSX`, `.git` or `.DS_Store`, are dropped."
+         },
+         "url": {
+          "description": "Address the storage downloads the site from. Ignored if `archive` is sent."
+         }
+        },
+        "required": [
+         "name"
+        ]
+       }
+      },
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "description": "Required. Site name, spaces at the edges are trimmed. HTML tags are removed, and quotation marks are stored as the codes `&#34;` and `&#39;`. An empty name causes the `add` error."
+         },
+         "type": {
+          "description": "Site type, see Site type. Default: `0`."
+         },
+         "glue": {
+          "description": "Visibility marker of a team site, see Visibility marker. Works in the `gang` workspace and in the `admin` workspace with the `gang` parameter. A positive value must be the ID of a member of that team, otherwise you get `wrong-glue`. Default: `0`."
+         },
+         "user": {
+          "description": "The `admin` workspace without `gang` only: ID of the user who owns the new site."
+         },
+         "gang": {
+          "description": "The `admin` workspace only: ID of the team that owns the new site."
+         },
+         "archive": {
+          "description": "ZIP archive of the site, a `multipart/form-data` field. Put the files in the root of the archive. If the whole site sits in one folder, we take the files out of it. Service folders and files in the root, such as `__MACOSX`, `.git` or `.DS_Store`, are dropped."
+         },
+         "url": {
+          "description": "Address the storage downloads the site from. Ignored if `archive` is sent."
+         }
+        },
+        "required": [
+         "name"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "description": "Required. Site name, spaces at the edges are trimmed. HTML tags are removed, and quotation marks are stored as the codes `&#34;` and `&#39;`. An empty name causes the `add` error."
+         },
+         "type": {
+          "description": "Site type, see Site type. Default: `0`."
+         },
+         "glue": {
+          "description": "Visibility marker of a team site, see Visibility marker. Works in the `gang` workspace and in the `admin` workspace with the `gang` parameter. A positive value must be the ID of a member of that team, otherwise you get `wrong-glue`. Default: `0`."
+         },
+         "user": {
+          "description": "The `admin` workspace without `gang` only: ID of the user who owns the new site."
+         },
+         "gang": {
+          "description": "The `admin` workspace only: ID of the team that owns the new site."
+         },
+         "archive": {
+          "description": "ZIP archive of the site, a `multipart/form-data` field. Put the files in the root of the archive. If the whole site sits in one folder, we take the files out of it. Service folders and files in the root, such as `__MACOSX`, `.git` or `.DS_Store`, are dropped."
+         },
+         "url": {
+          "description": "Address the storage downloads the site from. Ignored if `archive` is sent."
+         }
+        },
+        "required": [
+         "name"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace: `user` (default), `gang` (`team`) or `admin`, see Workspaces and permissions."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The new site with the fields `id`, `user`, `gang`, `glue`, `name`, `type` and `path`, as in the site list. Here the site ID comes in the `id` field."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 42,
+          "user": 7,
+          "gang": 0,
+          "glue": 0,
+          "name": "Landing about insurance",
+          "type": 3,
+          "path": "3f/a1b2c3d4e5f6"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `user-required`, `wrong-glue`, `add`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
   },
-  "tags": [
-    {
-      "name": "Sites",
-      "description": "Landing page storage management. Storage server operations are fire-and-forget — the site record and storage are updated independently."
+  "/api/sites/edit.json": {
+   "get": {
+    "operationId": "sitesEditGet",
+    "summary": "Edit a site",
+    "description": "Changes the name, type and visibility marker of a site and can replace its files. Only the parameters you send are changed. A request with just `uid` answers `ok` and changes nothing. Without `archive` and `url` the storage is not touched, only the site record is updated. The owner of a personal site cannot be changed.\n\nMethod: POST. Send an archive as `multipart/form-data`; without an archive GET works too.\n\nReference: references/api-sites.md#edit",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace: `user` (default), `gang` (`team`) or `admin`, see Workspaces and permissions."
+     },
+     {
+      "name": "uid",
+      "in": "query",
+      "required": true,
+      "description": "Required. Site ID, also accepted as `sid`.",
+      "schema": {}
+     },
+     {
+      "name": "name",
+      "in": "query",
+      "description": "New name, cleaned as in Upload a site. If it is missing or empty, the name stays the same.",
+      "schema": {}
+     },
+     {
+      "name": "type",
+      "in": "query",
+      "description": "New site type, see Site type. If it is missing, the type stays the same.",
+      "schema": {}
+     },
+     {
+      "name": "glue",
+      "in": "query",
+      "description": "New visibility marker of a team site, see Visibility marker. Changed only if the parameter is in the request. Ignored for personal sites. A positive value must be the ID of a member of the site's team, otherwise you get `wrong-glue`.",
+      "schema": {}
+     },
+     {
+      "name": "archive",
+      "in": "query",
+      "description": "New ZIP archive, a `multipart/form-data` field, prepared as in Upload a site. It is unpacked into the site folder over the old files: files with the same names are replaced, the rest stay.",
+      "schema": {}
+     },
+     {
+      "name": "url",
+      "in": "query",
+      "description": "New address to download from. The site folder is emptied first, then the site is downloaded in the background on the same terms as in Upload a site. Ignored if `archive` is sent.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The site after the change, with the same fields as in the Upload a site response."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 43,
+          "user": 0,
+          "gang": 3,
+          "glue": -1,
+          "name": "Team landing 2",
+          "type": 3,
+          "path": "b8/0f9e8d7c6b5a"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `auth`, `wrong-glue`, `edit`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
     }
-  ]
+   },
+   "post": {
+    "operationId": "sitesEditPost",
+    "summary": "Edit a site",
+    "description": "Changes the name, type and visibility marker of a site and can replace its files. Only the parameters you send are changed. A request with just `uid` answers `ok` and changes nothing. Without `archive` and `url` the storage is not touched, only the site record is updated. The owner of a personal site cannot be changed.\n\nMethod: POST. Send an archive as `multipart/form-data`; without an archive GET works too.\n\nReference: references/api-sites.md#edit",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "uid": {
+          "description": "Required. Site ID, also accepted as `sid`."
+         },
+         "name": {
+          "description": "New name, cleaned as in Upload a site. If it is missing or empty, the name stays the same."
+         },
+         "type": {
+          "description": "New site type, see Site type. If it is missing, the type stays the same."
+         },
+         "glue": {
+          "description": "New visibility marker of a team site, see Visibility marker. Changed only if the parameter is in the request. Ignored for personal sites. A positive value must be the ID of a member of the site's team, otherwise you get `wrong-glue`."
+         },
+         "archive": {
+          "description": "New ZIP archive, a `multipart/form-data` field, prepared as in Upload a site. It is unpacked into the site folder over the old files: files with the same names are replaced, the rest stay."
+         },
+         "url": {
+          "description": "New address to download from. The site folder is emptied first, then the site is downloaded in the background on the same terms as in Upload a site. Ignored if `archive` is sent."
+         }
+        },
+        "required": [
+         "uid"
+        ]
+       }
+      },
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "uid": {
+          "description": "Required. Site ID, also accepted as `sid`."
+         },
+         "name": {
+          "description": "New name, cleaned as in Upload a site. If it is missing or empty, the name stays the same."
+         },
+         "type": {
+          "description": "New site type, see Site type. If it is missing, the type stays the same."
+         },
+         "glue": {
+          "description": "New visibility marker of a team site, see Visibility marker. Changed only if the parameter is in the request. Ignored for personal sites. A positive value must be the ID of a member of the site's team, otherwise you get `wrong-glue`."
+         },
+         "archive": {
+          "description": "New ZIP archive, a `multipart/form-data` field, prepared as in Upload a site. It is unpacked into the site folder over the old files: files with the same names are replaced, the rest stay."
+         },
+         "url": {
+          "description": "New address to download from. The site folder is emptied first, then the site is downloaded in the background on the same terms as in Upload a site. Ignored if `archive` is sent."
+         }
+        },
+        "required": [
+         "uid"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "uid": {
+          "description": "Required. Site ID, also accepted as `sid`."
+         },
+         "name": {
+          "description": "New name, cleaned as in Upload a site. If it is missing or empty, the name stays the same."
+         },
+         "type": {
+          "description": "New site type, see Site type. If it is missing, the type stays the same."
+         },
+         "glue": {
+          "description": "New visibility marker of a team site, see Visibility marker. Changed only if the parameter is in the request. Ignored for personal sites. A positive value must be the ID of a member of the site's team, otherwise you get `wrong-glue`."
+         },
+         "archive": {
+          "description": "New ZIP archive, a `multipart/form-data` field, prepared as in Upload a site. It is unpacked into the site folder over the old files: files with the same names are replaced, the rest stay."
+         },
+         "url": {
+          "description": "New address to download from. The site folder is emptied first, then the site is downloaded in the background on the same terms as in Upload a site. Ignored if `archive` is sent."
+         }
+        },
+        "required": [
+         "uid"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace: `user` (default), `gang` (`team`) or `admin`, see Workspaces and permissions."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The site after the change, with the same fields as in the Upload a site response."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 43,
+          "user": 0,
+          "gang": 3,
+          "glue": -1,
+          "name": "Team landing 2",
+          "type": 3,
+          "path": "b8/0f9e8d7c6b5a"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `auth`, `wrong-glue`, `edit`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/sites/del.json": {
+   "get": {
+    "operationId": "sitesDelGet",
+    "summary": "Delete a site",
+    "description": "Deletes the site record and its folder on the storage with all files. Flow ways and trafficback settings that use this site do not change and keep pointing to the deleted ID. So before deleting, replace the site in those flows.\n\nReference: references/api-sites.md#del",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace: `user` (default), `gang` (`team`) or `admin`, see Workspaces and permissions."
+     },
+     {
+      "name": "uid",
+      "in": "query",
+      "required": true,
+      "description": "Required. Site ID, also accepted as `sid`.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The deleted site, with the same fields as in the Upload a site response."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 42,
+          "user": 7,
+          "gang": 0,
+          "glue": 0,
+          "name": "Landing about insurance",
+          "type": 3,
+          "path": "3f/a1b2c3d4e5f6"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `auth`, `del`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "sitesDelPost",
+    "summary": "Delete a site",
+    "description": "Deletes the site record and its folder on the storage with all files. Flow ways and trafficback settings that use this site do not change and keep pointing to the deleted ID. So before deleting, replace the site in those flows.\n\nReference: references/api-sites.md#del",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "uid": {
+          "description": "Required. Site ID, also accepted as `sid`."
+         }
+        },
+        "required": [
+         "uid"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "uid": {
+          "description": "Required. Site ID, also accepted as `sid`."
+         }
+        },
+        "required": [
+         "uid"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace: `user` (default), `gang` (`team`) or `admin`, see Workspaces and permissions."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The deleted site, with the same fields as in the Upload a site response."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 42,
+          "user": 7,
+          "gang": 0,
+          "glue": 0,
+          "name": "Landing about insurance",
+          "type": 3,
+          "path": "3f/a1b2c3d4e5f6"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `auth`, `del`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/sites/download.json": {
+   "get": {
+    "operationId": "sitesDownloadGet",
+    "summary": "Download a site",
+    "description": "Returns a ZIP archive with all the site's files. On success the response is the archive itself, not JSON: code 200 with the headers `Content-Type: application/octet-stream` and `Content-Disposition: attachment; filename=site.zip`. On failure you get the usual JSON. To download a single file or folder, use Site files with the `get` action.\n\nReference: references/api-sites.md#download",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace: `user` (default), `gang` (`team`) or `admin`, see Workspaces and permissions."
+     },
+     {
+      "name": "uid",
+      "in": "query",
+      "required": true,
+      "description": "Required. Site ID, also accepted as `sid`.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The response or the file the reference describes.",
+      "content": {
+       "*/*": {}
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `auth`, `download`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "sitesDownloadPost",
+    "summary": "Download a site",
+    "description": "Returns a ZIP archive with all the site's files. On success the response is the archive itself, not JSON: code 200 with the headers `Content-Type: application/octet-stream` and `Content-Disposition: attachment; filename=site.zip`. On failure you get the usual JSON. To download a single file or folder, use Site files with the `get` action.\n\nReference: references/api-sites.md#download",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "uid": {
+          "description": "Required. Site ID, also accepted as `sid`."
+         }
+        },
+        "required": [
+         "uid"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "uid": {
+          "description": "Required. Site ID, also accepted as `sid`."
+         }
+        },
+        "required": [
+         "uid"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace: `user` (default), `gang` (`team`) or `admin`, see Workspaces and permissions."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The response or the file the reference describes.",
+      "content": {
+       "*/*": {}
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `auth`, `download`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/sites/manager.json": {
+   "get": {
+    "operationId": "sitesManagerGet",
+    "summary": "Site files",
+    "description": "A file manager for the site: lists folders, returns and saves files, creates and deletes files and folders. The `act` parameter picks the action, and `file` sets the path inside the site.\n\nMethod: GET or POST, the `put` action needs POST.\n\nReference: references/api-sites.md#manager",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace: `user` (default), `gang` (`team`) or `admin`, see Workspaces and permissions."
+     },
+     {
+      "name": "uid",
+      "in": "query",
+      "required": true,
+      "description": "Required. Site ID, also accepted as `sid`.",
+      "schema": {}
+     },
+     {
+      "name": "act",
+      "in": "query",
+      "required": true,
+      "description": "Required. Action: `dir`, `get`, `put`, `add`, `mkd` or `del`, see below.",
+      "schema": {}
+     },
+     {
+      "name": "file",
+      "in": "query",
+      "description": "Path to a file or folder inside the site, for example `index.html` or `css/style.css`. The path may contain Latin letters, digits, dot, hyphen and underscore, with folders separated by `/`. Not allowed: `/` at the start or end, spaces, empty parts and `..`. The path is up to 1024 characters, each name up to 255. An empty value or `.` means the site root, which only `dir` and `get` accept. A `.` part inside the path and the path `0` are refused too. The path is used as given, letter case included.",
+      "schema": {}
+     },
+     {
+      "name": "code",
+      "in": "query",
+      "description": "`put` only: the file text. Send it in the POST body, as a form or JSON; it is not read from the query string. An empty string makes an empty file.",
+      "schema": {}
+     },
+     {
+      "name": "upload",
+      "in": "query",
+      "description": "`put` only: a file, a `multipart/form-data` field. Use it instead of `code` for binary and large files. The name of the uploaded file is ignored: `file` sets the path.",
+      "schema": {}
+     },
+     {
+      "name": "zip",
+      "in": "query",
+      "description": "`get` of a folder only: any value adds `.zip` to the file name in the response header. For the site root `.zip` is always added.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The result of the action, see above."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "dir": [],
+          "file": [
+           {
+            "name": "style.css",
+            "time": 1767225600,
+            "size": 15
+           }
+          ]
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `auth`, `no-act`, `bad-act`, `bad-path`, `no-path`, `no-data`, `bad-data`, `failed`, `storage`, `no-file`, `is-file`, `is-dir`, `exist`, `no-access`, `bad-file`, `no-upload`, `bad-upload`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "sitesManagerPost",
+    "summary": "Site files",
+    "description": "A file manager for the site: lists folders, returns and saves files, creates and deletes files and folders. The `act` parameter picks the action, and `file` sets the path inside the site.\n\nMethod: GET or POST, the `put` action needs POST.\n\nReference: references/api-sites.md#manager",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "uid": {
+          "description": "Required. Site ID, also accepted as `sid`."
+         },
+         "act": {
+          "description": "Required. Action: `dir`, `get`, `put`, `add`, `mkd` or `del`, see below."
+         },
+         "file": {
+          "description": "Path to a file or folder inside the site, for example `index.html` or `css/style.css`. The path may contain Latin letters, digits, dot, hyphen and underscore, with folders separated by `/`. Not allowed: `/` at the start or end, spaces, empty parts and `..`. The path is up to 1024 characters, each name up to 255. An empty value or `.` means the site root, which only `dir` and `get` accept. A `.` part inside the path and the path `0` are refused too. The path is used as given, letter case included."
+         },
+         "code": {
+          "description": "`put` only: the file text. Send it in the POST body, as a form or JSON; it is not read from the query string. An empty string makes an empty file."
+         },
+         "upload": {
+          "description": "`put` only: a file, a `multipart/form-data` field. Use it instead of `code` for binary and large files. The name of the uploaded file is ignored: `file` sets the path."
+         },
+         "zip": {
+          "description": "`get` of a folder only: any value adds `.zip` to the file name in the response header. For the site root `.zip` is always added."
+         }
+        },
+        "required": [
+         "uid",
+         "act"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "uid": {
+          "description": "Required. Site ID, also accepted as `sid`."
+         },
+         "act": {
+          "description": "Required. Action: `dir`, `get`, `put`, `add`, `mkd` or `del`, see below."
+         },
+         "file": {
+          "description": "Path to a file or folder inside the site, for example `index.html` or `css/style.css`. The path may contain Latin letters, digits, dot, hyphen and underscore, with folders separated by `/`. Not allowed: `/` at the start or end, spaces, empty parts and `..`. The path is up to 1024 characters, each name up to 255. An empty value or `.` means the site root, which only `dir` and `get` accept. A `.` part inside the path and the path `0` are refused too. The path is used as given, letter case included."
+         },
+         "code": {
+          "description": "`put` only: the file text. Send it in the POST body, as a form or JSON; it is not read from the query string. An empty string makes an empty file."
+         },
+         "upload": {
+          "description": "`put` only: a file, a `multipart/form-data` field. Use it instead of `code` for binary and large files. The name of the uploaded file is ignored: `file` sets the path."
+         },
+         "zip": {
+          "description": "`get` of a folder only: any value adds `.zip` to the file name in the response header. For the site root `.zip` is always added."
+         }
+        },
+        "required": [
+         "uid",
+         "act"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace: `user` (default), `gang` (`team`) or `admin`, see Workspaces and permissions."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The result of the action, see above."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "dir": [],
+          "file": [
+           {
+            "name": "style.css",
+            "time": 1767225600,
+            "size": 15
+           }
+          ]
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `auth`, `no-act`, `bad-act`, `bad-path`, `no-path`, `no-data`, `bad-data`, `failed`, `storage`, `no-file`, `is-file`, `is-dir`, `exist`, `no-access`, `bad-file`, `no-upload`, `bad-upload`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {
+   "token": {
+    "type": "apiKey",
+    "in": "query",
+    "name": "id",
+    "description": "User ID and API key joined by a hyphen."
+   }
+  },
+  "schemas": {
+   "Error": {
+    "type": "object",
+    "required": [
+     "status",
+     "error"
+    ],
+    "properties": {
+     "status": {
+      "const": "error"
+     },
+     "error": {
+      "type": "string",
+      "description": "Error code."
+     }
+    }
+   }
+  }
+ }
 }

@@ -12,9 +12,10 @@ There are a number of system filters available to you that you can use on your s
 
 For optimal protection of your site from spurious traffic, we recommend using all available filters, that is, do not configure the "Filters" field at all.
 
+<a id="personal"></a>
 ## Personal blacklists
 
-You can create your own blacklists in the "[My filters](/filter-bl)" section. To create a new blacklist, give it a name and select a type:
+You can create your own blacklists in the "My filters" section. To create a new blacklist, give it a name and select a type:
 
 - **IP addresses** - used for single IPv4 address blocking.
 - **IP subnets** - used to block IPv4 address ranges.
@@ -43,14 +44,17 @@ Header blacklists have slightly different fields than address lists:
 
 After adding an item to the blacklist, it immediately starts working.
 
+> [!WARNING]
 > **Important!** Working with blacklists requires some technical knowledge. You need to understand what subnet size is in order to block addresses. You need to understand how regular expressions work in order to block headers.
 
+<a id="team"></a>
 ## Teamwork
 
 When working as part of an arbitration team, you can use shared team blacklists. By default, only team leads have access to edit them, but you can enable shared access for the entire team in the settings.
 
 Active team lists are available for selection by all team members. Default lists are automatically activated for the entire team, just like system lists.
 
+<a id="csv"></a>
 ## Import and export black lists
 
 You can export and import black lists in CSV format. File encoding - UTF-8, separator - commas, framing values - quotes. Each of the types of black lists works with its format. All lists use the same comments identifiers:
@@ -65,6 +69,7 @@ You can export and import black lists in CSV format. File encoding - UTF-8, sepa
 8. Bad request
 9. Bot
 
+<a id="ipv4"></a>
 ### IPv4 addresses
 
 The line of this list contains two fields: IP address and comment identifier.
@@ -73,6 +78,7 @@ The line of this list contains two fields: IP address and comment identifier.
 12.34.56.78,2
 ```
 
+<a id="ipv4net"></a>
 ### IPv4 subnets
 
 The line of this list contains three fields: IP address, subnet capacity and comment identifier.
@@ -81,7 +87,8 @@ The line of this list contains three fields: IP address, subnet capacity and com
 12.34.56.0,24,3
 ```
 
-### IPv6 addresses and subters
+<a id="ipv6"></a>
+### IPv6 addresses and subnets
 
 All IPv6 addresses are added as subnets. It is recommended to use subnet / 64. The address may be indicated both in full and in abbreviated form. The line of this list contains three fields: IPv6 address, subnet capacity and comment ID.
 
@@ -89,6 +96,7 @@ All IPv6 addresses are added as subnets. It is recommended to use subnet / 64. T
 2001:abcd::1,64,5
 ```
 
+<a id="headers"></a>
 ### Headers filter
 
 The line of this list contains three fields: the contents of the header, the header ID and the comment identifier.

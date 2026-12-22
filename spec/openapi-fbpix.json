@@ -1,854 +1,1653 @@
 {
-  "openapi": "3.1.0",
-  "info": {
-    "title": "AlterCPA — Facebook Pixel API (fbpix)",
-    "version": "1.0.0",
-    "description": "JSON CRUD API for the fbpix hack — server-side Facebook Conversions API (CAPI) pixels. A pixel matches leads by a chosen field/value and fires Facebook conversion events (new/hold/approve) to graph.facebook.com. Ownership is user XOR gang: a personal pixel has user>0, gang=0; a team pixel has user=0, gang>0. Authentication uses the id credential (id={user}-{key}); the pixel identifier is passed in the pb parameter. Editing is partial; activation is edit with the single active field. Available on AlterCPA Lite and Pro. Success is HTTP 200; an error is answered with the HTTP status of its error code (400 generic, 401 key/auth, 402 unpaid, 403 access/ban, 404 no-id/bad-id/not-found, 500 app/func/db; bot answers 418) and repeated in the X-API-Status and X-API-Error headers."
-  },
-  "servers": [
-    {
-      "url": "https://{tracker}",
-      "variables": {
-        "tracker": {
-          "default": "domain.com"
-        }
-      }
+ "openapi": "3.1.0",
+ "info": {
+  "title": "AlterCPA Lite API: fbpix",
+  "version": "1.0.0",
+  "description": "Generated from the reference pages. A parameter without a type has none stated there; nested response fields are described only in the reference. Outside /api a failure may come with HTTP status 200: read `status` and `error`."
+ },
+ "servers": [
+  {
+   "url": "https://{tracker}",
+   "variables": {
+    "tracker": {
+     "default": "domain.com",
+     "description": "The host of your tracker"
     }
-  ],
-  "security": [
-    {
-      "ApiToken": []
-    }
-  ],
-  "tags": [
-    {
-      "name": "fbpix",
-      "description": "Facebook Pixel management"
-    }
-  ],
-  "paths": {
-    "/api/fbpix/list.json": {
-      "get": {
-        "operationId": "fbpixList",
-        "summary": "Pixel list",
-        "tags": [
-          "fbpix"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          },
-          {
-            "$ref": "#/components/parameters/User"
-          },
-          {
-            "$ref": "#/components/parameters/Gang"
-          },
-          {
-            "name": "pixel",
-            "in": "query",
-            "schema": {
-              "type": "integer"
-            },
-            "description": "Filter by Facebook Pixel ID (exact match)"
-          },
-          {
-            "name": "sub",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Filter by matched lead field code"
-          },
-          {
-            "name": "value",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Filter by match value"
-          },
-          {
-            "name": "status",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 4
-            },
-            "description": "Filter by runtime health status"
-          },
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "default": 1
-            }
-          },
-          {
-            "name": "show",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "default": 50
-            },
-            "description": "Records per page; 0 returns all without pagination"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Paginated list of pixels keyed by pixel ID",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
-                    },
-                    "data": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "$ref": "#/components/schemas/PixelShort"
-                      }
-                    },
-                    "nav": {
-                      "$ref": "#/components/schemas/Nav"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "402": {
-            "$ref": "#/components/responses/PaymentRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    },
-    "/api/fbpix/show.json": {
-      "get": {
-        "operationId": "fbpixShow",
-        "summary": "Get pixel",
-        "tags": [
-          "fbpix"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          },
-          {
-            "$ref": "#/components/parameters/Pb"
-          },
-          {
-            "$ref": "#/components/parameters/User"
-          },
-          {
-            "$ref": "#/components/parameters/Gang"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Full pixel record",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PixelResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "402": {
-            "$ref": "#/components/responses/PaymentRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    },
-    "/api/fbpix/add.json": {
-      "post": {
-        "operationId": "fbpixAdd",
-        "summary": "Create pixel",
-        "tags": [
-          "fbpix"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          },
-          {
-            "$ref": "#/components/parameters/User"
-          },
-          {
-            "$ref": "#/components/parameters/Gang"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PixelAdd"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Created pixel",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PixelResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "402": {
-            "$ref": "#/components/responses/PaymentRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    },
-    "/api/fbpix/edit.json": {
-      "post": {
-        "operationId": "fbpixEdit",
-        "summary": "Edit pixel (partial)",
-        "tags": [
-          "fbpix"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          },
-          {
-            "$ref": "#/components/parameters/Pb"
-          },
-          {
-            "$ref": "#/components/parameters/User"
-          },
-          {
-            "$ref": "#/components/parameters/Gang"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PixelEdit"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated pixel",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PixelResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "402": {
-            "$ref": "#/components/responses/PaymentRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    },
-    "/api/fbpix/clone.json": {
-      "post": {
-        "operationId": "fbpixClone",
-        "summary": "Clone pixel under a new name",
-        "tags": [
-          "fbpix"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          },
-          {
-            "$ref": "#/components/parameters/Pb"
-          },
-          {
-            "$ref": "#/components/parameters/User"
-          },
-          {
-            "$ref": "#/components/parameters/Gang"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "name"
-                ],
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "description": "Name of the new pixel (written to comment)"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "New pixel",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PixelResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "402": {
-            "$ref": "#/components/responses/PaymentRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    },
-    "/api/fbpix/del.json": {
-      "post": {
-        "operationId": "fbpixDel",
-        "summary": "Delete pixel",
-        "tags": [
-          "fbpix"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          },
-          {
-            "$ref": "#/components/parameters/Pb"
-          },
-          {
-            "$ref": "#/components/parameters/User"
-          },
-          {
-            "$ref": "#/components/parameters/Gang"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Deleted pixel id",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
-                    },
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "integer"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "402": {
-            "$ref": "#/components/responses/PaymentRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    },
-    "/api/fbpix/events.json": {
-      "get": {
-        "operationId": "fbpixEvents",
-        "summary": "Facebook events reference",
-        "tags": [
-          "fbpix"
-        ],
-        "responses": {
-          "200": {
-            "description": "Array of Facebook event names",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
-                    },
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "402": {
-            "$ref": "#/components/responses/PaymentRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    },
-    "/api/fbpix/tags.json": {
-      "get": {
-        "operationId": "fbpixTags",
-        "summary": "Bindable lead fields reference",
-        "tags": [
-          "fbpix"
-        ],
-        "responses": {
-          "200": {
-            "description": "Map of field code to label",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
-                    },
-                    "data": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "string"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "402": {
-            "$ref": "#/components/responses/PaymentRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    },
-    "/api/fbpix/goals.json": {
-      "get": {
-        "operationId": "fbpixGoals",
-        "summary": "Conversion goals reference (scope-owned)",
-        "tags": [
-          "fbpix"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          },
-          {
-            "$ref": "#/components/parameters/User"
-          },
-          {
-            "$ref": "#/components/parameters/Gang"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Map of goal id to name (0 = No goal)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
-                    },
-                    "data": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "string"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "402": {
-            "$ref": "#/components/responses/PaymentRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    }
-  },
-  "components": {
-    "securitySchemes": {
-      "ApiToken": {
-        "type": "apiKey",
-        "in": "query",
-        "name": "id",
-        "description": "Credential in the form {user}-{key}, e.g. 123-abcde"
-      }
-    },
-    "parameters": {
-      "Scope": {
-        "name": "scope",
-        "in": "query",
-        "description": "Access scope; passed via GET only",
-        "schema": {
-          "type": "string",
-          "enum": [
-            "user",
-            "gang",
-            "team",
-            "admin",
-            "sys",
-            "system",
-            "all"
-          ],
-          "default": "user"
-        }
+   }
+  }
+ ],
+ "security": [
+  {
+   "token": []
+  }
+ ],
+ "paths": {
+  "/api/fbpix/list.json": {
+   "get": {
+    "operationId": "fbpixListGet",
+    "summary": "Pixel list",
+    "description": "Returns the pixels of the workspace, ordered by Facebook Pixel ID ascending.\n\nReference: references/api-fbpix.md#list",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
       },
-      "User": {
-        "name": "user",
-        "in": "query",
-        "description": "Owner user ID for admin scope",
-        "schema": {
-          "type": "integer"
-        }
-      },
-      "Gang": {
-        "name": "gang",
-        "in": "query",
-        "description": "Team ID for admin scope",
-        "schema": {
-          "type": "integer"
-        }
-      },
-      "Pb": {
-        "name": "pb",
-        "in": "query",
-        "required": true,
-        "description": "Numeric pixel identifier",
-        "schema": {
-          "type": "integer"
-        }
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "pixel",
+      "in": "query",
+      "description": "Only pixels with this Facebook Pixel ID.",
+      "schema": {}
+     },
+     {
+      "name": "sub",
+      "in": "query",
+      "description": "Only pixels with this tag.",
+      "schema": {}
+     },
+     {
+      "name": "value",
+      "in": "query",
+      "description": "Only pixels with this tag value.",
+      "schema": {}
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "description": "Only pixels with this sending result, `0` to `4`.",
+      "schema": {}
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "description": "Page number, starting from `1`. Default: `1`.",
+      "schema": {
+       "type": "integer"
       }
-    },
-    "headers": {
-      "XApiStatus": {
-        "schema": {
-          "type": "string",
-          "enum": [
-            "ok",
-            "error"
-          ]
-        },
-        "description": "Result status repeated from the body"
-      },
-      "XApiError": {
-        "schema": {
-          "type": "string"
-        },
-        "description": "Error code repeated from the body"
-      }
-    },
+     },
+     {
+      "name": "show",
+      "in": "query",
+      "description": "Pixels per page, `0` for all at once, without the `nav` field. Default: `50`.",
+      "schema": {}
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner user.",
+      "schema": {}
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner team.",
+      "schema": {}
+     }
+    ],
     "responses": {
-      "BadRequest": {
-        "description": "Function-level error (HTTP 400): scope, no-pixel, no-sub, no-token, no-name, bad-sub, bad-event; any error code not listed for another status.",
-        "headers": {
-          "X-API-Status": {
-            "$ref": "#/components/headers/XApiStatus"
-          },
-          "X-API-Error": {
-            "$ref": "#/components/headers/XApiError"
-          }
-        },
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ErrorResponse"
-            },
-            "example": {
-              "status": "error",
-              "error": "no-sub"
-            }
-          }
-        }
-      },
-      "Unauthorized": {
-        "description": "Error key (API key missing or wrong) or auth.",
-        "headers": {
-          "X-API-Status": {
-            "$ref": "#/components/headers/XApiStatus"
-          },
-          "X-API-Error": {
-            "$ref": "#/components/headers/XApiError"
-          }
-        },
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ErrorResponse"
-            },
-            "example": {
-              "status": "error",
-              "error": "key"
-            }
-          }
-        }
-      },
-      "PaymentRequired": {
-        "description": "Error unpaid (active subscription required).",
-        "headers": {
-          "X-API-Status": {
-            "$ref": "#/components/headers/XApiStatus"
-          },
-          "X-API-Error": {
-            "$ref": "#/components/headers/XApiError"
-          }
-        },
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ErrorResponse"
-            },
-            "example": {
-              "status": "error",
-              "error": "unpaid"
-            }
-          }
-        }
-      },
-      "Forbidden": {
-        "description": "Error ban (user banned or inactive) or access (pixel outside the scope).",
-        "headers": {
-          "X-API-Status": {
-            "$ref": "#/components/headers/XApiStatus"
-          },
-          "X-API-Error": {
-            "$ref": "#/components/headers/XApiError"
-          }
-        },
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ErrorResponse"
-            },
-            "example": {
-              "status": "error",
-              "error": "ban"
-            }
-          }
-        }
-      },
-      "NotFound": {
-        "description": "no-id (pb missing), not-found (pixel does not exist).",
-        "headers": {
-          "X-API-Status": {
-            "$ref": "#/components/headers/XApiStatus"
-          },
-          "X-API-Error": {
-            "$ref": "#/components/headers/XApiError"
-          }
-        },
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ErrorResponse"
-            },
-            "example": {
-              "status": "error",
-              "error": "not-found"
-            }
-          }
-        }
-      },
-      "ServerError": {
-        "description": "Error db (database failure); framework errors func/app.",
-        "headers": {
-          "X-API-Status": {
-            "$ref": "#/components/headers/XApiStatus"
-          },
-          "X-API-Error": {
-            "$ref": "#/components/headers/XApiError"
-          }
-        },
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ErrorResponse"
-            },
-            "example": {
-              "status": "error",
-              "error": "db"
-            }
-          }
-        }
-      }
-    },
-    "schemas": {
-      "ErrorResponse": {
-        "type": "object",
-        "required": [
-          "status",
-          "error"
-        ],
-        "properties": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
           "status": {
-            "type": "string",
-            "enum": [
-              "error"
-            ]
+           "description": "`ok` on success, `error` on failure."
           },
           "error": {
-            "type": "string",
-            "description": "scope, no-pixel, no-sub, no-token, no-name, bad-sub, bad-event, no-id, not-found, access, db"
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Short records keyed by the number of the pixel in the tracker. An empty list `[]` if nothing is found."
+          },
+          "nav": {
+           "description": "Pagination: `total`, `page`, `pages`, `show`."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "12": {
+           "id": 12,
+           "active": 1,
+           "status": 0,
+           "pixel": 1234567890123456,
+           "sub": "utms",
+           "value": "facebook",
+           "new": "Lead",
+           "hold": "AddToCart",
+           "approve": "Purchase",
+           "data": 1,
+           "noclick": 0,
+           "proxy": false,
+           "domain": "https://{host}/thanks",
+           "comment": "Offer 1"
+          }
+         },
+         "nav": {
+          "total": 1,
+          "page": 1,
+          "pages": 1,
+          "show": 10
+         }
         }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "fbpixListPost",
+    "summary": "Pixel list",
+    "description": "Returns the pixels of the workspace, ordered by Facebook Pixel ID ascending.\n\nReference: references/api-fbpix.md#list",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "pixel": {
+          "description": "Only pixels with this Facebook Pixel ID."
+         },
+         "sub": {
+          "description": "Only pixels with this tag."
+         },
+         "value": {
+          "description": "Only pixels with this tag value."
+         },
+         "status": {
+          "description": "Only pixels with this sending result, `0` to `4`."
+         },
+         "page": {
+          "type": "integer",
+          "description": "Page number, starting from `1`. Default: `1`."
+         },
+         "show": {
+          "description": "Pixels per page, `0` for all at once, without the `nav` field. Default: `50`."
+         },
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        }
+       }
       },
-      "Event": {
-        "type": "string",
-        "enum": [
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "pixel": {
+          "description": "Only pixels with this Facebook Pixel ID."
+         },
+         "sub": {
+          "description": "Only pixels with this tag."
+         },
+         "value": {
+          "description": "Only pixels with this tag value."
+         },
+         "status": {
+          "description": "Only pixels with this sending result, `0` to `4`."
+         },
+         "page": {
+          "type": "integer",
+          "description": "Page number, starting from `1`. Default: `1`."
+         },
+         "show": {
+          "description": "Pixels per page, `0` for all at once, without the `nav` field. Default: `50`."
+         },
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Short records keyed by the number of the pixel in the tracker. An empty list `[]` if nothing is found."
+          },
+          "nav": {
+           "description": "Pagination: `total`, `page`, `pages`, `show`."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "12": {
+           "id": 12,
+           "active": 1,
+           "status": 0,
+           "pixel": 1234567890123456,
+           "sub": "utms",
+           "value": "facebook",
+           "new": "Lead",
+           "hold": "AddToCart",
+           "approve": "Purchase",
+           "data": 1,
+           "noclick": 0,
+           "proxy": false,
+           "domain": "https://{host}/thanks",
+           "comment": "Offer 1"
+          }
+         },
+         "nav": {
+          "total": 1,
+          "page": 1,
+          "pages": 1,
+          "show": 10
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/fbpix/show.json": {
+   "get": {
+    "operationId": "fbpixShowGet",
+    "summary": "Get a pixel",
+    "description": "Returns the full record of one pixel.\n\nReference: references/api-fbpix.md#show",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "pb",
+      "in": "query",
+      "required": true,
+      "description": "Required. Number of the pixel in the tracker.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner user.",
+      "schema": {}
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner team.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Full record of the pixel."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12,
+          "active": 1,
+          "status": 0,
+          "pixel": 1234567890123456,
+          "sub": "utms",
+          "value": "facebook",
+          "new": "Lead",
+          "hold": "AddToCart",
+          "approve": "Purchase",
+          "data": 1,
+          "noclick": 0,
+          "proxy": false,
+          "domain": "https://{host}/thanks",
+          "comment": "Offer 1",
+          "user": 13,
+          "gang": 0,
+          "goal": [
+           1,
+           2
+          ],
+          "token": "PIXEL_TOKEN"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "fbpixShowPost",
+    "summary": "Get a pixel",
+    "description": "Returns the full record of one pixel.\n\nReference: references/api-fbpix.md#show",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "pb": {
+          "type": "integer",
+          "description": "Required. Number of the pixel in the tracker."
+         },
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        },
+        "required": [
+         "pb"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "pb": {
+          "type": "integer",
+          "description": "Required. Number of the pixel in the tracker."
+         },
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        },
+        "required": [
+         "pb"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Full record of the pixel."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12,
+          "active": 1,
+          "status": 0,
+          "pixel": 1234567890123456,
+          "sub": "utms",
+          "value": "facebook",
+          "new": "Lead",
+          "hold": "AddToCart",
+          "approve": "Purchase",
+          "data": 1,
+          "noclick": 0,
+          "proxy": false,
+          "domain": "https://{host}/thanks",
+          "comment": "Offer 1",
+          "user": 13,
+          "gang": 0,
+          "goal": [
+           1,
+           2
+          ],
+          "token": "PIXEL_TOKEN"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/fbpix/add.json": {
+   "get": {
+    "operationId": "fbpixAddGet",
+    "summary": "Create a pixel",
+    "description": "Creates a pixel in the workspace. A new pixel is always switched on.\n\nReference: references/api-fbpix.md#add",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "pixel",
+      "in": "query",
+      "required": true,
+      "description": "Required. Facebook Pixel ID, digits only: other characters are dropped.",
+      "schema": {}
+     },
+     {
+      "name": "sub",
+      "in": "query",
+      "required": true,
+      "description": "Required. Tag: a code from the tags function.",
+      "schema": {}
+     },
+     {
+      "name": "token",
+      "in": "query",
+      "required": true,
+      "description": "Required. Access token of the pixel for the Conversions API.",
+      "schema": {}
+     },
+     {
+      "name": "value",
+      "in": "query",
+      "description": "Value of the tag. Empty - the tag must equal the Pixel ID.",
+      "schema": {}
+     },
+     {
+      "name": "new",
+      "in": "query",
+      "description": "Event for a new lead, from events. Default: `Lead`, also when the value is empty.",
+      "schema": {}
+     },
+     {
+      "name": "hold",
+      "in": "query",
+      "description": "Event for hold. Empty - do not send.",
+      "schema": {}
+     },
+     {
+      "name": "approve",
+      "in": "query",
+      "description": "Event for approval. Empty - do not send.",
+      "schema": {}
+     },
+     {
+      "name": "goal",
+      "in": "query",
+      "description": "Goal numbers: `1,2` or a `goal[]` array. Empty - any goal.",
+      "schema": {}
+     },
+     {
+      "name": "data",
+      "in": "query",
+      "description": "`1` or `0`: whether to send hashed lead data. Default: `1`.",
+      "schema": {}
+     },
+     {
+      "name": "noclick",
+      "in": "query",
+      "description": "`1` or `0`: whether to send leads without a click ID. Default: `0`.",
+      "schema": {}
+     },
+     {
+      "name": "proxy",
+      "in": "query",
+      "description": "Proxy of this pixel: `proto://user:pass@host:port`, `host:port` or `host:port:user:pass`. The form with a scheme and no login does not work. The value is not checked. Without its own proxy the common proxy of the module or the tracker is used, if one is set.",
+      "schema": {}
+     },
+     {
+      "name": "domain",
+      "in": "query",
+      "description": "Page address for the event, with macros.",
+      "schema": {}
+     },
+     {
+      "name": "comment",
+      "in": "query",
+      "description": "Comment, the name of the pixel. `name` works too; if you pass both, `comment` is taken.",
+      "schema": {}
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner user.",
+      "schema": {}
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner team.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Full record of the new pixel."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12,
+          "active": 1,
+          "status": 0,
+          "pixel": 1234567890123456,
+          "sub": "utms",
+          "value": "facebook",
+          "new": "Lead",
+          "hold": "AddToCart",
+          "approve": "Purchase",
+          "data": 1,
+          "noclick": 0,
+          "proxy": false,
+          "domain": "",
+          "comment": "",
+          "user": 13,
+          "gang": 0,
+          "goal": [],
+          "token": "PIXEL_TOKEN"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-pixel`, `no-sub`, `no-token`, `bad-sub`, `bad-event`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "fbpixAddPost",
+    "summary": "Create a pixel",
+    "description": "Creates a pixel in the workspace. A new pixel is always switched on.\n\nReference: references/api-fbpix.md#add",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "pixel": {
+          "description": "Required. Facebook Pixel ID, digits only: other characters are dropped."
+         },
+         "sub": {
+          "description": "Required. Tag: a code from the tags function."
+         },
+         "token": {
+          "description": "Required. Access token of the pixel for the Conversions API."
+         },
+         "value": {
+          "description": "Value of the tag. Empty - the tag must equal the Pixel ID."
+         },
+         "new": {
+          "description": "Event for a new lead, from events. Default: `Lead`, also when the value is empty."
+         },
+         "hold": {
+          "description": "Event for hold. Empty - do not send."
+         },
+         "approve": {
+          "description": "Event for approval. Empty - do not send."
+         },
+         "goal": {
+          "description": "Goal numbers: `1,2` or a `goal[]` array. Empty - any goal."
+         },
+         "data": {
+          "description": "`1` or `0`: whether to send hashed lead data. Default: `1`."
+         },
+         "noclick": {
+          "description": "`1` or `0`: whether to send leads without a click ID. Default: `0`."
+         },
+         "proxy": {
+          "description": "Proxy of this pixel: `proto://user:pass@host:port`, `host:port` or `host:port:user:pass`. The form with a scheme and no login does not work. The value is not checked. Without its own proxy the common proxy of the module or the tracker is used, if one is set."
+         },
+         "domain": {
+          "description": "Page address for the event, with macros."
+         },
+         "comment": {
+          "description": "Comment, the name of the pixel. `name` works too; if you pass both, `comment` is taken."
+         },
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        },
+        "required": [
+         "pixel",
+         "sub",
+         "token"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "pixel": {
+          "description": "Required. Facebook Pixel ID, digits only: other characters are dropped."
+         },
+         "sub": {
+          "description": "Required. Tag: a code from the tags function."
+         },
+         "token": {
+          "description": "Required. Access token of the pixel for the Conversions API."
+         },
+         "value": {
+          "description": "Value of the tag. Empty - the tag must equal the Pixel ID."
+         },
+         "new": {
+          "description": "Event for a new lead, from events. Default: `Lead`, also when the value is empty."
+         },
+         "hold": {
+          "description": "Event for hold. Empty - do not send."
+         },
+         "approve": {
+          "description": "Event for approval. Empty - do not send."
+         },
+         "goal": {
+          "description": "Goal numbers: `1,2` or a `goal[]` array. Empty - any goal."
+         },
+         "data": {
+          "description": "`1` or `0`: whether to send hashed lead data. Default: `1`."
+         },
+         "noclick": {
+          "description": "`1` or `0`: whether to send leads without a click ID. Default: `0`."
+         },
+         "proxy": {
+          "description": "Proxy of this pixel: `proto://user:pass@host:port`, `host:port` or `host:port:user:pass`. The form with a scheme and no login does not work. The value is not checked. Without its own proxy the common proxy of the module or the tracker is used, if one is set."
+         },
+         "domain": {
+          "description": "Page address for the event, with macros."
+         },
+         "comment": {
+          "description": "Comment, the name of the pixel. `name` works too; if you pass both, `comment` is taken."
+         },
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        },
+        "required": [
+         "pixel",
+         "sub",
+         "token"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Full record of the new pixel."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12,
+          "active": 1,
+          "status": 0,
+          "pixel": 1234567890123456,
+          "sub": "utms",
+          "value": "facebook",
+          "new": "Lead",
+          "hold": "AddToCart",
+          "approve": "Purchase",
+          "data": 1,
+          "noclick": 0,
+          "proxy": false,
+          "domain": "",
+          "comment": "",
+          "user": 13,
+          "gang": 0,
+          "goal": [],
+          "token": "PIXEL_TOKEN"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-pixel`, `no-sub`, `no-token`, `bad-sub`, `bad-event`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/fbpix/edit.json": {
+   "get": {
+    "operationId": "fbpixEditGet",
+    "summary": "Edit a pixel",
+    "description": "Changes only the fields you pass. The same function pauses and resumes a pixel.\n\nReference: references/api-fbpix.md#edit",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "pb",
+      "in": "query",
+      "required": true,
+      "description": "Required. Number of the pixel in the tracker.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "active",
+      "in": "query",
+      "description": "`0` - pause, `1` - switch on.",
+      "schema": {}
+     },
+     {
+      "name": "pixel",
+      "in": "query",
+      "description": "As in Create a pixel.",
+      "schema": {}
+     },
+     {
+      "name": "sub",
+      "in": "query",
+      "description": "As in Create a pixel.",
+      "schema": {}
+     },
+     {
+      "name": "token",
+      "in": "query",
+      "description": "As in Create a pixel.",
+      "schema": {}
+     },
+     {
+      "name": "value",
+      "in": "query",
+      "description": "As in Create a pixel.",
+      "schema": {}
+     },
+     {
+      "name": "new",
+      "in": "query",
+      "description": "As in Create a pixel.",
+      "schema": {}
+     },
+     {
+      "name": "hold",
+      "in": "query",
+      "description": "As in Create a pixel.",
+      "schema": {}
+     },
+     {
+      "name": "approve",
+      "in": "query",
+      "description": "As in Create a pixel.",
+      "schema": {}
+     },
+     {
+      "name": "goal",
+      "in": "query",
+      "description": "As in Create a pixel.",
+      "schema": {}
+     },
+     {
+      "name": "data",
+      "in": "query",
+      "description": "As in Create a pixel.",
+      "schema": {}
+     },
+     {
+      "name": "noclick",
+      "in": "query",
+      "description": "As in Create a pixel.",
+      "schema": {}
+     },
+     {
+      "name": "proxy",
+      "in": "query",
+      "description": "As in Create a pixel.",
+      "schema": {}
+     },
+     {
+      "name": "domain",
+      "in": "query",
+      "description": "As in Create a pixel.",
+      "schema": {}
+     },
+     {
+      "name": "comment",
+      "in": "query",
+      "description": "As in Create a pixel.",
+      "schema": {}
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner user.",
+      "schema": {}
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner team.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Full record of the pixel after the change."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `bad-sub`, `bad-event`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "fbpixEditPost",
+    "summary": "Edit a pixel",
+    "description": "Changes only the fields you pass. The same function pauses and resumes a pixel.\n\nReference: references/api-fbpix.md#edit",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "pb": {
+          "type": "integer",
+          "description": "Required. Number of the pixel in the tracker."
+         },
+         "active": {
+          "description": "`0` - pause, `1` - switch on."
+         },
+         "pixel": {
+          "description": "As in Create a pixel."
+         },
+         "sub": {
+          "description": "As in Create a pixel."
+         },
+         "token": {
+          "description": "As in Create a pixel."
+         },
+         "value": {
+          "description": "As in Create a pixel."
+         },
+         "new": {
+          "description": "As in Create a pixel."
+         },
+         "hold": {
+          "description": "As in Create a pixel."
+         },
+         "approve": {
+          "description": "As in Create a pixel."
+         },
+         "goal": {
+          "description": "As in Create a pixel."
+         },
+         "data": {
+          "description": "As in Create a pixel."
+         },
+         "noclick": {
+          "description": "As in Create a pixel."
+         },
+         "proxy": {
+          "description": "As in Create a pixel."
+         },
+         "domain": {
+          "description": "As in Create a pixel."
+         },
+         "comment": {
+          "description": "As in Create a pixel."
+         },
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        },
+        "required": [
+         "pb"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "pb": {
+          "type": "integer",
+          "description": "Required. Number of the pixel in the tracker."
+         },
+         "active": {
+          "description": "`0` - pause, `1` - switch on."
+         },
+         "pixel": {
+          "description": "As in Create a pixel."
+         },
+         "sub": {
+          "description": "As in Create a pixel."
+         },
+         "token": {
+          "description": "As in Create a pixel."
+         },
+         "value": {
+          "description": "As in Create a pixel."
+         },
+         "new": {
+          "description": "As in Create a pixel."
+         },
+         "hold": {
+          "description": "As in Create a pixel."
+         },
+         "approve": {
+          "description": "As in Create a pixel."
+         },
+         "goal": {
+          "description": "As in Create a pixel."
+         },
+         "data": {
+          "description": "As in Create a pixel."
+         },
+         "noclick": {
+          "description": "As in Create a pixel."
+         },
+         "proxy": {
+          "description": "As in Create a pixel."
+         },
+         "domain": {
+          "description": "As in Create a pixel."
+         },
+         "comment": {
+          "description": "As in Create a pixel."
+         },
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        },
+        "required": [
+         "pb"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Full record of the pixel after the change."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `bad-sub`, `bad-event`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/fbpix/clone.json": {
+   "get": {
+    "operationId": "fbpixCloneGet",
+    "summary": "Clone a pixel",
+    "description": "Creates a copy of a pixel in the same workspace under a new name. The copy is switched on even if the original is paused, and its `status` is `0`.\n\nReference: references/api-fbpix.md#clone",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "pb",
+      "in": "query",
+      "required": true,
+      "description": "Required. Number of the pixel to copy.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "name",
+      "in": "query",
+      "required": true,
+      "description": "Required. Name of the copy, written to `comment`. The value `0` counts as empty.",
+      "schema": {}
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner user.",
+      "schema": {}
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner team.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Full record of the copy."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `no-name`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "fbpixClonePost",
+    "summary": "Clone a pixel",
+    "description": "Creates a copy of a pixel in the same workspace under a new name. The copy is switched on even if the original is paused, and its `status` is `0`.\n\nReference: references/api-fbpix.md#clone",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "pb": {
+          "type": "integer",
+          "description": "Required. Number of the pixel to copy."
+         },
+         "name": {
+          "description": "Required. Name of the copy, written to `comment`. The value `0` counts as empty."
+         },
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        },
+        "required": [
+         "pb",
+         "name"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "pb": {
+          "type": "integer",
+          "description": "Required. Number of the pixel to copy."
+         },
+         "name": {
+          "description": "Required. Name of the copy, written to `comment`. The value `0` counts as empty."
+         },
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        },
+        "required": [
+         "pb",
+         "name"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Full record of the copy."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `no-name`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/fbpix/del.json": {
+   "get": {
+    "operationId": "fbpixDelGet",
+    "summary": "Delete a pixel",
+    "description": "Deletes a pixel.\n\nReference: references/api-fbpix.md#del",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "pb",
+      "in": "query",
+      "required": true,
+      "description": "Required. Number of the pixel in the tracker.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner user.",
+      "schema": {}
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner team.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "An object with the `id` of the deleted pixel."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "fbpixDelPost",
+    "summary": "Delete a pixel",
+    "description": "Deletes a pixel.\n\nReference: references/api-fbpix.md#del",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "pb": {
+          "type": "integer",
+          "description": "Required. Number of the pixel in the tracker."
+         },
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        },
+        "required": [
+         "pb"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "pb": {
+          "type": "integer",
+          "description": "Required. Number of the pixel in the tracker."
+         },
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        },
+        "required": [
+         "pb"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "An object with the `id` of the deleted pixel."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/fbpix/events.json": {
+   "get": {
+    "operationId": "fbpixEventsGet",
+    "summary": "Facebook events",
+    "description": "Returns the event names that `new`, `hold` and `approve` accept. Letter case matters. The list is the same for everyone, `scope` is ignored.\n\nReference: references/api-fbpix.md#events",
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "data": {
+           "description": "List of event names."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": [
           "AddPaymentInfo",
           "AddToCart",
           "AddToWishlist",
@@ -866,291 +1665,386 @@
           "SubmitApplication",
           "Subscribe",
           "ViewContent"
-        ]
-      },
-      "Nav": {
-        "type": "object",
-        "properties": {
-          "total": {
-            "type": "integer"
-          },
-          "page": {
-            "type": "integer"
-          },
-          "pages": {
-            "type": "integer"
-          },
-          "show": {
-            "type": "integer"
-          }
+         ]
         }
-      },
-      "PixelShort": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "integer"
-          },
-          "active": {
-            "type": "integer",
-            "enum": [
-              0,
-              1
-            ]
-          },
-          "status": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 4,
-            "description": "Runtime health, read-only: 0 new, 1 ok, 2 invalid params, 3 token expired, 4 network error"
-          },
-          "pixel": {
-            "type": "integer",
-            "description": "Facebook Pixel ID"
-          },
-          "sub": {
-            "type": "string",
-            "description": "Matched lead field code"
-          },
-          "value": {
-            "type": "string",
-            "description": "Match value; empty means match on the Pixel ID"
-          },
-          "new": {
-            "type": "string"
-          },
-          "hold": {
-            "type": "string"
-          },
-          "approve": {
-            "type": "string"
-          },
-          "data": {
-            "type": "integer",
-            "enum": [
-              0,
-              1
-            ],
-            "description": "Send hashed PII"
-          },
-          "noclick": {
-            "type": "integer",
-            "enum": [
-              0,
-              1
-            ],
-            "description": "Fire without a click id"
-          },
-          "proxy": {
-            "type": "boolean",
-            "description": "Per-pixel proxy set"
-          },
-          "domain": {
-            "type": "string",
-            "description": "event_source_url template"
-          },
-          "comment": {
-            "type": "string",
-            "description": "Free-text label (the name)"
-          }
-        }
-      },
-      "PixelFull": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/PixelShort"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "user": {
-                "type": "integer"
-              },
-              "gang": {
-                "type": "integer"
-              },
-              "goal": {
-                "type": "array",
-                "items": {
-                  "type": "integer"
-                }
-              },
-              "token": {
-                "type": "string"
-              }
-            }
-          }
-        ]
-      },
-      "PixelResponse": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "ok"
-            ]
-          },
-          "data": {
-            "$ref": "#/components/schemas/PixelFull"
-          }
-        }
-      },
-      "PixelAdd": {
-        "type": "object",
-        "required": [
-          "pixel",
-          "sub",
-          "token"
-        ],
-        "properties": {
-          "pixel": {
-            "type": "integer",
-            "description": "Facebook Pixel ID"
-          },
-          "sub": {
-            "type": "string",
-            "description": "Lead field code to match on (see tags)"
-          },
-          "token": {
-            "type": "string",
-            "description": "Facebook CAPI access token"
-          },
-          "value": {
-            "type": "string"
-          },
-          "goal": {
-            "description": "Goal id or array of goal ids",
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "array",
-                "items": {
-                  "type": "integer"
-                }
-              }
-            ]
-          },
-          "proxy": {
-            "type": "string"
-          },
-          "data": {
-            "type": "integer",
-            "enum": [
-              0,
-              1
-            ],
-            "default": 1
-          },
-          "noclick": {
-            "type": "integer",
-            "enum": [
-              0,
-              1
-            ],
-            "default": 0
-          },
-          "new": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Event"
-              }
-            ],
-            "default": "Lead"
-          },
-          "hold": {
-            "$ref": "#/components/schemas/Event"
-          },
-          "approve": {
-            "$ref": "#/components/schemas/Event"
-          },
-          "domain": {
-            "type": "string"
-          },
-          "comment": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string",
-            "description": "Alias for comment"
-          }
-        }
-      },
-      "PixelEdit": {
-        "type": "object",
-        "description": "Partial — only sent fields are written. Owner fields and status are never written.",
-        "properties": {
-          "active": {
-            "type": "integer",
-            "enum": [
-              0,
-              1
-            ]
-          },
-          "pixel": {
-            "type": "integer"
-          },
-          "sub": {
-            "type": "string"
-          },
-          "value": {
-            "type": "string"
-          },
-          "goal": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "array",
-                "items": {
-                  "type": "integer"
-                }
-              }
-            ]
-          },
-          "token": {
-            "type": "string"
-          },
-          "proxy": {
-            "type": "string"
-          },
-          "data": {
-            "type": "integer",
-            "enum": [
-              0,
-              1
-            ]
-          },
-          "noclick": {
-            "type": "integer",
-            "enum": [
-              0,
-              1
-            ]
-          },
-          "new": {
-            "$ref": "#/components/schemas/Event"
-          },
-          "hold": {
-            "$ref": "#/components/schemas/Event"
-          },
-          "approve": {
-            "$ref": "#/components/schemas/Event"
-          },
-          "domain": {
-            "type": "string"
-          },
-          "comment": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          }
-        }
+       }
       }
+     },
+     "default": {
+      "description": "An error.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
     }
+   },
+   "post": {
+    "operationId": "fbpixEventsPost",
+    "summary": "Facebook events",
+    "description": "Returns the event names that `new`, `hold` and `approve` accept. Letter case matters. The list is the same for everyone, `scope` is ignored.\n\nReference: references/api-fbpix.md#events",
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "data": {
+           "description": "List of event names."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": [
+          "AddPaymentInfo",
+          "AddToCart",
+          "AddToWishlist",
+          "CompleteRegistration",
+          "Contact",
+          "CustomizeProduct",
+          "Donate",
+          "FindLocation",
+          "InitiateCheckout",
+          "Lead",
+          "Purchase",
+          "Schedule",
+          "Search",
+          "StartTrial",
+          "SubmitApplication",
+          "Subscribe",
+          "ViewContent"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/fbpix/tags.json": {
+   "get": {
+    "operationId": "fbpixTagsGet",
+    "summary": "Tags",
+    "description": "Returns the lead fields you can pass in `sub`. `scope` is ignored.\n\nReference: references/api-fbpix.md#tags",
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "data": {
+           "description": "An object: tag code - field name."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "utms": "utm_source",
+          "utmc": "utm_campaign",
+          "utmn": "utm_content",
+          "utmt": "utm_term",
+          "utmm": "utm_medium",
+          "utmd": "domain",
+          "subid": "subid",
+          "lead_data1": "data1",
+          "lead_data2": "data2",
+          "lead_data3": "data3",
+          "lead_data4": "data4",
+          "lead_data5": "data5",
+          "flow_id": "flow",
+          "way_id": "way"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "fbpixTagsPost",
+    "summary": "Tags",
+    "description": "Returns the lead fields you can pass in `sub`. `scope` is ignored.\n\nReference: references/api-fbpix.md#tags",
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "data": {
+           "description": "An object: tag code - field name."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "utms": "utm_source",
+          "utmc": "utm_campaign",
+          "utmn": "utm_content",
+          "utmt": "utm_term",
+          "utmm": "utm_medium",
+          "utmd": "domain",
+          "subid": "subid",
+          "lead_data1": "data1",
+          "lead_data2": "data2",
+          "lead_data3": "data3",
+          "lead_data4": "data4",
+          "lead_data5": "data5",
+          "flow_id": "flow",
+          "way_id": "way"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/fbpix/goals.json": {
+   "get": {
+    "operationId": "fbpixGoalsGet",
+    "summary": "Goals",
+    "description": "Returns the numbers and names of your goals for the `goal` parameter. Number `0` means leads without a goal.\n\nReference: references/api-fbpix.md#goals",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner user.",
+      "schema": {}
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "With `scope=admin`: ID of the owner team.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Names by goal number."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": [
+          "No goal",
+          "Registration",
+          "Deposit"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "fbpixGoalsPost",
+    "summary": "Goals",
+    "description": "Returns the numbers and names of your goals for the `goal` parameter. Number `0` means leads without a goal.\n\nReference: references/api-fbpix.md#goals",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        }
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "user": {
+          "description": "With `scope=admin`: ID of the owner user."
+         },
+         "gang": {
+          "description": "With `scope=admin`: ID of the owner team."
+         }
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace, see references/api.md#scope."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Names by goal number."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": [
+          "No goal",
+          "Registration",
+          "Deposit"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
   }
+ },
+ "components": {
+  "securitySchemes": {
+   "token": {
+    "type": "apiKey",
+    "in": "query",
+    "name": "id",
+    "description": "User ID and API key joined by a hyphen."
+   }
+  },
+  "schemas": {
+   "Error": {
+    "type": "object",
+    "required": [
+     "status",
+     "error"
+    ],
+    "properties": {
+     "status": {
+      "const": "error"
+     },
+     "error": {
+      "type": "string",
+      "description": "Error code."
+     }
+    }
+   }
+  }
+ }
 }

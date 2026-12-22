@@ -1,0 +1,4086 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "AlterCPA Lite API: gangs",
+  "version": "1.0.0",
+  "description": "Generated from the reference pages. A parameter without a type has none stated there; nested response fields are described only in the reference. Outside /api a failure may come with HTTP status 200: read `status` and `error`."
+ },
+ "servers": [
+  {
+   "url": "https://{tracker}",
+   "variables": {
+    "tracker": {
+     "default": "domain.com",
+     "description": "The host of your tracker"
+    }
+   }
+  }
+ ],
+ "security": [
+  {
+   "token": []
+  }
+ ],
+ "paths": {
+  "/api/gangs/postback.json": {
+   "get": {
+    "operationId": "gangsPostbackGet",
+    "summary": "Postback",
+    "description": "Creates a new lead or updates an existing one. This is the main function of the tracker. There are two ways to find the lead:\n\nReference: references/api-tracker.md#postback",
+    "parameters": [
+     {
+      "name": "click",
+      "in": "query",
+      "description": "Click ID. A click that is not stored has an ID starting with `x`: pass `uid` or `subid` with it, or you get `bad-click`. Such a lead gets the data of the flow and the way, not of a click.",
+      "schema": {}
+     },
+     {
+      "name": "flow",
+      "in": "query",
+      "description": "Flow character code. Required if `click` is not given: the lead is then looked up by the flow and `subid` (or `uid`).",
+      "schema": {}
+     },
+     {
+      "name": "uid",
+      "in": "query",
+      "description": "Lead ID on the advertiser's side. If a click has several leads, it picks the right one. If `subid` is not given, the flow's lead is also looked up by it. A `uid` that no lead of the click has creates one more lead.",
+      "schema": {}
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "description": "Lead status. Best sent as `new`, `hold`, `approve`, `cancel` or `trash`. Other words are recognized automatically, and you can define your own with the `stn`, `sth`, `sta`, `stc` and `stt` parameters. An unrecognized status leaves the status of an existing lead as it is.",
+      "schema": {}
+     },
+     {
+      "name": "goal",
+      "in": "query",
+      "description": "Code of a goal from the tracker settings. An unknown code removes the goal from the lead.",
+      "schema": {}
+     },
+     {
+      "name": "create",
+      "in": "query",
+      "description": "`1` - create a new lead on every postback.",
+      "schema": {}
+     },
+     {
+      "name": "price",
+      "in": "query",
+      "description": "Lead price (your commission).",
+      "schema": {}
+     },
+     {
+      "name": "addprice",
+      "in": "query",
+      "description": "Amount to add to the current lead price.",
+      "schema": {}
+     },
+     {
+      "name": "currency",
+      "in": "query",
+      "description": "ISO code of the price currency, three letters. Default: `usd`.",
+      "schema": {}
+     },
+     {
+      "name": "convert",
+      "in": "query",
+      "description": "ISO code of the currency to convert the price to. By default the price is not converted. If a code is unknown (here or in `currency`), the price and its currency stay as in the request, with no conversion.",
+      "schema": {}
+     },
+     {
+      "name": "cost",
+      "in": "query",
+      "description": "Amount of the lead's order. Not to be confused with your commission.",
+      "schema": {}
+     },
+     {
+      "name": "addcost",
+      "in": "query",
+      "description": "Amount to add to the current order amount.",
+      "schema": {}
+     },
+     {
+      "name": "costcur",
+      "in": "query",
+      "description": "ISO code of the order currency, three letters. Default: `usd`.",
+      "schema": {}
+     },
+     {
+      "name": "costconv",
+      "in": "query",
+      "description": "ISO code of the currency to convert the order amount to. By default it is not converted. Only `usd` gives a correct amount: with another code it is converted to US dollars but saved under that code. When `addcost` updates an existing lead, `costconv` works only together with `convert`.",
+      "schema": {}
+     },
+     {
+      "name": "name",
+      "in": "query",
+      "description": "Customer's name.",
+      "schema": {}
+     },
+     {
+      "name": "phone",
+      "in": "query",
+      "description": "Customer's phone. Only the digits are kept; the number is not checked.",
+      "schema": {}
+     },
+     {
+      "name": "email",
+      "in": "query",
+      "description": "Customer's email. Saved as is, without checks.",
+      "schema": {}
+     },
+     {
+      "name": "comment",
+      "in": "query",
+      "description": "Comment on the lead.",
+      "schema": {}
+     },
+     {
+      "name": "meta[xxx]",
+      "in": "query",
+      "description": "Custom lead field named `xxx`. When a lead is updated, new fields are added to the old ones and fields with the same name are replaced. In JSON, pass the fields as the `meta` object.",
+      "schema": {}
+     },
+     {
+      "name": "utm_source",
+      "in": "query",
+      "description": "UTM Source tag to use instead of the click's one.",
+      "schema": {}
+     },
+     {
+      "name": "utm_campaign",
+      "in": "query",
+      "description": "UTM Campaign tag to use instead of the click's one.",
+      "schema": {}
+     },
+     {
+      "name": "utm_content",
+      "in": "query",
+      "description": "UTM Content tag to use instead of the click's one.",
+      "schema": {}
+     },
+     {
+      "name": "utm_term",
+      "in": "query",
+      "description": "UTM Term tag to use instead of the click's one.",
+      "schema": {}
+     },
+     {
+      "name": "utm_medium",
+      "in": "query",
+      "description": "UTM Medium tag to use instead of the click's one.",
+      "schema": {}
+     },
+     {
+      "name": "subid",
+      "in": "query",
+      "description": "SubID tag to use instead of the click's one.",
+      "schema": {}
+     },
+     {
+      "name": "customer",
+      "in": "query",
+      "description": "Customer tag, for example a player or buyer ID.",
+      "schema": {}
+     },
+     {
+      "name": "domain",
+      "in": "query",
+      "description": "Domain to use instead of the click's one.",
+      "schema": {}
+     },
+     {
+      "name": "adid",
+      "in": "query",
+      "description": "Ad click ID to use instead of the click's one.",
+      "schema": {}
+     },
+     {
+      "name": "data1",
+      "in": "query",
+      "description": "Data 1 field to use instead of the click's one.",
+      "schema": {}
+     },
+     {
+      "name": "data2",
+      "in": "query",
+      "description": "Data 2 field to use instead of the click's one.",
+      "schema": {}
+     },
+     {
+      "name": "data3",
+      "in": "query",
+      "description": "Data 3 field to use instead of the click's one.",
+      "schema": {}
+     },
+     {
+      "name": "data4",
+      "in": "query",
+      "description": "Data 4 field to use instead of the click's one.",
+      "schema": {}
+     },
+     {
+      "name": "data5",
+      "in": "query",
+      "description": "Data 5 field to use instead of the click's one.",
+      "schema": {}
+     },
+     {
+      "name": "stn",
+      "in": "query",
+      "description": "Status or comma-separated list of statuses that mean a new lead.",
+      "schema": {}
+     },
+     {
+      "name": "sth",
+      "in": "query",
+      "description": "Status or comma-separated list of statuses that mean a lead on hold.",
+      "schema": {}
+     },
+     {
+      "name": "sta",
+      "in": "query",
+      "description": "Status or comma-separated list of statuses that mean an approved lead.",
+      "schema": {}
+     },
+     {
+      "name": "stc",
+      "in": "query",
+      "description": "Status or comma-separated list of statuses that mean a cancelled lead.",
+      "schema": {}
+     },
+     {
+      "name": "stt",
+      "in": "query",
+      "description": "Status or comma-separated list of statuses that mean trash.",
+      "schema": {}
+     },
+     {
+      "name": "ip",
+      "in": "query",
+      "description": "Lead IP address. Default: the click's IP. Used only when the lead is created.",
+      "schema": {}
+     },
+     {
+      "name": "geo",
+      "in": "query",
+      "description": "Lead country code, ISO, two letters. Default: the click's country; without a click it is determined by `ip`.",
+      "schema": {}
+     },
+     {
+      "name": "ua",
+      "in": "query",
+      "description": "Lead User-Agent, used to detect the OS and browser. Default: the click's User-Agent. Used only when the lead is created.",
+      "schema": {}
+     },
+     {
+      "name": "way",
+      "in": "query",
+      "description": "Numeric ID of the flow way. Used when a lead is created without a click.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "site",
+      "in": "query",
+      "description": "Numeric ID of the site. Used when a lead is created without a click.",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "id": {
+           "type": "integer",
+           "description": "Numeric ID of the lead created or updated."
+          },
+          "create": {
+           "description": "`true` if a new lead was created, `false` if an existing one was updated."
+          },
+          "stage": {
+           "description": "Current lead status: `new`, `hold`, `approve`, `cancel`, `trash`."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "id": 1337,
+         "create": true,
+         "stage": "new"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `access`, `bad-click`, `bad-flow`, `db`, `no-changes`, `no-click`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "gangsPostbackPost",
+    "summary": "Postback",
+    "description": "Creates a new lead or updates an existing one. This is the main function of the tracker. There are two ways to find the lead:\n\nReference: references/api-tracker.md#postback",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "click": {
+          "description": "Click ID. A click that is not stored has an ID starting with `x`: pass `uid` or `subid` with it, or you get `bad-click`. Such a lead gets the data of the flow and the way, not of a click."
+         },
+         "flow": {
+          "description": "Flow character code. Required if `click` is not given: the lead is then looked up by the flow and `subid` (or `uid`)."
+         },
+         "uid": {
+          "description": "Lead ID on the advertiser's side. If a click has several leads, it picks the right one. If `subid` is not given, the flow's lead is also looked up by it. A `uid` that no lead of the click has creates one more lead."
+         },
+         "status": {
+          "description": "Lead status. Best sent as `new`, `hold`, `approve`, `cancel` or `trash`. Other words are recognized automatically, and you can define your own with the `stn`, `sth`, `sta`, `stc` and `stt` parameters. An unrecognized status leaves the status of an existing lead as it is."
+         },
+         "goal": {
+          "description": "Code of a goal from the tracker settings. An unknown code removes the goal from the lead."
+         },
+         "create": {
+          "description": "`1` - create a new lead on every postback."
+         },
+         "price": {
+          "description": "Lead price (your commission)."
+         },
+         "addprice": {
+          "description": "Amount to add to the current lead price."
+         },
+         "currency": {
+          "description": "ISO code of the price currency, three letters. Default: `usd`."
+         },
+         "convert": {
+          "description": "ISO code of the currency to convert the price to. By default the price is not converted. If a code is unknown (here or in `currency`), the price and its currency stay as in the request, with no conversion."
+         },
+         "cost": {
+          "description": "Amount of the lead's order. Not to be confused with your commission."
+         },
+         "addcost": {
+          "description": "Amount to add to the current order amount."
+         },
+         "costcur": {
+          "description": "ISO code of the order currency, three letters. Default: `usd`."
+         },
+         "costconv": {
+          "description": "ISO code of the currency to convert the order amount to. By default it is not converted. Only `usd` gives a correct amount: with another code it is converted to US dollars but saved under that code. When `addcost` updates an existing lead, `costconv` works only together with `convert`."
+         },
+         "name": {
+          "description": "Customer's name."
+         },
+         "phone": {
+          "description": "Customer's phone. Only the digits are kept; the number is not checked."
+         },
+         "email": {
+          "description": "Customer's email. Saved as is, without checks."
+         },
+         "comment": {
+          "description": "Comment on the lead."
+         },
+         "meta[xxx]": {
+          "description": "Custom lead field named `xxx`. When a lead is updated, new fields are added to the old ones and fields with the same name are replaced. In JSON, pass the fields as the `meta` object."
+         },
+         "utm_source": {
+          "description": "UTM Source tag to use instead of the click's one."
+         },
+         "utm_campaign": {
+          "description": "UTM Campaign tag to use instead of the click's one."
+         },
+         "utm_content": {
+          "description": "UTM Content tag to use instead of the click's one."
+         },
+         "utm_term": {
+          "description": "UTM Term tag to use instead of the click's one."
+         },
+         "utm_medium": {
+          "description": "UTM Medium tag to use instead of the click's one."
+         },
+         "subid": {
+          "description": "SubID tag to use instead of the click's one."
+         },
+         "customer": {
+          "description": "Customer tag, for example a player or buyer ID."
+         },
+         "domain": {
+          "description": "Domain to use instead of the click's one."
+         },
+         "adid": {
+          "description": "Ad click ID to use instead of the click's one."
+         },
+         "data1": {
+          "description": "Data 1 field to use instead of the click's one."
+         },
+         "data2": {
+          "description": "Data 2 field to use instead of the click's one."
+         },
+         "data3": {
+          "description": "Data 3 field to use instead of the click's one."
+         },
+         "data4": {
+          "description": "Data 4 field to use instead of the click's one."
+         },
+         "data5": {
+          "description": "Data 5 field to use instead of the click's one."
+         },
+         "stn": {
+          "description": "Status or comma-separated list of statuses that mean a new lead."
+         },
+         "sth": {
+          "description": "Status or comma-separated list of statuses that mean a lead on hold."
+         },
+         "sta": {
+          "description": "Status or comma-separated list of statuses that mean an approved lead."
+         },
+         "stc": {
+          "description": "Status or comma-separated list of statuses that mean a cancelled lead."
+         },
+         "stt": {
+          "description": "Status or comma-separated list of statuses that mean trash."
+         },
+         "ip": {
+          "description": "Lead IP address. Default: the click's IP. Used only when the lead is created."
+         },
+         "geo": {
+          "description": "Lead country code, ISO, two letters. Default: the click's country; without a click it is determined by `ip`."
+         },
+         "ua": {
+          "description": "Lead User-Agent, used to detect the OS and browser. Default: the click's User-Agent. Used only when the lead is created."
+         },
+         "way": {
+          "type": "integer",
+          "description": "Numeric ID of the flow way. Used when a lead is created without a click."
+         },
+         "site": {
+          "type": "integer",
+          "description": "Numeric ID of the site. Used when a lead is created without a click."
+         }
+        }
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "click": {
+          "description": "Click ID. A click that is not stored has an ID starting with `x`: pass `uid` or `subid` with it, or you get `bad-click`. Such a lead gets the data of the flow and the way, not of a click."
+         },
+         "flow": {
+          "description": "Flow character code. Required if `click` is not given: the lead is then looked up by the flow and `subid` (or `uid`)."
+         },
+         "uid": {
+          "description": "Lead ID on the advertiser's side. If a click has several leads, it picks the right one. If `subid` is not given, the flow's lead is also looked up by it. A `uid` that no lead of the click has creates one more lead."
+         },
+         "status": {
+          "description": "Lead status. Best sent as `new`, `hold`, `approve`, `cancel` or `trash`. Other words are recognized automatically, and you can define your own with the `stn`, `sth`, `sta`, `stc` and `stt` parameters. An unrecognized status leaves the status of an existing lead as it is."
+         },
+         "goal": {
+          "description": "Code of a goal from the tracker settings. An unknown code removes the goal from the lead."
+         },
+         "create": {
+          "description": "`1` - create a new lead on every postback."
+         },
+         "price": {
+          "description": "Lead price (your commission)."
+         },
+         "addprice": {
+          "description": "Amount to add to the current lead price."
+         },
+         "currency": {
+          "description": "ISO code of the price currency, three letters. Default: `usd`."
+         },
+         "convert": {
+          "description": "ISO code of the currency to convert the price to. By default the price is not converted. If a code is unknown (here or in `currency`), the price and its currency stay as in the request, with no conversion."
+         },
+         "cost": {
+          "description": "Amount of the lead's order. Not to be confused with your commission."
+         },
+         "addcost": {
+          "description": "Amount to add to the current order amount."
+         },
+         "costcur": {
+          "description": "ISO code of the order currency, three letters. Default: `usd`."
+         },
+         "costconv": {
+          "description": "ISO code of the currency to convert the order amount to. By default it is not converted. Only `usd` gives a correct amount: with another code it is converted to US dollars but saved under that code. When `addcost` updates an existing lead, `costconv` works only together with `convert`."
+         },
+         "name": {
+          "description": "Customer's name."
+         },
+         "phone": {
+          "description": "Customer's phone. Only the digits are kept; the number is not checked."
+         },
+         "email": {
+          "description": "Customer's email. Saved as is, without checks."
+         },
+         "comment": {
+          "description": "Comment on the lead."
+         },
+         "meta[xxx]": {
+          "description": "Custom lead field named `xxx`. When a lead is updated, new fields are added to the old ones and fields with the same name are replaced. In JSON, pass the fields as the `meta` object."
+         },
+         "utm_source": {
+          "description": "UTM Source tag to use instead of the click's one."
+         },
+         "utm_campaign": {
+          "description": "UTM Campaign tag to use instead of the click's one."
+         },
+         "utm_content": {
+          "description": "UTM Content tag to use instead of the click's one."
+         },
+         "utm_term": {
+          "description": "UTM Term tag to use instead of the click's one."
+         },
+         "utm_medium": {
+          "description": "UTM Medium tag to use instead of the click's one."
+         },
+         "subid": {
+          "description": "SubID tag to use instead of the click's one."
+         },
+         "customer": {
+          "description": "Customer tag, for example a player or buyer ID."
+         },
+         "domain": {
+          "description": "Domain to use instead of the click's one."
+         },
+         "adid": {
+          "description": "Ad click ID to use instead of the click's one."
+         },
+         "data1": {
+          "description": "Data 1 field to use instead of the click's one."
+         },
+         "data2": {
+          "description": "Data 2 field to use instead of the click's one."
+         },
+         "data3": {
+          "description": "Data 3 field to use instead of the click's one."
+         },
+         "data4": {
+          "description": "Data 4 field to use instead of the click's one."
+         },
+         "data5": {
+          "description": "Data 5 field to use instead of the click's one."
+         },
+         "stn": {
+          "description": "Status or comma-separated list of statuses that mean a new lead."
+         },
+         "sth": {
+          "description": "Status or comma-separated list of statuses that mean a lead on hold."
+         },
+         "sta": {
+          "description": "Status or comma-separated list of statuses that mean an approved lead."
+         },
+         "stc": {
+          "description": "Status or comma-separated list of statuses that mean a cancelled lead."
+         },
+         "stt": {
+          "description": "Status or comma-separated list of statuses that mean trash."
+         },
+         "ip": {
+          "description": "Lead IP address. Default: the click's IP. Used only when the lead is created."
+         },
+         "geo": {
+          "description": "Lead country code, ISO, two letters. Default: the click's country; without a click it is determined by `ip`."
+         },
+         "ua": {
+          "description": "Lead User-Agent, used to detect the OS and browser. Default: the click's User-Agent. Used only when the lead is created."
+         },
+         "way": {
+          "type": "integer",
+          "description": "Numeric ID of the flow way. Used when a lead is created without a click."
+         },
+         "site": {
+          "type": "integer",
+          "description": "Numeric ID of the site. Used when a lead is created without a click."
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "id": {
+           "type": "integer",
+           "description": "Numeric ID of the lead created or updated."
+          },
+          "create": {
+           "description": "`true` if a new lead was created, `false` if an existing one was updated."
+          },
+          "stage": {
+           "description": "Current lead status: `new`, `hold`, `approve`, `cancel`, `trash`."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "id": 1337,
+         "create": true,
+         "stage": "new"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `access`, `bad-click`, `bad-flow`, `db`, `no-changes`, `no-click`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/gangs/spend.json": {
+   "get": {
+    "operationId": "gangsSpendGet",
+    "summary": "Spend import",
+    "description": "Sets the click price for the traffic that matches your conditions. ROI is calculated from these prices. A request needs a price (`cpc`, `cost` or `zero`) and at least one condition: dates, flow, way, country, domain or tags. The `valid`, `unique` and `filter` parameters do not count as conditions.\n\nReference: references/api-tracker.md#spend",
+    "parameters": [
+     {
+      "name": "cost",
+      "in": "query",
+      "description": "Total amount for all the clicks of the period. Split equally between the matching clicks.",
+      "schema": {}
+     },
+     {
+      "name": "cpc",
+      "in": "query",
+      "description": "Price of one click.",
+      "schema": {}
+     },
+     {
+      "name": "zero",
+      "in": "query",
+      "description": "`1` - reset the price of the matching clicks to zero. Pass it instead of `cpc` and `cost`.",
+      "schema": {}
+     },
+     {
+      "name": "from",
+      "in": "query",
+      "description": "Start of the period: `YYYY-MM-DD`, Unix Timestamp or another common date and time format, for example `2026-11-24 15:30:00`.",
+      "schema": {}
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "description": "End of the period, in the same formats as `from`.",
+      "schema": {}
+     },
+     {
+      "name": "flow",
+      "in": "query",
+      "description": "Flow character code. Several codes are separated by commas.",
+      "schema": {}
+     },
+     {
+      "name": "way",
+      "in": "query",
+      "description": "Numeric ID of the flow way. Several IDs are separated by commas.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "currency",
+      "in": "query",
+      "description": "ISO code of the click price currency, three letters. The names `curr` and `cur` are accepted too. Default: `usd`.",
+      "schema": {}
+     },
+     {
+      "name": "geo",
+      "in": "query",
+      "description": "Click country code, ISO, two letters.",
+      "schema": {}
+     },
+     {
+      "name": "domain",
+      "in": "query",
+      "description": "Domain the click came to.",
+      "schema": {}
+     },
+     {
+      "name": "utm_source",
+      "in": "query",
+      "description": "UTM Source tag of the click.",
+      "schema": {}
+     },
+     {
+      "name": "utm_campaign",
+      "in": "query",
+      "description": "UTM Campaign tag of the click.",
+      "schema": {}
+     },
+     {
+      "name": "utm_content",
+      "in": "query",
+      "description": "UTM Content tag of the click.",
+      "schema": {}
+     },
+     {
+      "name": "utm_term",
+      "in": "query",
+      "description": "UTM Term tag of the click.",
+      "schema": {}
+     },
+     {
+      "name": "utm_medium",
+      "in": "query",
+      "description": "UTM Medium tag of the click.",
+      "schema": {}
+     },
+     {
+      "name": "subid",
+      "in": "query",
+      "description": "SubID tag of the click.",
+      "schema": {}
+     },
+     {
+      "name": "customer",
+      "in": "query",
+      "description": "Customer tag of the click.",
+      "schema": {}
+     },
+     {
+      "name": "valid",
+      "in": "query",
+      "description": "Price only the target clicks that passed the filter.",
+      "schema": {}
+     },
+     {
+      "name": "unique",
+      "in": "query",
+      "description": "Price only unique clicks.",
+      "schema": {}
+     },
+     {
+      "name": "filter",
+      "in": "query",
+      "description": "Price only the clicks with this filter result, `1` to `7`, see Click list. `0` does not filter: for target clicks use `valid`.",
+      "schema": {}
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "User ID. In the team workspace it narrows the request to one member, in the `admin` workspace to one user. A system administrator may pass `user` without `scope` too: an ID picks that user, while `any`, `0` or an empty value means every user.",
+      "schema": {}
+     },
+     {
+      "name": "wm",
+      "in": "query",
+      "description": "Team member ID. The same as `user`, but takes priority over it. Team workspace only.",
+      "schema": {}
+     },
+     {
+      "name": "batch",
+      "in": "query",
+      "description": "Array of entries, each with its own price and conditions, see the example below. Accepted in a POST request only.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "ok": {
+           "description": "How many prices were set. A request without a batch sets one price, so you usually get `ok=1`. In a batch, each entry counts. A `cpc` or `zero` price counts as set even if no clicks match."
+          },
+          "bad": {
+           "description": "How many prices were not set. For example, a `cost` amount that matched no clicks."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "ok": 1,
+         "bad": 0
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `empty`, `scope`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "gangsSpendPost",
+    "summary": "Spend import",
+    "description": "Sets the click price for the traffic that matches your conditions. ROI is calculated from these prices. A request needs a price (`cpc`, `cost` or `zero`) and at least one condition: dates, flow, way, country, domain or tags. The `valid`, `unique` and `filter` parameters do not count as conditions.\n\nReference: references/api-tracker.md#spend",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "cost": {
+          "description": "Total amount for all the clicks of the period. Split equally between the matching clicks."
+         },
+         "cpc": {
+          "description": "Price of one click."
+         },
+         "zero": {
+          "description": "`1` - reset the price of the matching clicks to zero. Pass it instead of `cpc` and `cost`."
+         },
+         "from": {
+          "description": "Start of the period: `YYYY-MM-DD`, Unix Timestamp or another common date and time format, for example `2026-11-24 15:30:00`."
+         },
+         "to": {
+          "description": "End of the period, in the same formats as `from`."
+         },
+         "flow": {
+          "description": "Flow character code. Several codes are separated by commas."
+         },
+         "way": {
+          "type": "integer",
+          "description": "Numeric ID of the flow way. Several IDs are separated by commas."
+         },
+         "currency": {
+          "description": "ISO code of the click price currency, three letters. The names `curr` and `cur` are accepted too. Default: `usd`."
+         },
+         "geo": {
+          "description": "Click country code, ISO, two letters."
+         },
+         "domain": {
+          "description": "Domain the click came to."
+         },
+         "utm_source": {
+          "description": "UTM Source tag of the click."
+         },
+         "utm_campaign": {
+          "description": "UTM Campaign tag of the click."
+         },
+         "utm_content": {
+          "description": "UTM Content tag of the click."
+         },
+         "utm_term": {
+          "description": "UTM Term tag of the click."
+         },
+         "utm_medium": {
+          "description": "UTM Medium tag of the click."
+         },
+         "subid": {
+          "description": "SubID tag of the click."
+         },
+         "customer": {
+          "description": "Customer tag of the click."
+         },
+         "valid": {
+          "description": "Price only the target clicks that passed the filter."
+         },
+         "unique": {
+          "description": "Price only unique clicks."
+         },
+         "filter": {
+          "description": "Price only the clicks with this filter result, `1` to `7`, see Click list. `0` does not filter: for target clicks use `valid`."
+         },
+         "user": {
+          "description": "User ID. In the team workspace it narrows the request to one member, in the `admin` workspace to one user. A system administrator may pass `user` without `scope` too: an ID picks that user, while `any`, `0` or an empty value means every user."
+         },
+         "wm": {
+          "description": "Team member ID. The same as `user`, but takes priority over it. Team workspace only."
+         },
+         "batch": {
+          "description": "Array of entries, each with its own price and conditions, see the example below. Accepted in a POST request only."
+         }
+        }
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "cost": {
+          "description": "Total amount for all the clicks of the period. Split equally between the matching clicks."
+         },
+         "cpc": {
+          "description": "Price of one click."
+         },
+         "zero": {
+          "description": "`1` - reset the price of the matching clicks to zero. Pass it instead of `cpc` and `cost`."
+         },
+         "from": {
+          "description": "Start of the period: `YYYY-MM-DD`, Unix Timestamp or another common date and time format, for example `2026-11-24 15:30:00`."
+         },
+         "to": {
+          "description": "End of the period, in the same formats as `from`."
+         },
+         "flow": {
+          "description": "Flow character code. Several codes are separated by commas."
+         },
+         "way": {
+          "type": "integer",
+          "description": "Numeric ID of the flow way. Several IDs are separated by commas."
+         },
+         "currency": {
+          "description": "ISO code of the click price currency, three letters. The names `curr` and `cur` are accepted too. Default: `usd`."
+         },
+         "geo": {
+          "description": "Click country code, ISO, two letters."
+         },
+         "domain": {
+          "description": "Domain the click came to."
+         },
+         "utm_source": {
+          "description": "UTM Source tag of the click."
+         },
+         "utm_campaign": {
+          "description": "UTM Campaign tag of the click."
+         },
+         "utm_content": {
+          "description": "UTM Content tag of the click."
+         },
+         "utm_term": {
+          "description": "UTM Term tag of the click."
+         },
+         "utm_medium": {
+          "description": "UTM Medium tag of the click."
+         },
+         "subid": {
+          "description": "SubID tag of the click."
+         },
+         "customer": {
+          "description": "Customer tag of the click."
+         },
+         "valid": {
+          "description": "Price only the target clicks that passed the filter."
+         },
+         "unique": {
+          "description": "Price only unique clicks."
+         },
+         "filter": {
+          "description": "Price only the clicks with this filter result, `1` to `7`, see Click list. `0` does not filter: for target clicks use `valid`."
+         },
+         "user": {
+          "description": "User ID. In the team workspace it narrows the request to one member, in the `admin` workspace to one user. A system administrator may pass `user` without `scope` too: an ID picks that user, while `any`, `0` or an empty value means every user."
+         },
+         "wm": {
+          "description": "Team member ID. The same as `user`, but takes priority over it. Team workspace only."
+         },
+         "batch": {
+          "description": "Array of entries, each with its own price and conditions, see the example below. Accepted in a POST request only."
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "ok": {
+           "description": "How many prices were set. A request without a batch sets one price, so you usually get `ok=1`. In a batch, each entry counts. A `cpc` or `zero` price counts as set even if no clicks match."
+          },
+          "bad": {
+           "description": "How many prices were not set. For example, a `cost` amount that matched no clicks."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "ok": 1,
+         "bad": 0
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `empty`, `scope`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/gangs/leads.json": {
+   "get": {
+    "operationId": "gangsLeadsGet",
+    "summary": "Leads list",
+    "description": "Returns leads in the `leads` field. Without `show` you get all matching leads, up to 10000. Use `show` and `page` for pagination, `sort` and `order` for the order. Do not fetch more than a thousand leads at once: a 500 error means the request ran out of memory. If that happens, shorten the period or paginate.\n\nReference: references/api-stats.md#leads",
+    "parameters": [
+     {
+      "name": "from",
+      "in": "query",
+      "description": "Period start, `YYYY-MM-DD` in the tracker time zone.",
+      "schema": {}
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "description": "Period end, `YYYY-MM-DD` in the tracker time zone.",
+      "schema": {}
+     },
+     {
+      "name": "ufrom",
+      "in": "query",
+      "description": "Period start, Unix Timestamp.",
+      "schema": {}
+     },
+     {
+      "name": "uto",
+      "in": "query",
+      "description": "Period end, Unix Timestamp.",
+      "schema": {}
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "description": "Lead status, see the list below.",
+      "schema": {}
+     },
+     {
+      "name": "st",
+      "in": "query",
+      "description": "Lead status as a number: `1` new, `2` on hold, `3` approved, `4` declined, `5` trash.",
+      "schema": {}
+     },
+     {
+      "name": "geo",
+      "in": "query",
+      "description": "Lead country, two-letter ISO code.",
+      "schema": {}
+     },
+     {
+      "name": "flow",
+      "in": "query",
+      "description": "Flow character code.",
+      "schema": {}
+     },
+     {
+      "name": "f",
+      "in": "query",
+      "description": "Numeric flow ID.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "way",
+      "in": "query",
+      "description": "Way ID.",
+      "schema": {}
+     },
+     {
+      "name": "click",
+      "in": "query",
+      "description": "Character click ID.",
+      "schema": {}
+     },
+     {
+      "name": "c",
+      "in": "query",
+      "description": "Numeric click ID, the `id` of the click list.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "site",
+      "in": "query",
+      "description": "Site ID.",
+      "schema": {}
+     },
+     {
+      "name": "goal",
+      "in": "query",
+      "description": "Character code of an enabled goal. An unknown or disabled goal is ignored. The code is looked up in your goal settings, or in those of the member named in `user`. In the team and `admin` workspaces, pass `user` if members use different codes.",
+      "schema": {}
+     },
+     {
+      "name": "gl",
+      "in": "query",
+      "description": "Goal number, `1` to `5`; `0` - leads without a goal.",
+      "schema": {}
+     },
+     {
+      "name": "filter",
+      "in": "query",
+      "description": "Filter result, see the list below.",
+      "schema": {}
+     },
+     {
+      "name": "mobile",
+      "in": "query",
+      "description": "Traffic type: `0` - desktop, `1` - mobile.",
+      "schema": {}
+     },
+     {
+      "name": "os",
+      "in": "query",
+      "description": "Operating system ID, see the list below.",
+      "schema": {}
+     },
+     {
+      "name": "browser",
+      "in": "query",
+      "description": "Browser ID, see the list below.",
+      "schema": {}
+     },
+     {
+      "name": "hour",
+      "in": "query",
+      "description": "Hour the lead arrived, 0 to 23, in the same time zone as `from` and `to`.",
+      "schema": {}
+     },
+     {
+      "name": "domain",
+      "in": "query",
+      "description": "Domain the lead was sent from.",
+      "schema": {}
+     },
+     {
+      "name": "ip",
+      "in": "query",
+      "description": "Lead IP address.",
+      "schema": {}
+     },
+     {
+      "name": "utm_source",
+      "in": "query",
+      "description": "UTM Source tag.",
+      "schema": {}
+     },
+     {
+      "name": "utm_campaign",
+      "in": "query",
+      "description": "UTM Campaign tag.",
+      "schema": {}
+     },
+     {
+      "name": "utm_content",
+      "in": "query",
+      "description": "UTM Content tag.",
+      "schema": {}
+     },
+     {
+      "name": "utm_term",
+      "in": "query",
+      "description": "UTM Term tag.",
+      "schema": {}
+     },
+     {
+      "name": "utm_medium",
+      "in": "query",
+      "description": "UTM Medium tag.",
+      "schema": {}
+     },
+     {
+      "name": "subid",
+      "in": "query",
+      "description": "SubID tag.",
+      "schema": {}
+     },
+     {
+      "name": "customer",
+      "in": "query",
+      "description": "Customer tag.",
+      "schema": {}
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "description": "Field to sort by, see the list below. Without it, leads come in the order they were added.",
+      "schema": {}
+     },
+     {
+      "name": "order",
+      "in": "query",
+      "description": "Sort direction: `asc` or `desc`. Has no effect without `sort`. Default: `desc`.",
+      "schema": {}
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Team member ID. On the team URL, returns only this member's leads, see General rules.",
+      "schema": {}
+     },
+     {
+      "name": "show",
+      "in": "query",
+      "description": "Leads per page, at most `1000`. A larger value is cut to `1000`, and the response shows `1000`. Enables pagination. Without it, or with a value below `1`, you get all matching leads, up to 10000, and `show` is `-1` in the response.",
+      "schema": {}
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "description": "Page number, starting from `1`. Works together with `show`.",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "leads": {
+           "description": "Leads, the fields are described below."
+          },
+          "page": {
+           "description": "Current page number, as in the request. Default: `1`."
+          },
+          "show": {
+           "description": "Page size, at most `1000`, or `-1` if pagination was not requested."
+          },
+          "total": {
+           "type": "integer",
+           "description": "Number of matching leads. With pagination it is the full count, otherwise the number of leads returned."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`. The codes are listed below."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-gang`, `access`, `payment-required`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "gangsLeadsPost",
+    "summary": "Leads list",
+    "description": "Returns leads in the `leads` field. Without `show` you get all matching leads, up to 10000. Use `show` and `page` for pagination, `sort` and `order` for the order. Do not fetch more than a thousand leads at once: a 500 error means the request ran out of memory. If that happens, shorten the period or paginate.\n\nReference: references/api-stats.md#leads",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "from": {
+          "description": "Period start, `YYYY-MM-DD` in the tracker time zone."
+         },
+         "to": {
+          "description": "Period end, `YYYY-MM-DD` in the tracker time zone."
+         },
+         "ufrom": {
+          "description": "Period start, Unix Timestamp."
+         },
+         "uto": {
+          "description": "Period end, Unix Timestamp."
+         },
+         "status": {
+          "description": "Lead status, see the list below."
+         },
+         "st": {
+          "description": "Lead status as a number: `1` new, `2` on hold, `3` approved, `4` declined, `5` trash."
+         },
+         "geo": {
+          "description": "Lead country, two-letter ISO code."
+         },
+         "flow": {
+          "description": "Flow character code."
+         },
+         "f": {
+          "type": "integer",
+          "description": "Numeric flow ID."
+         },
+         "way": {
+          "description": "Way ID."
+         },
+         "click": {
+          "description": "Character click ID."
+         },
+         "c": {
+          "type": "integer",
+          "description": "Numeric click ID, the `id` of the click list."
+         },
+         "site": {
+          "description": "Site ID."
+         },
+         "goal": {
+          "description": "Character code of an enabled goal. An unknown or disabled goal is ignored. The code is looked up in your goal settings, or in those of the member named in `user`. In the team and `admin` workspaces, pass `user` if members use different codes."
+         },
+         "gl": {
+          "description": "Goal number, `1` to `5`; `0` - leads without a goal."
+         },
+         "filter": {
+          "description": "Filter result, see the list below."
+         },
+         "mobile": {
+          "description": "Traffic type: `0` - desktop, `1` - mobile."
+         },
+         "os": {
+          "description": "Operating system ID, see the list below."
+         },
+         "browser": {
+          "description": "Browser ID, see the list below."
+         },
+         "hour": {
+          "description": "Hour the lead arrived, 0 to 23, in the same time zone as `from` and `to`."
+         },
+         "domain": {
+          "description": "Domain the lead was sent from."
+         },
+         "ip": {
+          "description": "Lead IP address."
+         },
+         "utm_source": {
+          "description": "UTM Source tag."
+         },
+         "utm_campaign": {
+          "description": "UTM Campaign tag."
+         },
+         "utm_content": {
+          "description": "UTM Content tag."
+         },
+         "utm_term": {
+          "description": "UTM Term tag."
+         },
+         "utm_medium": {
+          "description": "UTM Medium tag."
+         },
+         "subid": {
+          "description": "SubID tag."
+         },
+         "customer": {
+          "description": "Customer tag."
+         },
+         "sort": {
+          "description": "Field to sort by, see the list below. Without it, leads come in the order they were added."
+         },
+         "order": {
+          "description": "Sort direction: `asc` or `desc`. Has no effect without `sort`. Default: `desc`."
+         },
+         "user": {
+          "description": "Team member ID. On the team URL, returns only this member's leads, see General rules."
+         },
+         "show": {
+          "description": "Leads per page, at most `1000`. A larger value is cut to `1000`, and the response shows `1000`. Enables pagination. Without it, or with a value below `1`, you get all matching leads, up to 10000, and `show` is `-1` in the response."
+         },
+         "page": {
+          "type": "integer",
+          "description": "Page number, starting from `1`. Works together with `show`."
+         }
+        }
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "from": {
+          "description": "Period start, `YYYY-MM-DD` in the tracker time zone."
+         },
+         "to": {
+          "description": "Period end, `YYYY-MM-DD` in the tracker time zone."
+         },
+         "ufrom": {
+          "description": "Period start, Unix Timestamp."
+         },
+         "uto": {
+          "description": "Period end, Unix Timestamp."
+         },
+         "status": {
+          "description": "Lead status, see the list below."
+         },
+         "st": {
+          "description": "Lead status as a number: `1` new, `2` on hold, `3` approved, `4` declined, `5` trash."
+         },
+         "geo": {
+          "description": "Lead country, two-letter ISO code."
+         },
+         "flow": {
+          "description": "Flow character code."
+         },
+         "f": {
+          "type": "integer",
+          "description": "Numeric flow ID."
+         },
+         "way": {
+          "description": "Way ID."
+         },
+         "click": {
+          "description": "Character click ID."
+         },
+         "c": {
+          "type": "integer",
+          "description": "Numeric click ID, the `id` of the click list."
+         },
+         "site": {
+          "description": "Site ID."
+         },
+         "goal": {
+          "description": "Character code of an enabled goal. An unknown or disabled goal is ignored. The code is looked up in your goal settings, or in those of the member named in `user`. In the team and `admin` workspaces, pass `user` if members use different codes."
+         },
+         "gl": {
+          "description": "Goal number, `1` to `5`; `0` - leads without a goal."
+         },
+         "filter": {
+          "description": "Filter result, see the list below."
+         },
+         "mobile": {
+          "description": "Traffic type: `0` - desktop, `1` - mobile."
+         },
+         "os": {
+          "description": "Operating system ID, see the list below."
+         },
+         "browser": {
+          "description": "Browser ID, see the list below."
+         },
+         "hour": {
+          "description": "Hour the lead arrived, 0 to 23, in the same time zone as `from` and `to`."
+         },
+         "domain": {
+          "description": "Domain the lead was sent from."
+         },
+         "ip": {
+          "description": "Lead IP address."
+         },
+         "utm_source": {
+          "description": "UTM Source tag."
+         },
+         "utm_campaign": {
+          "description": "UTM Campaign tag."
+         },
+         "utm_content": {
+          "description": "UTM Content tag."
+         },
+         "utm_term": {
+          "description": "UTM Term tag."
+         },
+         "utm_medium": {
+          "description": "UTM Medium tag."
+         },
+         "subid": {
+          "description": "SubID tag."
+         },
+         "customer": {
+          "description": "Customer tag."
+         },
+         "sort": {
+          "description": "Field to sort by, see the list below. Without it, leads come in the order they were added."
+         },
+         "order": {
+          "description": "Sort direction: `asc` or `desc`. Has no effect without `sort`. Default: `desc`."
+         },
+         "user": {
+          "description": "Team member ID. On the team URL, returns only this member's leads, see General rules."
+         },
+         "show": {
+          "description": "Leads per page, at most `1000`. A larger value is cut to `1000`, and the response shows `1000`. Enables pagination. Without it, or with a value below `1`, you get all matching leads, up to 10000, and `show` is `-1` in the response."
+         },
+         "page": {
+          "type": "integer",
+          "description": "Page number, starting from `1`. Works together with `show`."
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "leads": {
+           "description": "Leads, the fields are described below."
+          },
+          "page": {
+           "description": "Current page number, as in the request. Default: `1`."
+          },
+          "show": {
+           "description": "Page size, at most `1000`, or `-1` if pagination was not requested."
+          },
+          "total": {
+           "type": "integer",
+           "description": "Number of matching leads. With pagination it is the full count, otherwise the number of leads returned."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`. The codes are listed below."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-gang`, `access`, `payment-required`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/gangs/lead.json": {
+   "get": {
+    "operationId": "gangsLeadGet",
+    "summary": "Lead details",
+    "description": "Returns the full card of one lead by its ID, with the history of changes: how its status, price and check amount changed.\n\nReference: references/api-stats.md#lead",
+    "parameters": [
+     {
+      "name": "lead",
+      "in": "query",
+      "required": true,
+      "description": "Required. Lead ID.",
+      "schema": {}
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Team member ID. On the team URL, the lead must belong to this member.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`. The codes are listed below."
+          },
+          "data": {
+           "description": "The lead, the fields are described below."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 77,
+          "user": 13,
+          "gang": 0,
+          "time": 1760698200,
+          "date": 20261017,
+          "status": "approve",
+          "custom": "Confirmed",
+          "goal": "paid",
+          "price": 18,
+          "currency": "usd",
+          "source": {
+           "click": "c47be0913f6a28d5",
+           "uid": "c1vvkg272m16",
+           "flow": "8d2e6b1c0a94f375",
+           "way": 123,
+           "site": 42,
+           "siteurl": "https://meow.pro/c8/cfb72fe561f0/",
+           "filter": 0
+          },
+          "buyer": {
+           "name": "Hans",
+           "phone": "+49 (30) 226-511-83",
+           "email": "noreply@gmx.de",
+           "comment": "Confirmed on sunday",
+           "cost": 35,
+           "costcur": "eur"
+          },
+          "visitor": {
+           "ip": "12.34.56.78",
+           "geo": "de",
+           "mobile": 0,
+           "os": 2,
+           "browser": 4,
+           "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Safari/605.1.15"
+          },
+          "tags": {
+           "adid": "bf9d4aa8-4979-11ee-94c6-005056aec456",
+           "data1": "wj80b89eit8epaarikhe2oge",
+           "data2": false,
+           "data3": false,
+           "data4": false,
+           "data5": false,
+           "utm_source": "fb",
+           "utm_campaign": "1013444211662",
+           "utm_content": "432211555332166",
+           "utm_term": false,
+           "utm_medium": false,
+           "domain": "meow.pro",
+           "subid": "purr",
+           "customer": "vendoso"
+          },
+          "meta": {
+           "foo": "bar"
+          },
+          "changes": [
+           {
+            "id": 301,
+            "time": 1760698260,
+            "from": 1,
+            "to": 2,
+            "from_status": "new",
+            "to_status": "hold",
+            "price": 0,
+            "cost": 35
+           },
+           {
+            "id": 307,
+            "time": 1760698500,
+            "from": 2,
+            "to": 3,
+            "from_status": "hold",
+            "to_status": "approve",
+            "price": 18,
+            "cost": 35
+           }
+          ]
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `payment-required`, `no-lead`, `not-found`, `no-gang`, `access`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "gangsLeadPost",
+    "summary": "Lead details",
+    "description": "Returns the full card of one lead by its ID, with the history of changes: how its status, price and check amount changed.\n\nReference: references/api-stats.md#lead",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "lead": {
+          "description": "Required. Lead ID."
+         },
+         "user": {
+          "description": "Team member ID. On the team URL, the lead must belong to this member."
+         }
+        },
+        "required": [
+         "lead"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "lead": {
+          "description": "Required. Lead ID."
+         },
+         "user": {
+          "description": "Team member ID. On the team URL, the lead must belong to this member."
+         }
+        },
+        "required": [
+         "lead"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`. The codes are listed below."
+          },
+          "data": {
+           "description": "The lead, the fields are described below."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 77,
+          "user": 13,
+          "gang": 0,
+          "time": 1760698200,
+          "date": 20261017,
+          "status": "approve",
+          "custom": "Confirmed",
+          "goal": "paid",
+          "price": 18,
+          "currency": "usd",
+          "source": {
+           "click": "c47be0913f6a28d5",
+           "uid": "c1vvkg272m16",
+           "flow": "8d2e6b1c0a94f375",
+           "way": 123,
+           "site": 42,
+           "siteurl": "https://meow.pro/c8/cfb72fe561f0/",
+           "filter": 0
+          },
+          "buyer": {
+           "name": "Hans",
+           "phone": "+49 (30) 226-511-83",
+           "email": "noreply@gmx.de",
+           "comment": "Confirmed on sunday",
+           "cost": 35,
+           "costcur": "eur"
+          },
+          "visitor": {
+           "ip": "12.34.56.78",
+           "geo": "de",
+           "mobile": 0,
+           "os": 2,
+           "browser": 4,
+           "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Safari/605.1.15"
+          },
+          "tags": {
+           "adid": "bf9d4aa8-4979-11ee-94c6-005056aec456",
+           "data1": "wj80b89eit8epaarikhe2oge",
+           "data2": false,
+           "data3": false,
+           "data4": false,
+           "data5": false,
+           "utm_source": "fb",
+           "utm_campaign": "1013444211662",
+           "utm_content": "432211555332166",
+           "utm_term": false,
+           "utm_medium": false,
+           "domain": "meow.pro",
+           "subid": "purr",
+           "customer": "vendoso"
+          },
+          "meta": {
+           "foo": "bar"
+          },
+          "changes": [
+           {
+            "id": 301,
+            "time": 1760698260,
+            "from": 1,
+            "to": 2,
+            "from_status": "new",
+            "to_status": "hold",
+            "price": 0,
+            "cost": 35
+           },
+           {
+            "id": 307,
+            "time": 1760698500,
+            "from": 2,
+            "to": 3,
+            "from_status": "hold",
+            "to_status": "approve",
+            "price": 18,
+            "cost": 35
+           }
+          ]
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `payment-required`, `no-lead`, `not-found`, `no-gang`, `access`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/gangs/stats.json": {
+   "get": {
+    "operationId": "gangsStatsGet",
+    "summary": "Click statistics",
+    "description": "Returns a summary of clicks and leads for a period, grouped by the field you choose and broken down by goals. Goal and event statistics are added to the rows only when the data belongs to one user: your own data, or a request with `user`. Use `show` and `page` for pagination, `sort` and `order` for the row order. The whole result is sorted first and only then split into pages.\n\nReference: references/api-stats.md#stats",
+    "parameters": [
+     {
+      "name": "from",
+      "in": "query",
+      "required": true,
+      "description": "Required. Period start, `YYYY-MM-DD`.",
+      "schema": {}
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": true,
+      "description": "Required. Period end, `YYYY-MM-DD`.",
+      "schema": {}
+     },
+     {
+      "name": "tz",
+      "in": "query",
+      "description": "Report time zone, for example `Europe/Moscow`. Applies to the `from` and `to` dates, the `hour` filter and the `date` and `hour` groupings. An unknown zone gives the `bad-tz` error. Default: the tracker time zone.",
+      "schema": {}
+     },
+     {
+      "name": "item",
+      "in": "query",
+      "required": true,
+      "description": "Required. What to group by, see the list below.",
+      "schema": {}
+     },
+     {
+      "name": "geo",
+      "in": "query",
+      "description": "Lead country, two-letter ISO code.",
+      "schema": {}
+     },
+     {
+      "name": "flow",
+      "in": "query",
+      "description": "Flow character code.",
+      "schema": {}
+     },
+     {
+      "name": "f",
+      "in": "query",
+      "description": "Numeric flow ID, takes priority over `flow`.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "way",
+      "in": "query",
+      "description": "Way ID.",
+      "schema": {}
+     },
+     {
+      "name": "site",
+      "in": "query",
+      "description": "ID of the first-step or second-step site.",
+      "schema": {}
+     },
+     {
+      "name": "filter",
+      "in": "query",
+      "description": "Filter result, see the list below.",
+      "schema": {}
+     },
+     {
+      "name": "hour",
+      "in": "query",
+      "description": "Hour of the click and lead, 0 to 23, in the same time zone as `from` and `to`.",
+      "schema": {}
+     },
+     {
+      "name": "mobile",
+      "in": "query",
+      "description": "Traffic type: `0` - desktop, `1` - mobile.",
+      "schema": {}
+     },
+     {
+      "name": "os",
+      "in": "query",
+      "description": "Operating system ID, see the list below.",
+      "schema": {}
+     },
+     {
+      "name": "browser",
+      "in": "query",
+      "description": "Browser ID, see the list below.",
+      "schema": {}
+     },
+     {
+      "name": "domain",
+      "in": "query",
+      "description": "Domain the lead was sent from.",
+      "schema": {}
+     },
+     {
+      "name": "ip",
+      "in": "query",
+      "description": "Lead IP address.",
+      "schema": {}
+     },
+     {
+      "name": "utm_source",
+      "in": "query",
+      "description": "UTM Source tag.",
+      "schema": {}
+     },
+     {
+      "name": "utm_campaign",
+      "in": "query",
+      "description": "UTM Campaign tag.",
+      "schema": {}
+     },
+     {
+      "name": "utm_content",
+      "in": "query",
+      "description": "UTM Content tag.",
+      "schema": {}
+     },
+     {
+      "name": "utm_term",
+      "in": "query",
+      "description": "UTM Term tag.",
+      "schema": {}
+     },
+     {
+      "name": "utm_medium",
+      "in": "query",
+      "description": "UTM Medium tag.",
+      "schema": {}
+     },
+     {
+      "name": "customer",
+      "in": "query",
+      "description": "Customer tag.",
+      "schema": {}
+     },
+     {
+      "name": "subid",
+      "in": "query",
+      "description": "`subid` tag.",
+      "schema": {}
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Team member ID. On the team URL, counts this member only, see General rules.",
+      "schema": {}
+     },
+     {
+      "name": "currency",
+      "in": "query",
+      "description": "ISO currency code: earnings, check amounts and expenses are converted to it. The names `curr` and `cur` are accepted too. Without it, amounts in different currencies are added up as they are. With an unknown code, expenses come as `0`, and earnings and check amounts are converted to US dollars.",
+      "schema": {}
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "description": "Field to sort the rows by: `name`, `id`, `click`, `unique`, `spend`, `next`, `cn`, `ch`, `ca`, `cc`, `ct`, `cv`, `total`, `mt`, `mh`, `ma`, `mmt`, `mmh`, `mma`, `mct`, `mch`, `mca`, `ur`, `cr`, `crt`, `epc`, `epl`, `eplv`, `eplt`, `appr`, `app`, `per`, `cpc`, `cpa`, `cpv`, `cpl`, `profit` or `roi`. These are the field names of `stats`/`total` below. Any other value sorts by `name`. Without `sort`, dates go from newest to oldest, hours ascending, other groupings by name.",
+      "schema": {}
+     },
+     {
+      "name": "order",
+      "in": "query",
+      "description": "Sort direction: `asc` or `desc`. Has no effect without `sort`. Default: `desc`.",
+      "schema": {}
+     },
+     {
+      "name": "show",
+      "in": "query",
+      "description": "Rows per page. Enables pagination; `0` means `100`. Without it, you get all rows and `show` is `-1` in the response.",
+      "schema": {}
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "description": "Page number, starting from `1`. Works together with `show`.",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "stats": {
+           "description": "Statistics rows, the fields are described below. It is an object keyed by row ID. When the IDs run `0`, `1`, `2` without gaps (hours, for example), it comes as a JSON list. So iterate over the values and take the ID from the `id` field."
+          },
+          "total": {
+           "description": "Totals for the whole request, not just the current page."
+          },
+          "page": {
+           "description": "Current page number, as in the request. Default: `1`."
+          },
+          "show": {
+           "description": "Page size, or `-1` if pagination was not requested."
+          },
+          "items": {
+           "type": "integer",
+           "description": "Number of rows before pagination. Use it to count the pages."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`. The codes are listed below."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-gang`, `access`, `no-item`, `no-from`, `no-to`, `bad-tz`, `payment-required`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "gangsStatsPost",
+    "summary": "Click statistics",
+    "description": "Returns a summary of clicks and leads for a period, grouped by the field you choose and broken down by goals. Goal and event statistics are added to the rows only when the data belongs to one user: your own data, or a request with `user`. Use `show` and `page` for pagination, `sort` and `order` for the row order. The whole result is sorted first and only then split into pages.\n\nReference: references/api-stats.md#stats",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "from": {
+          "description": "Required. Period start, `YYYY-MM-DD`."
+         },
+         "to": {
+          "description": "Required. Period end, `YYYY-MM-DD`."
+         },
+         "tz": {
+          "description": "Report time zone, for example `Europe/Moscow`. Applies to the `from` and `to` dates, the `hour` filter and the `date` and `hour` groupings. An unknown zone gives the `bad-tz` error. Default: the tracker time zone."
+         },
+         "item": {
+          "description": "Required. What to group by, see the list below."
+         },
+         "geo": {
+          "description": "Lead country, two-letter ISO code."
+         },
+         "flow": {
+          "description": "Flow character code."
+         },
+         "f": {
+          "type": "integer",
+          "description": "Numeric flow ID, takes priority over `flow`."
+         },
+         "way": {
+          "description": "Way ID."
+         },
+         "site": {
+          "description": "ID of the first-step or second-step site."
+         },
+         "filter": {
+          "description": "Filter result, see the list below."
+         },
+         "hour": {
+          "description": "Hour of the click and lead, 0 to 23, in the same time zone as `from` and `to`."
+         },
+         "mobile": {
+          "description": "Traffic type: `0` - desktop, `1` - mobile."
+         },
+         "os": {
+          "description": "Operating system ID, see the list below."
+         },
+         "browser": {
+          "description": "Browser ID, see the list below."
+         },
+         "domain": {
+          "description": "Domain the lead was sent from."
+         },
+         "ip": {
+          "description": "Lead IP address."
+         },
+         "utm_source": {
+          "description": "UTM Source tag."
+         },
+         "utm_campaign": {
+          "description": "UTM Campaign tag."
+         },
+         "utm_content": {
+          "description": "UTM Content tag."
+         },
+         "utm_term": {
+          "description": "UTM Term tag."
+         },
+         "utm_medium": {
+          "description": "UTM Medium tag."
+         },
+         "customer": {
+          "description": "Customer tag."
+         },
+         "subid": {
+          "description": "`subid` tag."
+         },
+         "user": {
+          "description": "Team member ID. On the team URL, counts this member only, see General rules."
+         },
+         "currency": {
+          "description": "ISO currency code: earnings, check amounts and expenses are converted to it. The names `curr` and `cur` are accepted too. Without it, amounts in different currencies are added up as they are. With an unknown code, expenses come as `0`, and earnings and check amounts are converted to US dollars."
+         },
+         "sort": {
+          "description": "Field to sort the rows by: `name`, `id`, `click`, `unique`, `spend`, `next`, `cn`, `ch`, `ca`, `cc`, `ct`, `cv`, `total`, `mt`, `mh`, `ma`, `mmt`, `mmh`, `mma`, `mct`, `mch`, `mca`, `ur`, `cr`, `crt`, `epc`, `epl`, `eplv`, `eplt`, `appr`, `app`, `per`, `cpc`, `cpa`, `cpv`, `cpl`, `profit` or `roi`. These are the field names of `stats`/`total` below. Any other value sorts by `name`. Without `sort`, dates go from newest to oldest, hours ascending, other groupings by name."
+         },
+         "order": {
+          "description": "Sort direction: `asc` or `desc`. Has no effect without `sort`. Default: `desc`."
+         },
+         "show": {
+          "description": "Rows per page. Enables pagination; `0` means `100`. Without it, you get all rows and `show` is `-1` in the response."
+         },
+         "page": {
+          "type": "integer",
+          "description": "Page number, starting from `1`. Works together with `show`."
+         }
+        },
+        "required": [
+         "from",
+         "to",
+         "item"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "from": {
+          "description": "Required. Period start, `YYYY-MM-DD`."
+         },
+         "to": {
+          "description": "Required. Period end, `YYYY-MM-DD`."
+         },
+         "tz": {
+          "description": "Report time zone, for example `Europe/Moscow`. Applies to the `from` and `to` dates, the `hour` filter and the `date` and `hour` groupings. An unknown zone gives the `bad-tz` error. Default: the tracker time zone."
+         },
+         "item": {
+          "description": "Required. What to group by, see the list below."
+         },
+         "geo": {
+          "description": "Lead country, two-letter ISO code."
+         },
+         "flow": {
+          "description": "Flow character code."
+         },
+         "f": {
+          "type": "integer",
+          "description": "Numeric flow ID, takes priority over `flow`."
+         },
+         "way": {
+          "description": "Way ID."
+         },
+         "site": {
+          "description": "ID of the first-step or second-step site."
+         },
+         "filter": {
+          "description": "Filter result, see the list below."
+         },
+         "hour": {
+          "description": "Hour of the click and lead, 0 to 23, in the same time zone as `from` and `to`."
+         },
+         "mobile": {
+          "description": "Traffic type: `0` - desktop, `1` - mobile."
+         },
+         "os": {
+          "description": "Operating system ID, see the list below."
+         },
+         "browser": {
+          "description": "Browser ID, see the list below."
+         },
+         "domain": {
+          "description": "Domain the lead was sent from."
+         },
+         "ip": {
+          "description": "Lead IP address."
+         },
+         "utm_source": {
+          "description": "UTM Source tag."
+         },
+         "utm_campaign": {
+          "description": "UTM Campaign tag."
+         },
+         "utm_content": {
+          "description": "UTM Content tag."
+         },
+         "utm_term": {
+          "description": "UTM Term tag."
+         },
+         "utm_medium": {
+          "description": "UTM Medium tag."
+         },
+         "customer": {
+          "description": "Customer tag."
+         },
+         "subid": {
+          "description": "`subid` tag."
+         },
+         "user": {
+          "description": "Team member ID. On the team URL, counts this member only, see General rules."
+         },
+         "currency": {
+          "description": "ISO currency code: earnings, check amounts and expenses are converted to it. The names `curr` and `cur` are accepted too. Without it, amounts in different currencies are added up as they are. With an unknown code, expenses come as `0`, and earnings and check amounts are converted to US dollars."
+         },
+         "sort": {
+          "description": "Field to sort the rows by: `name`, `id`, `click`, `unique`, `spend`, `next`, `cn`, `ch`, `ca`, `cc`, `ct`, `cv`, `total`, `mt`, `mh`, `ma`, `mmt`, `mmh`, `mma`, `mct`, `mch`, `mca`, `ur`, `cr`, `crt`, `epc`, `epl`, `eplv`, `eplt`, `appr`, `app`, `per`, `cpc`, `cpa`, `cpv`, `cpl`, `profit` or `roi`. These are the field names of `stats`/`total` below. Any other value sorts by `name`. Without `sort`, dates go from newest to oldest, hours ascending, other groupings by name."
+         },
+         "order": {
+          "description": "Sort direction: `asc` or `desc`. Has no effect without `sort`. Default: `desc`."
+         },
+         "show": {
+          "description": "Rows per page. Enables pagination; `0` means `100`. Without it, you get all rows and `show` is `-1` in the response."
+         },
+         "page": {
+          "type": "integer",
+          "description": "Page number, starting from `1`. Works together with `show`."
+         }
+        },
+        "required": [
+         "from",
+         "to",
+         "item"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "stats": {
+           "description": "Statistics rows, the fields are described below. It is an object keyed by row ID. When the IDs run `0`, `1`, `2` without gaps (hours, for example), it comes as a JSON list. So iterate over the values and take the ID from the `id` field."
+          },
+          "total": {
+           "description": "Totals for the whole request, not just the current page."
+          },
+          "page": {
+           "description": "Current page number, as in the request. Default: `1`."
+          },
+          "show": {
+           "description": "Page size, or `-1` if pagination was not requested."
+          },
+          "items": {
+           "type": "integer",
+           "description": "Number of rows before pagination. Use it to count the pages."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`. The codes are listed below."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-gang`, `access`, `no-item`, `no-from`, `no-to`, `bad-tz`, `payment-required`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/gangs/clicks.json": {
+   "get": {
+    "operationId": "gangsClicksGet",
+    "summary": "Click list",
+    "description": "Returns clicks: every visit that reached a flow, with or without a lead. The clicks come in the `data` field, not in `leads` as in the leads list. Without `show` you get all matching clicks, up to 10000. Use `show` and `page` for pagination, `sort` and `order` for the order.\n\nReference: references/api-stats.md#clicks",
+    "parameters": [
+     {
+      "name": "from",
+      "in": "query",
+      "description": "Period start, `YYYY-MM-DD` in the tracker time zone.",
+      "schema": {}
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "description": "Period end, `YYYY-MM-DD` in the tracker time zone.",
+      "schema": {}
+     },
+     {
+      "name": "ufrom",
+      "in": "query",
+      "description": "Period start, Unix Timestamp.",
+      "schema": {}
+     },
+     {
+      "name": "uto",
+      "in": "query",
+      "description": "Period end, Unix Timestamp.",
+      "schema": {}
+     },
+     {
+      "name": "geo",
+      "in": "query",
+      "description": "Click country, two-letter ISO code.",
+      "schema": {}
+     },
+     {
+      "name": "ip",
+      "in": "query",
+      "description": "Click IP address.",
+      "schema": {}
+     },
+     {
+      "name": "flow",
+      "in": "query",
+      "description": "Flow character code.",
+      "schema": {}
+     },
+     {
+      "name": "f",
+      "in": "query",
+      "description": "Numeric flow ID.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "way",
+      "in": "query",
+      "description": "Way ID.",
+      "schema": {}
+     },
+     {
+      "name": "site",
+      "in": "query",
+      "description": "Site ID.",
+      "schema": {}
+     },
+     {
+      "name": "click",
+      "in": "query",
+      "description": "Character click ID.",
+      "schema": {}
+     },
+     {
+      "name": "filter",
+      "in": "query",
+      "description": "Filter result, see the list below.",
+      "schema": {}
+     },
+     {
+      "name": "mobile",
+      "in": "query",
+      "description": "Traffic type: `0` - desktop, `1` - mobile.",
+      "schema": {}
+     },
+     {
+      "name": "os",
+      "in": "query",
+      "description": "Operating system ID, see the list below.",
+      "schema": {}
+     },
+     {
+      "name": "browser",
+      "in": "query",
+      "description": "Browser ID, see the list below.",
+      "schema": {}
+     },
+     {
+      "name": "unique",
+      "in": "query",
+      "description": "`1` - unique clicks only, `0` - repeat clicks only.",
+      "schema": {}
+     },
+     {
+      "name": "next",
+      "in": "query",
+      "description": "`1` - clicks that moved to the second step, `0` - the rest.",
+      "schema": {}
+     },
+     {
+      "name": "hour",
+      "in": "query",
+      "description": "Hour of the click, 0 to 23, in the same time zone as `from` and `to`.",
+      "schema": {}
+     },
+     {
+      "name": "domain",
+      "in": "query",
+      "description": "Domain the click came from.",
+      "schema": {}
+     },
+     {
+      "name": "utm_source",
+      "in": "query",
+      "description": "UTM Source tag.",
+      "schema": {}
+     },
+     {
+      "name": "utm_campaign",
+      "in": "query",
+      "description": "UTM Campaign tag.",
+      "schema": {}
+     },
+     {
+      "name": "utm_content",
+      "in": "query",
+      "description": "UTM Content tag.",
+      "schema": {}
+     },
+     {
+      "name": "utm_term",
+      "in": "query",
+      "description": "UTM Term tag.",
+      "schema": {}
+     },
+     {
+      "name": "utm_medium",
+      "in": "query",
+      "description": "UTM Medium tag.",
+      "schema": {}
+     },
+     {
+      "name": "subid",
+      "in": "query",
+      "description": "SubID tag.",
+      "schema": {}
+     },
+     {
+      "name": "customer",
+      "in": "query",
+      "description": "Customer tag.",
+      "schema": {}
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "description": "Field to sort by, see the list below. Without it, clicks come in the order they were added.",
+      "schema": {}
+     },
+     {
+      "name": "order",
+      "in": "query",
+      "description": "Sort direction: `asc` or `desc`. Has no effect without `sort`. Default: `desc`.",
+      "schema": {}
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Team member ID. On the team URL, returns only this member's clicks, see General rules.",
+      "schema": {}
+     },
+     {
+      "name": "show",
+      "in": "query",
+      "description": "Clicks per page, at most `1000`. A larger value is cut to `1000`, and the response shows `1000`. Enables pagination. Without it, or with a value below `1`, you get all matching clicks, up to 10000, and `show` is `-1` in the response.",
+      "schema": {}
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "description": "Page number, starting from `1`. Works together with `show`.",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "data": {
+           "description": "Clicks, the fields are described below."
+          },
+          "page": {
+           "description": "Current page number, as in the request. Default: `1`."
+          },
+          "show": {
+           "description": "Page size, at most `1000`, or `-1` if pagination was not requested."
+          },
+          "total": {
+           "type": "integer",
+           "description": "Number of matching clicks. With pagination it is the full count, otherwise the number of clicks returned."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`. The codes are listed below."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-gang`, `access`, `payment-required`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "gangsClicksPost",
+    "summary": "Click list",
+    "description": "Returns clicks: every visit that reached a flow, with or without a lead. The clicks come in the `data` field, not in `leads` as in the leads list. Without `show` you get all matching clicks, up to 10000. Use `show` and `page` for pagination, `sort` and `order` for the order.\n\nReference: references/api-stats.md#clicks",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "from": {
+          "description": "Period start, `YYYY-MM-DD` in the tracker time zone."
+         },
+         "to": {
+          "description": "Period end, `YYYY-MM-DD` in the tracker time zone."
+         },
+         "ufrom": {
+          "description": "Period start, Unix Timestamp."
+         },
+         "uto": {
+          "description": "Period end, Unix Timestamp."
+         },
+         "geo": {
+          "description": "Click country, two-letter ISO code."
+         },
+         "ip": {
+          "description": "Click IP address."
+         },
+         "flow": {
+          "description": "Flow character code."
+         },
+         "f": {
+          "type": "integer",
+          "description": "Numeric flow ID."
+         },
+         "way": {
+          "description": "Way ID."
+         },
+         "site": {
+          "description": "Site ID."
+         },
+         "click": {
+          "description": "Character click ID."
+         },
+         "filter": {
+          "description": "Filter result, see the list below."
+         },
+         "mobile": {
+          "description": "Traffic type: `0` - desktop, `1` - mobile."
+         },
+         "os": {
+          "description": "Operating system ID, see the list below."
+         },
+         "browser": {
+          "description": "Browser ID, see the list below."
+         },
+         "unique": {
+          "description": "`1` - unique clicks only, `0` - repeat clicks only."
+         },
+         "next": {
+          "description": "`1` - clicks that moved to the second step, `0` - the rest."
+         },
+         "hour": {
+          "description": "Hour of the click, 0 to 23, in the same time zone as `from` and `to`."
+         },
+         "domain": {
+          "description": "Domain the click came from."
+         },
+         "utm_source": {
+          "description": "UTM Source tag."
+         },
+         "utm_campaign": {
+          "description": "UTM Campaign tag."
+         },
+         "utm_content": {
+          "description": "UTM Content tag."
+         },
+         "utm_term": {
+          "description": "UTM Term tag."
+         },
+         "utm_medium": {
+          "description": "UTM Medium tag."
+         },
+         "subid": {
+          "description": "SubID tag."
+         },
+         "customer": {
+          "description": "Customer tag."
+         },
+         "sort": {
+          "description": "Field to sort by, see the list below. Without it, clicks come in the order they were added."
+         },
+         "order": {
+          "description": "Sort direction: `asc` or `desc`. Has no effect without `sort`. Default: `desc`."
+         },
+         "user": {
+          "description": "Team member ID. On the team URL, returns only this member's clicks, see General rules."
+         },
+         "show": {
+          "description": "Clicks per page, at most `1000`. A larger value is cut to `1000`, and the response shows `1000`. Enables pagination. Without it, or with a value below `1`, you get all matching clicks, up to 10000, and `show` is `-1` in the response."
+         },
+         "page": {
+          "type": "integer",
+          "description": "Page number, starting from `1`. Works together with `show`."
+         }
+        }
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "from": {
+          "description": "Period start, `YYYY-MM-DD` in the tracker time zone."
+         },
+         "to": {
+          "description": "Period end, `YYYY-MM-DD` in the tracker time zone."
+         },
+         "ufrom": {
+          "description": "Period start, Unix Timestamp."
+         },
+         "uto": {
+          "description": "Period end, Unix Timestamp."
+         },
+         "geo": {
+          "description": "Click country, two-letter ISO code."
+         },
+         "ip": {
+          "description": "Click IP address."
+         },
+         "flow": {
+          "description": "Flow character code."
+         },
+         "f": {
+          "type": "integer",
+          "description": "Numeric flow ID."
+         },
+         "way": {
+          "description": "Way ID."
+         },
+         "site": {
+          "description": "Site ID."
+         },
+         "click": {
+          "description": "Character click ID."
+         },
+         "filter": {
+          "description": "Filter result, see the list below."
+         },
+         "mobile": {
+          "description": "Traffic type: `0` - desktop, `1` - mobile."
+         },
+         "os": {
+          "description": "Operating system ID, see the list below."
+         },
+         "browser": {
+          "description": "Browser ID, see the list below."
+         },
+         "unique": {
+          "description": "`1` - unique clicks only, `0` - repeat clicks only."
+         },
+         "next": {
+          "description": "`1` - clicks that moved to the second step, `0` - the rest."
+         },
+         "hour": {
+          "description": "Hour of the click, 0 to 23, in the same time zone as `from` and `to`."
+         },
+         "domain": {
+          "description": "Domain the click came from."
+         },
+         "utm_source": {
+          "description": "UTM Source tag."
+         },
+         "utm_campaign": {
+          "description": "UTM Campaign tag."
+         },
+         "utm_content": {
+          "description": "UTM Content tag."
+         },
+         "utm_term": {
+          "description": "UTM Term tag."
+         },
+         "utm_medium": {
+          "description": "UTM Medium tag."
+         },
+         "subid": {
+          "description": "SubID tag."
+         },
+         "customer": {
+          "description": "Customer tag."
+         },
+         "sort": {
+          "description": "Field to sort by, see the list below. Without it, clicks come in the order they were added."
+         },
+         "order": {
+          "description": "Sort direction: `asc` or `desc`. Has no effect without `sort`. Default: `desc`."
+         },
+         "user": {
+          "description": "Team member ID. On the team URL, returns only this member's clicks, see General rules."
+         },
+         "show": {
+          "description": "Clicks per page, at most `1000`. A larger value is cut to `1000`, and the response shows `1000`. Enables pagination. Without it, or with a value below `1`, you get all matching clicks, up to 10000, and `show` is `-1` in the response."
+         },
+         "page": {
+          "type": "integer",
+          "description": "Page number, starting from `1`. Works together with `show`."
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "data": {
+           "description": "Clicks, the fields are described below."
+          },
+          "page": {
+           "description": "Current page number, as in the request. Default: `1`."
+          },
+          "show": {
+           "description": "Page size, at most `1000`, or `-1` if pagination was not requested."
+          },
+          "total": {
+           "type": "integer",
+           "description": "Number of matching clicks. With pagination it is the full count, otherwise the number of clicks returned."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`. The codes are listed below."
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-gang`, `access`, `payment-required`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/gangs/info.json": {
+   "get": {
+    "operationId": "gangsInfoGet",
+    "summary": "Get the team",
+    "description": "Returns the card of your team. It takes no parameters.\n\nReference: references/api-team.md#info",
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Team card. If you have no team, it holds only `id`, which is `0`, and `make`: whether users may create teams themselves."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 3,
+          "name": "Night shift",
+          "boss": 7,
+          "admin": true,
+          "hide": false,
+          "home": true,
+          "users": true,
+          "stats": false,
+          "filter": true,
+          "descr": "<p>Our team</p>",
+          "members": [
+           {
+            "id": 7,
+            "name": "Anna",
+            "mail": "anna@example.com",
+            "admin": true,
+            "boss": true,
+            "ban": false,
+            "inactive": false
+           }
+          ],
+          "key": "3f9c1a7b5d2e48069b1c4a8e7f0d2c6a",
+          "url": "https://domain.com/gang-join/3/3f9c1a7b5d2e48069b1c4a8e7f0d2c6a"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "gangsInfoPost",
+    "summary": "Get the team",
+    "description": "Returns the card of your team. It takes no parameters.\n\nReference: references/api-team.md#info",
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Team card. If you have no team, it holds only `id`, which is `0`, and `make`: whether users may create teams themselves."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 3,
+          "name": "Night shift",
+          "boss": 7,
+          "admin": true,
+          "hide": false,
+          "home": true,
+          "users": true,
+          "stats": false,
+          "filter": true,
+          "descr": "<p>Our team</p>",
+          "members": [
+           {
+            "id": 7,
+            "name": "Anna",
+            "mail": "anna@example.com",
+            "admin": true,
+            "boss": true,
+            "ban": false,
+            "inactive": false
+           }
+          ],
+          "key": "3f9c1a7b5d2e48069b1c4a8e7f0d2c6a",
+          "url": "https://domain.com/gang-join/3/3f9c1a7b5d2e48069b1c4a8e7f0d2c6a"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/gangs/make.json": {
+   "get": {
+    "operationId": "gangsMakeGet",
+    "summary": "Create a team",
+    "description": "Creates a team. You become its main team lead and only member. The `home`, `users` and `filter` settings start on, `stats` starts off.\n\nReference: references/api-team.md#make",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "query",
+      "required": true,
+      "description": "Required. Team name, `1` to `100` characters. HTML tags and leading and trailing spaces are removed. Each quote becomes an HTML entity and counts as 5 characters.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Card of the new team."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 3,
+          "name": "Night shift",
+          "boss": 7,
+          "admin": true,
+          "hide": false,
+          "home": true,
+          "users": true,
+          "stats": false,
+          "filter": true,
+          "descr": "",
+          "members": [
+           {
+            "id": 7,
+            "name": "Anna",
+            "mail": "anna@example.com",
+            "admin": true,
+            "boss": true,
+            "ban": false,
+            "inactive": false
+           }
+          ],
+          "key": "3f9c1a7b5d2e48069b1c4a8e7f0d2c6a",
+          "url": "https://domain.com/gang-join/3/3f9c1a7b5d2e48069b1c4a8e7f0d2c6a"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `exists`, `hidden`, `bad-name`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "gangsMakePost",
+    "summary": "Create a team",
+    "description": "Creates a team. You become its main team lead and only member. The `home`, `users` and `filter` settings start on, `stats` starts off.\n\nReference: references/api-team.md#make",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "description": "Required. Team name, `1` to `100` characters. HTML tags and leading and trailing spaces are removed. Each quote becomes an HTML entity and counts as 5 characters."
+         }
+        },
+        "required": [
+         "name"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "description": "Required. Team name, `1` to `100` characters. HTML tags and leading and trailing spaces are removed. Each quote becomes an HTML entity and counts as 5 characters."
+         }
+        },
+        "required": [
+         "name"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Card of the new team."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 3,
+          "name": "Night shift",
+          "boss": 7,
+          "admin": true,
+          "hide": false,
+          "home": true,
+          "users": true,
+          "stats": false,
+          "filter": true,
+          "descr": "",
+          "members": [
+           {
+            "id": 7,
+            "name": "Anna",
+            "mail": "anna@example.com",
+            "admin": true,
+            "boss": true,
+            "ban": false,
+            "inactive": false
+           }
+          ],
+          "key": "3f9c1a7b5d2e48069b1c4a8e7f0d2c6a",
+          "url": "https://domain.com/gang-join/3/3f9c1a7b5d2e48069b1c4a8e7f0d2c6a"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `exists`, `hidden`, `bad-name`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/gangs/join.json": {
+   "get": {
+    "operationId": "gangsJoinGet",
+    "summary": "Join a team",
+    "description": "Adds you to a team by its ID and join key. The join link holds both values: it ends with `/gang-join/{gang}/{key}`. From then on the team leads see your clicks and leads, see How to join a team?.\n\nReference: references/api-team.md#join",
+    "parameters": [
+     {
+      "name": "gang",
+      "in": "query",
+      "required": true,
+      "description": "Required. Team ID.",
+      "schema": {}
+     },
+     {
+      "name": "key",
+      "in": "query",
+      "required": true,
+      "description": "Required. Join key, letter case does not matter.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Card of the team. If its page is closed to you, only the fields from `id` to `filter`."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 3,
+          "name": "Night shift",
+          "boss": 7,
+          "admin": false,
+          "hide": false,
+          "home": true,
+          "users": true,
+          "stats": false,
+          "filter": true,
+          "descr": "<p>Our team</p>",
+          "members": [
+           {
+            "id": 7,
+            "name": "Anna",
+            "mail": "anna@example.com"
+           },
+           {
+            "id": 12,
+            "name": "Boris",
+            "mail": "boris@example.com"
+           }
+          ]
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `exists`, `no-gang`, `bad-key`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "gangsJoinPost",
+    "summary": "Join a team",
+    "description": "Adds you to a team by its ID and join key. The join link holds both values: it ends with `/gang-join/{gang}/{key}`. From then on the team leads see your clicks and leads, see How to join a team?.\n\nReference: references/api-team.md#join",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "gang": {
+          "description": "Required. Team ID."
+         },
+         "key": {
+          "description": "Required. Join key, letter case does not matter."
+         }
+        },
+        "required": [
+         "gang",
+         "key"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "gang": {
+          "description": "Required. Team ID."
+         },
+         "key": {
+          "description": "Required. Join key, letter case does not matter."
+         }
+        },
+        "required": [
+         "gang",
+         "key"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Card of the team. If its page is closed to you, only the fields from `id` to `filter`."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 3,
+          "name": "Night shift",
+          "boss": 7,
+          "admin": false,
+          "hide": false,
+          "home": true,
+          "users": true,
+          "stats": false,
+          "filter": true,
+          "descr": "<p>Our team</p>",
+          "members": [
+           {
+            "id": 7,
+            "name": "Anna",
+            "mail": "anna@example.com"
+           },
+           {
+            "id": 12,
+            "name": "Boris",
+            "mail": "boris@example.com"
+           }
+          ]
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `exists`, `no-gang`, `bad-key`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/gangs/leave.json": {
+   "get": {
+    "operationId": "gangsLeaveGet",
+    "summary": "Leave the team",
+    "description": "Takes you out of the team. It takes no parameters. Clicks and leads you got while in the team stay available to its team leads, see Creating an arbitration team.\n\nReference: references/api-team.md#leave",
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          }
+         }
+        },
+        "example": {
+         "status": "ok"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `no-gang`, `hidden`, `access`, `admin`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "gangsLeavePost",
+    "summary": "Leave the team",
+    "description": "Takes you out of the team. It takes no parameters. Clicks and leads you got while in the team stay available to its team leads, see Creating an arbitration team.\n\nReference: references/api-team.md#leave",
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          }
+         }
+        },
+        "example": {
+         "status": "ok"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `no-gang`, `hidden`, `access`, `admin`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/gangs/edit.json": {
+   "get": {
+    "operationId": "gangsEditGet",
+    "summary": "Change the settings",
+    "description": "Changes the team settings; team leads only. Only the parameters you send change, and at least one is required. If any of them fails validation, nothing changes.\n\nReference: references/api-team.md#edit",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "query",
+      "description": "New name, under the same rules as in Create a team.",
+      "schema": {}
+     },
+     {
+      "name": "descr",
+      "in": "query",
+      "description": "Team description, HTML. An empty string deletes it. Markup with no text, images, audio or video is also saved as empty.",
+      "schema": {}
+     },
+     {
+      "name": "home",
+      "in": "query",
+      "description": "Open the team page with its description to every member. Without this, a member cannot leave either.",
+      "schema": {}
+     },
+     {
+      "name": "users",
+      "in": "query",
+      "description": "Open the list of members to every member.",
+      "schema": {}
+     },
+     {
+      "name": "stats",
+      "in": "query",
+      "description": "Open the team statistics in the account to every member. The team API functions stay available to team leads only.",
+      "schema": {}
+     },
+     {
+      "name": "filter",
+      "in": "query",
+      "description": "Open the team blacklists to every member. Ignored if filtering is switched off on the tracker.",
+      "schema": {}
+     },
+     {
+      "name": "admin",
+      "in": "query",
+      "description": "New list of team leads: member IDs as an `admin[]` array or comma-separated. The main team lead and you always stay; others not listed lose the role. An empty value leaves only you and the main one. Non-numeric items are skipped.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Updated team card."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 3,
+          "name": "Night shift",
+          "boss": 7,
+          "admin": true,
+          "hide": false,
+          "home": true,
+          "users": true,
+          "stats": true,
+          "filter": true,
+          "descr": "<p>Our team</p>",
+          "members": [
+           {
+            "id": 7,
+            "name": "Anna",
+            "mail": "anna@example.com",
+            "admin": true,
+            "boss": true,
+            "ban": false,
+            "inactive": false
+           },
+           {
+            "id": 12,
+            "name": "Boris",
+            "mail": "boris@example.com",
+            "admin": true,
+            "boss": false,
+            "ban": false,
+            "inactive": false
+           }
+          ],
+          "key": "3f9c1a7b5d2e48069b1c4a8e7f0d2c6a",
+          "url": "https://domain.com/gang-join/3/3f9c1a7b5d2e48069b1c4a8e7f0d2c6a"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `no-gang`, `access`, `hidden`, `bad-name`, `no-member`, `too-many`, `no-data`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "gangsEditPost",
+    "summary": "Change the settings",
+    "description": "Changes the team settings; team leads only. Only the parameters you send change, and at least one is required. If any of them fails validation, nothing changes.\n\nReference: references/api-team.md#edit",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "description": "New name, under the same rules as in Create a team."
+         },
+         "descr": {
+          "description": "Team description, HTML. An empty string deletes it. Markup with no text, images, audio or video is also saved as empty."
+         },
+         "home": {
+          "description": "Open the team page with its description to every member. Without this, a member cannot leave either."
+         },
+         "users": {
+          "description": "Open the list of members to every member."
+         },
+         "stats": {
+          "description": "Open the team statistics in the account to every member. The team API functions stay available to team leads only."
+         },
+         "filter": {
+          "description": "Open the team blacklists to every member. Ignored if filtering is switched off on the tracker."
+         },
+         "admin": {
+          "description": "New list of team leads: member IDs as an `admin[]` array or comma-separated. The main team lead and you always stay; others not listed lose the role. An empty value leaves only you and the main one. Non-numeric items are skipped."
+         }
+        }
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "description": "New name, under the same rules as in Create a team."
+         },
+         "descr": {
+          "description": "Team description, HTML. An empty string deletes it. Markup with no text, images, audio or video is also saved as empty."
+         },
+         "home": {
+          "description": "Open the team page with its description to every member. Without this, a member cannot leave either."
+         },
+         "users": {
+          "description": "Open the list of members to every member."
+         },
+         "stats": {
+          "description": "Open the team statistics in the account to every member. The team API functions stay available to team leads only."
+         },
+         "filter": {
+          "description": "Open the team blacklists to every member. Ignored if filtering is switched off on the tracker."
+         },
+         "admin": {
+          "description": "New list of team leads: member IDs as an `admin[]` array or comma-separated. The main team lead and you always stay; others not listed lose the role. An empty value leaves only you and the main one. Non-numeric items are skipped."
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Updated team card."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 3,
+          "name": "Night shift",
+          "boss": 7,
+          "admin": true,
+          "hide": false,
+          "home": true,
+          "users": true,
+          "stats": true,
+          "filter": true,
+          "descr": "<p>Our team</p>",
+          "members": [
+           {
+            "id": 7,
+            "name": "Anna",
+            "mail": "anna@example.com",
+            "admin": true,
+            "boss": true,
+            "ban": false,
+            "inactive": false
+           },
+           {
+            "id": 12,
+            "name": "Boris",
+            "mail": "boris@example.com",
+            "admin": true,
+            "boss": false,
+            "ban": false,
+            "inactive": false
+           }
+          ],
+          "key": "3f9c1a7b5d2e48069b1c4a8e7f0d2c6a",
+          "url": "https://domain.com/gang-join/3/3f9c1a7b5d2e48069b1c4a8e7f0d2c6a"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `no-gang`, `access`, `hidden`, `bad-name`, `no-member`, `too-many`, `no-data`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/gangs/kick.json": {
+   "get": {
+    "operationId": "gangsKickGet",
+    "summary": "Remove a member",
+    "description": "Removes a member from the team; team leads only. A removed team lead loses the role. Clicks and leads the member got while in the team stay available to its team leads.\n\nReference: references/api-team.md#kick",
+    "parameters": [
+     {
+      "name": "user",
+      "in": "query",
+      "required": true,
+      "description": "Required. ID of a member of your team.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Updated team card."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 3,
+          "name": "Night shift",
+          "boss": 7,
+          "admin": true,
+          "hide": false,
+          "home": true,
+          "users": true,
+          "stats": false,
+          "filter": true,
+          "descr": "<p>Our team</p>",
+          "members": [
+           {
+            "id": 7,
+            "name": "Anna",
+            "mail": "anna@example.com",
+            "admin": true,
+            "boss": true,
+            "ban": false,
+            "inactive": false
+           }
+          ],
+          "key": "3f9c1a7b5d2e48069b1c4a8e7f0d2c6a",
+          "url": "https://domain.com/gang-join/3/3f9c1a7b5d2e48069b1c4a8e7f0d2c6a"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `no-gang`, `access`, `hidden`, `no-member`, `self`, `boss`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "gangsKickPost",
+    "summary": "Remove a member",
+    "description": "Removes a member from the team; team leads only. A removed team lead loses the role. Clicks and leads the member got while in the team stay available to its team leads.\n\nReference: references/api-team.md#kick",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "user": {
+          "description": "Required. ID of a member of your team."
+         }
+        },
+        "required": [
+         "user"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "user": {
+          "description": "Required. ID of a member of your team."
+         }
+        },
+        "required": [
+         "user"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Updated team card."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 3,
+          "name": "Night shift",
+          "boss": 7,
+          "admin": true,
+          "hide": false,
+          "home": true,
+          "users": true,
+          "stats": false,
+          "filter": true,
+          "descr": "<p>Our team</p>",
+          "members": [
+           {
+            "id": 7,
+            "name": "Anna",
+            "mail": "anna@example.com",
+            "admin": true,
+            "boss": true,
+            "ban": false,
+            "inactive": false
+           }
+          ],
+          "key": "3f9c1a7b5d2e48069b1c4a8e7f0d2c6a",
+          "url": "https://domain.com/gang-join/3/3f9c1a7b5d2e48069b1c4a8e7f0d2c6a"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `no-gang`, `access`, `hidden`, `no-member`, `self`, `boss`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/gangs/reset.json": {
+   "get": {
+    "operationId": "gangsResetGet",
+    "summary": "New join key",
+    "description": "Issues a new join key; team leads only. The old key and link stop working. The members stay in the team. It takes no parameters.\n\nReference: references/api-team.md#reset",
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "An object with the new `key` and `url`."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "key": "b7e2d9046a1f4c3e8d5a0f9c2b6e1a47",
+          "url": "https://domain.com/gang-join/3/b7e2d9046a1f4c3e8d5a0f9c2b6e1a47"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `no-gang`, `access`, `hidden`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "gangsResetPost",
+    "summary": "New join key",
+    "description": "Issues a new join key; team leads only. The old key and link stop working. The members stay in the team. It takes no parameters.\n\nReference: references/api-team.md#reset",
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "An object with the new `key` and `url`."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "key": "b7e2d9046a1f4c3e8d5a0f9c2b6e1a47",
+          "url": "https://domain.com/gang-join/3/b7e2d9046a1f4c3e8d5a0f9c2b6e1a47"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `no-gang`, `access`, `hidden`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/gangs/del.json": {
+   "get": {
+    "operationId": "gangsDelGet",
+    "summary": "Delete the team",
+    "description": "Deletes the team; any team lead can do it. All members are left without a team. It takes no parameters.\n\nReference: references/api-team.md#del",
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          }
+         }
+        },
+        "example": {
+         "status": "ok"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `no-gang`, `access`, `hidden`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "gangsDelPost",
+    "summary": "Delete the team",
+    "description": "Deletes the team; any team lead can do it. All members are left without a team. It takes no parameters.\n\nReference: references/api-team.md#del",
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          }
+         }
+        },
+        "example": {
+         "status": "ok"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `no-gang`, `access`, `hidden`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {
+   "token": {
+    "type": "apiKey",
+    "in": "query",
+    "name": "id",
+    "description": "User ID and API key joined by a hyphen."
+   }
+  },
+  "schemas": {
+   "Error": {
+    "type": "object",
+    "required": [
+     "status",
+     "error"
+    ],
+    "properties": {
+     "status": {
+      "const": "error"
+     },
+     "error": {
+      "type": "string",
+      "description": "Error code."
+     }
+    }
+   }
+  }
+ }
+}

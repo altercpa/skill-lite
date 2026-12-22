@@ -1,1307 +1,2075 @@
 {
-  "openapi": "3.1.0",
-  "info": {
-    "title": "AlterCPA Lite — Adv API",
-    "version": "1.0.0",
-    "description": "Ad-spend export connectors: background integrations that periodically pull ad-network spend statistics (Facebook, TikTok, BIGO Ads, VK, MGid, LuckyAds, Dolphin/Dolphin Cloud, FBtool, MixAdvert, AdPartner) and write per-click cost into the clicks stored by the tracker. No billing gate applies to any endpoint in this app. Success is HTTP 200; an error is answered with the HTTP status of its error code (400 generic, 401 key/auth, 403 access/ban, 404 no-id/bad-id/not-found, 500 app/func/db; bot answers 418) and repeated in the X-API-Status and X-API-Error headers."
-  },
-  "servers": [
-    {
-      "url": "https://{tracker}",
-      "variables": {
-        "tracker": {
-          "default": "example.com"
-        }
-      }
+ "openapi": "3.1.0",
+ "info": {
+  "title": "AlterCPA Lite API: adv",
+  "version": "1.0.0",
+  "description": "Generated from the reference pages. A parameter without a type has none stated there; nested response fields are described only in the reference. Outside /api a failure may come with HTTP status 200: read `status` and `error`."
+ },
+ "servers": [
+  {
+   "url": "https://{tracker}",
+   "variables": {
+    "tracker": {
+     "default": "domain.com",
+     "description": "The host of your tracker"
     }
-  ],
-  "security": [
-    {
-      "ApiToken": []
-    }
-  ],
-  "components": {
-    "securitySchemes": {
-      "ApiToken": {
-        "type": "apiKey",
-        "in": "query",
-        "name": "id",
-        "description": "Format: {user_id}-{api_key}"
-      }
-    },
-    "parameters": {
-      "Scope": {
-        "name": "scope",
-        "in": "query",
-        "schema": {
-          "type": "string",
-          "enum": [
-            "user",
-            "gang",
-            "team",
-            "admin",
-            "sys",
-            "system",
-            "all"
-          ]
-        },
-        "description": "Access scope. Must be in GET query string even when body is JSON. Default: user. Ownership is strictly binary (owned by a user XOR by a team) — gang scope's optional user= does not narrow anything in this app, but a user who is not a member of your team is refused with the scope error."
+   }
+  }
+ ],
+ "security": [
+  {
+   "token": []
+  }
+ ],
+ "paths": {
+  "/api/adv/types.json": {
+   "get": {
+    "operationId": "advTypesGet",
+    "summary": "Connector types",
+    "description": "Returns the connectors the tracker imports expenses through: the type code and the name. The other functions take the type code in the `type` parameter. The list is the same for everyone; the names come in the interface language of the token's owner, sorted by name. Here `scope` only checks that you have access to the workspace.\n\nReference: references/api-adv.md#types",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
       },
-      "AdvId": {
-        "name": "adv",
-        "in": "query",
-        "schema": {
-          "type": "integer"
-        },
-        "description": "Integration ID."
-      }
-    },
-    "headers": {
-      "XApiStatus": {
-        "schema": {
-          "type": "string",
-          "enum": [
-            "ok",
-            "error"
-          ]
-        },
-        "description": "Result status repeated from the body"
-      },
-      "XApiError": {
-        "schema": {
-          "type": "string"
-        },
-        "description": "Error code repeated from the body"
-      }
-    },
+      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+     }
+    ],
     "responses": {
-      "BadRequest": {
-        "description": "Function-level error (HTTP 400): scope, bad-type, no-user; any error code not listed for another status.",
-        "headers": {
-          "X-API-Status": {
-            "$ref": "#/components/headers/XApiStatus"
-          },
-          "X-API-Error": {
-            "$ref": "#/components/headers/XApiError"
-          }
-        },
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ErrorResponse"
-            },
-            "example": {
-              "status": "error",
-              "error": "scope"
-            }
-          }
-        }
-      },
-      "Unauthorized": {
-        "description": "Error key (API key missing or wrong) or auth.",
-        "headers": {
-          "X-API-Status": {
-            "$ref": "#/components/headers/XApiStatus"
-          },
-          "X-API-Error": {
-            "$ref": "#/components/headers/XApiError"
-          }
-        },
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ErrorResponse"
-            },
-            "example": {
-              "status": "error",
-              "error": "key"
-            }
-          }
-        }
-      },
-      "Forbidden": {
-        "description": "Error ban (user banned or inactive) or access (integration not owned under the resolved scope).",
-        "headers": {
-          "X-API-Status": {
-            "$ref": "#/components/headers/XApiStatus"
-          },
-          "X-API-Error": {
-            "$ref": "#/components/headers/XApiError"
-          }
-        },
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ErrorResponse"
-            },
-            "example": {
-              "status": "error",
-              "error": "access"
-            }
-          }
-        }
-      },
-      "NotFound": {
-        "description": "no-id (integration id missing), not-found (integration does not exist or its connector type can no longer be resolved).",
-        "headers": {
-          "X-API-Status": {
-            "$ref": "#/components/headers/XApiStatus"
-          },
-          "X-API-Error": {
-            "$ref": "#/components/headers/XApiError"
-          }
-        },
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ErrorResponse"
-            },
-            "example": {
-              "status": "error",
-              "error": "not-found"
-            }
-          }
-        }
-      },
-      "ServerError": {
-        "description": "Error db (database failure); framework errors func/app.",
-        "headers": {
-          "X-API-Status": {
-            "$ref": "#/components/headers/XApiStatus"
-          },
-          "X-API-Error": {
-            "$ref": "#/components/headers/XApiError"
-          }
-        },
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ErrorResponse"
-            },
-            "example": {
-              "status": "error",
-              "error": "db"
-            }
-          }
-        }
-      }
-    },
-    "schemas": {
-      "ErrorResponse": {
-        "type": "object",
-        "required": [
-          "status",
-          "error"
-        ],
-        "properties": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
           "status": {
-            "type": "string",
-            "enum": [
-              "error"
-            ]
+           "description": "`ok` on success, `error` on failure."
           },
           "error": {
-            "type": "string",
-            "description": "scope, no-id, not-found, access, bad-type, no-user, db"
-          }
-        }
-      },
-      "ConnectorType": {
-        "type": "string",
-        "enum": [
-          "facebook",
-          "tiktok",
-          "bigo",
-          "dolphin",
-          "dolphincl",
-          "fbtool",
-          "mgid",
-          "mixadvert",
-          "adpartner",
-          "luckyads",
-          "vk"
-        ]
-      },
-      "TypesResponse": {
-        "type": "object",
-        "required": [
-          "status",
-          "data"
-        ],
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "ok"
-            ]
+           "description": "Error code, only when `status` is `error`."
           },
           "data": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            },
-            "description": "Connector type code -> localized display name, sorted alphabetically by value."
+           "description": "Connector names keyed by type code, see the list below."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "adpartner": "AdPartner",
+          "bigo": "BIGO Ads",
+          "dolphin": "FB: Dolphin",
+          "dolphincl": "FB: Dolphin Cloud",
+          "fbtool": "FB: FBtool",
+          "facebook": "FB: Facebook",
+          "luckyads": "LuckyAds",
+          "mgid": "MGid",
+          "mixadvert": "MixAdvert",
+          "tiktok": "TikTok Ads",
+          "vk": "VK: VKontakte"
+         }
         }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "advTypesPost",
+    "summary": "Connector types",
+    "description": "Returns the connectors the tracker imports expenses through: the type code and the name. The other functions take the type code in the `type` parameter. The list is the same for everyone; the names come in the interface language of the token's owner, sorted by name. Here `scope` only checks that you have access to the workspace.\n\nReference: references/api-adv.md#types",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
       },
-      "TagsResponse": {
-        "type": "object",
-        "required": [
-          "status",
-          "data"
-        ],
-        "properties": {
+      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
           "status": {
-            "type": "string",
-            "enum": [
-              "ok"
-            ]
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
           },
           "data": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            },
-            "description": "Index of the field selector (as string key) -> label. 0=utm_content, 1=utm_term, 2=utm_medium, 3=utm_campaign, 4=utm_source, 5=domain, 6=subid, 7=flow, 8=way, 9=customer."
+           "description": "Connector names keyed by type code, see the list below."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "adpartner": "AdPartner",
+          "bigo": "BIGO Ads",
+          "dolphin": "FB: Dolphin",
+          "dolphincl": "FB: Dolphin Cloud",
+          "fbtool": "FB: FBtool",
+          "facebook": "FB: Facebook",
+          "luckyads": "LuckyAds",
+          "mgid": "MGid",
+          "mixadvert": "MixAdvert",
+          "tiktok": "TikTok Ads",
+          "vk": "VK: VKontakte"
+         }
         }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/adv/tags.json": {
+   "get": {
+    "operationId": "advTagsGet",
+    "summary": "Spend matching tags",
+    "description": "Returns the click fields that can hold the ad ID. These are the values of the integration's `field` setting.\n\nReference: references/api-adv.md#tags",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
       },
-      "IntegrationListEntry": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "integer",
-            "description": "Integration ID"
-          },
-          "name": {
-            "type": "string"
-          },
+      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
           "status": {
-            "type": "integer",
-            "enum": [
-              0,
-              1
-            ],
-            "description": "1 active, 0 disabled"
+           "description": "`ok` on success, `error` on failure."
           },
-          "type": {
-            "$ref": "#/components/schemas/ConnectorType"
+          "error": {
+           "description": "Error code, only when `status` is `error`."
           },
-          "typename": {
-            "type": "string",
-            "description": "Localized connector name, or raw type code if no label exists"
-          },
-          "last": {
-            "type": "integer",
-            "description": "Unix timestamp of last CRON run"
-          },
-          "next": {
-            "type": "integer",
-            "description": "Unix timestamp of next scheduled run"
+          "data": {
+           "description": "Field names. The position in the list is the `field` value, counting from `0`."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": [
+          "utm_content",
+          "utm_term",
+          "utm_medium",
+          "utm_campaign",
+          "utm_source",
+          "domain",
+          "subid",
+          "flow",
+          "way",
+          "customer"
+         ]
         }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "advTagsPost",
+    "summary": "Spend matching tags",
+    "description": "Returns the click fields that can hold the ad ID. These are the values of the integration's `field` setting.\n\nReference: references/api-adv.md#tags",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
       },
-      "IntegrationListResponse": {
-        "type": "object",
-        "required": [
-          "status",
-          "total",
-          "page",
-          "show",
-          "data"
-        ],
-        "properties": {
+      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
           "status": {
-            "type": "string",
-            "enum": [
-              "ok"
-            ]
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "Field names. The position in the list is the `field` value, counting from `0`."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": [
+          "utm_content",
+          "utm_term",
+          "utm_medium",
+          "utm_campaign",
+          "utm_source",
+          "domain",
+          "subid",
+          "flow",
+          "way",
+          "customer"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/adv/list.json": {
+   "get": {
+    "operationId": "advListGet",
+    "summary": "Integrations list",
+    "description": "Returns the integrations of the workspace, filtered and paginated. An integration must match every filter passed. Active integrations come first, then the rest, each group sorted by name.\n\nReference: references/api-adv.md#list",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "For `scope=admin`: only this user's integrations.",
+      "schema": {}
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "For `scope=admin`: only this team's integrations. With both `user` and `gang`, an integration must match both.",
+      "schema": {}
+     },
+     {
+      "name": "type",
+      "in": "query",
+      "description": "Connector type code, case-insensitive. An unknown code is ignored and no filter is applied.",
+      "schema": {}
+     },
+     {
+      "name": "search",
+      "in": "query",
+      "description": "Search by integration name. Every word must be found, part of a word is enough. A query shorter than two characters is ignored.",
+      "schema": {}
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "description": "Page number, starting from `1`. Default: `1`.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "show",
+      "in": "query",
+      "description": "Page size. Default: `0`, all records at once; `page` then has no effect.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
           },
           "total": {
-            "type": "integer"
+           "description": "How many integrations match the filters, across all pages."
           },
           "page": {
-            "type": "integer"
+           "description": "Current page."
           },
           "show": {
-            "type": "integer"
+           "description": "Page size."
           },
           "data": {
-            "type": "object",
-            "additionalProperties": {
-              "$ref": "#/components/schemas/IntegrationListEntry"
-            },
-            "description": "Integrations keyed by integration ID"
+           "description": "Integrations keyed by their IDs. An empty array if nothing is found."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "total": 2,
+         "page": 1,
+         "show": 20,
+         "data": {
+          "12": {
+           "id": 12,
+           "name": "FB main",
+           "status": 1,
+           "type": "facebook",
+           "typename": "FB: Facebook",
+           "last": 1752600000,
+           "next": 1752610800
+          },
+          "15": {
+           "id": 15,
+           "name": "FB test",
+           "status": 0,
+           "type": "facebook",
+           "typename": "FB: Facebook",
+           "last": 0,
+           "next": 0
+          }
+         }
         }
-      },
-      "Integration": {
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "advListPost",
+    "summary": "Integrations list",
+    "description": "Returns the integrations of the workspace, filtered and paginated. An integration must match every filter passed. Active integrations come first, then the rest, each group sorted by name.\n\nReference: references/api-adv.md#list",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "integer",
-            "description": "Integration ID"
-          },
-          "type": {
-            "$ref": "#/components/schemas/ConnectorType"
-          },
-          "typename": {
-            "type": "string"
-          },
+         "user": {
+          "description": "For `scope=admin`: only this user's integrations."
+         },
+         "gang": {
+          "description": "For `scope=admin`: only this team's integrations. With both `user` and `gang`, an integration must match both."
+         },
+         "type": {
+          "description": "Connector type code, case-insensitive. An unknown code is ignored and no filter is applied."
+         },
+         "search": {
+          "description": "Search by integration name. Every word must be found, part of a word is enough. A query shorter than two characters is ignored."
+         },
+         "page": {
+          "type": "integer",
+          "description": "Page number, starting from `1`. Default: `1`."
+         },
+         "show": {
+          "description": "Page size. Default: `0`, all records at once; `page` then has no effect."
+         }
+        }
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "user": {
+          "description": "For `scope=admin`: only this user's integrations."
+         },
+         "gang": {
+          "description": "For `scope=admin`: only this team's integrations. With both `user` and `gang`, an integration must match both."
+         },
+         "type": {
+          "description": "Connector type code, case-insensitive. An unknown code is ignored and no filter is applied."
+         },
+         "search": {
+          "description": "Search by integration name. Every word must be found, part of a word is enough. A query shorter than two characters is ignored."
+         },
+         "page": {
+          "type": "integer",
+          "description": "Page number, starting from `1`. Default: `1`."
+         },
+         "show": {
+          "description": "Page size. Default: `0`, all records at once; `page` then has no effect."
+         }
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
           "status": {
-            "type": "integer",
-            "enum": [
-              0,
-              1
-            ]
+           "description": "`ok` on success, `error` on failure."
           },
-          "name": {
-            "type": "string"
+          "error": {
+           "description": "Error code, only when `status` is `error`."
           },
-          "url": {
-            "type": "string",
-            "description": "Standard credential slot (meaningful only if in dataset.auths)"
+          "total": {
+           "description": "How many integrations match the filters, across all pages."
           },
-          "login": {
-            "type": "string",
-            "description": "Standard credential slot"
+          "page": {
+           "description": "Current page."
           },
-          "pass": {
-            "type": "string",
-            "description": "Standard credential slot"
+          "show": {
+           "description": "Page size."
           },
-          "user": {
-            "type": "string",
-            "description": "Standard credential slot"
+          "data": {
+           "description": "Integrations keyed by their IDs. An empty array if nothing is found."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "total": 2,
+         "page": 1,
+         "show": 20,
+         "data": {
+          "12": {
+           "id": 12,
+           "name": "FB main",
+           "status": 1,
+           "type": "facebook",
+           "typename": "FB: Facebook",
+           "last": 1752600000,
+           "next": 1752610800
           },
-          "api": {
-            "type": "string",
-            "description": "Standard credential slot"
+          "15": {
+           "id": 15,
+           "name": "FB test",
+           "status": 0,
+           "type": "facebook",
+           "typename": "FB: Facebook",
+           "last": 0,
+           "next": 0
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/adv/form.json": {
+   "get": {
+    "operationId": "advFormGet",
+    "summary": "Integration form",
+    "description": "Returns in one call everything needed for the edit form of an integration: the saved fields, the connector settings and the reference lists for the drop-downs. Credentials come in clear text, as saved.\n\nReference: references/api-adv.md#form",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+     },
+     {
+      "name": "adv",
+      "in": "query",
+      "required": true,
+      "description": "Required. Integration ID.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
           },
-          "key": {
-            "type": "string",
-            "description": "Standard credential slot"
+          "error": {
+           "description": "Error code, only when `status` is `error`."
           },
-          "repeat": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 5,
-            "description": "Index into check-frequency labels: 0=Once a day, 1=Each hour, 2=Once 3 hours, 3=Twice a day, 4=3 times per day, 5=Once 3 days"
+          "data": {
+           "description": "The integration and the descriptions of its connector settings, fields below."
           },
-          "period": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 4,
-            "description": "Index into report-period labels: 0=Today, 1=Yesterday, 2=Today and yesterday, 3=3 days, 4=1 week"
-          },
-          "unique": {
-            "type": "integer",
-            "enum": [
-              0,
-              1
-            ],
-            "description": "1 = only count unique clicks"
-          },
-          "valid": {
-            "type": "integer",
-            "enum": [
-              0,
-              1
-            ],
-            "description": "1 = only count non-filtered (valid) clicks"
-          },
-          "source": {
-            "type": "string",
-            "description": "Optional utm_source value filter"
-          },
-          "field": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9,
-            "description": "Index into tag labels (see TagsResponse)"
-          },
+          "dataset": {
+           "description": "Reference lists for the form, fields below."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12,
+          "type": "facebook",
+          "typename": "FB: Facebook",
+          "status": 1,
+          "name": "FB main",
+          "url": "",
+          "login": "",
+          "pass": "",
+          "user": "",
+          "api": "EAAB...",
+          "key": "",
+          "repeat": 4,
+          "period": 2,
+          "unique": 1,
+          "valid": 1,
+          "source": "",
+          "field": 0,
           "meta": {
-            "type": "object",
-            "description": "Connector-specific settings, JSON-decoded"
-          }
+           "mode": 0,
+           "proxy": "",
+           "pauth": ""
+          },
+          "fields": [
+           {
+            "type": "select",
+            "name": "facebook_mode",
+            "head": "Contains",
+            "value": 0,
+            "options": [
+             "ID of ad",
+             "ID of adset",
+             "ID of campaign"
+            ]
+           },
+           {
+            "type": "text",
+            "name": "facebook_proxy",
+            "head": "Proxy for requests",
+            "descr": "Specify the protocol, IP address and port, for example: socks5://1.2.3.4:56",
+            "value": ""
+           },
+           {
+            "type": "text",
+            "name": "facebook_pauth",
+            "head": "Proxy authorization",
+            "descr": "Specify the login and password separated by a colon, for example: user:pass",
+            "value": ""
+           }
+          ],
+          "desc": "To integrate with Facebook directly, provide your API token. Register on developers.facebook.com, create an application like Other - Business. After creation, go to the Marketing API, in the Tools section, check all the boxes and click Get Token. The recommended review period is yesterday and today. The recommended check frequency is three times a day."
+         },
+         "dataset": {
+          "auths": [
+           "api"
+          ],
+          "tags": [
+           "utm_content",
+           "utm_term",
+           "utm_medium",
+           "utm_campaign",
+           "utm_source",
+           "domain",
+           "subid",
+           "flow",
+           "way",
+           "customer"
+          ],
+          "repeats": [
+           "Once a day",
+           "Each hour",
+           "Once 3 hours",
+           "Twice a day",
+           "3 times per day",
+           "Once 3 days"
+          ],
+          "periods": [
+           "Today",
+           "Yesterday",
+           "Today and yesterday",
+           "3 days",
+           "1 week"
+          ]
+         }
         }
-      },
-      "ConnectorField": {
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "advFormPost",
+    "summary": "Integration form",
+    "description": "Returns in one call everything needed for the edit form of an integration: the saved fields, the connector settings and the reference lists for the drop-downs. Credentials come in clear text, as saved.\n\nReference: references/api-adv.md#form",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
         "type": "object",
         "properties": {
-          "type": {
-            "type": "string",
-            "description": "Field widget type, e.g. select, text, textarea, checkbox"
-          },
-          "name": {
-            "type": "string",
-            "description": "Field key, e.g. facebook_mode"
-          },
-          "head": {
-            "type": "string",
-            "description": "Label"
-          },
-          "descr": {
-            "type": "string",
-            "description": "Help text"
-          },
-          "value": {
-            "description": "Current value"
-          },
-          "options": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Present for select-type fields"
-          }
-        }
-      },
-      "IntegrationWithFields": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/Integration"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "fields": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/ConnectorField"
-                },
-                "description": "Connector-specific field descriptors. Empty for connectors with no extra settings."
-              },
-              "desc": {
-                "type": "string",
-                "description": "Setup instructions of the connector type in the caller's interface language (where to get the credentials, recommended period and frequency). May contain simple HTML such as links. Empty string when the type has no description. Returned by form only."
-              }
-            }
-          }
+         "adv": {
+          "description": "Required. Integration ID."
+         }
+        },
+        "required": [
+         "adv"
         ]
+       }
       },
-      "FormDataset": {
+      "application/json": {
+       "schema": {
         "type": "object",
         "properties": {
-          "auths": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "url",
-                "user",
-                "login",
-                "pass",
-                "api",
-                "key"
-              ]
-            },
-            "description": "Which standard credential slots this connector's type actually uses"
-          },
-          "tags": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            },
-            "description": "Same label list as adv/tags"
-          },
-          "repeats": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Check-frequency labels, indexed by the repeat value"
-          },
-          "periods": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Report-period labels, indexed by the period value"
-          }
-        }
+         "adv": {
+          "description": "Required. Integration ID."
+         }
+        },
+        "required": [
+         "adv"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
       },
-      "LogEntry": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "integer",
-            "description": "Log row ID"
-          },
-          "adv": {
-            "type": "integer",
-            "description": "Integration ID that made the request"
-          },
-          "time": {
-            "type": "integer",
-            "description": "Unix timestamp"
-          },
-          "url": {
-            "type": "string",
-            "description": "Raw request URL, not truncated"
-          },
-          "post": {
-            "type": "string",
-            "description": "Raw POST body sent"
-          },
-          "reply": {
-            "type": "string",
-            "description": "Raw HTTP response body"
-          },
-          "cc": {
-            "type": "string",
-            "description": "JSON-encoded cURL config (headers, proxy, ...)"
+      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
           },
           "error": {
-            "type": "integer",
-            "enum": [
-              0,
-              1
-            ],
-            "description": "1 if the response body was empty"
-          },
-          "status": {
-            "type": "integer",
-            "description": "HTTP status code of the outbound request (0 if the request itself failed)"
-          },
-          "timer": {
-            "type": "number",
-            "description": "Request duration in seconds"
-          }
-        }
-      },
-      "LogListResponse": {
-        "type": "object",
-        "required": [
-          "status",
-          "total",
-          "page",
-          "show",
-          "data"
-        ],
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "ok"
-            ]
-          },
-          "total": {
-            "type": "integer"
-          },
-          "page": {
-            "type": "integer"
-          },
-          "show": {
-            "type": "integer"
+           "description": "Error code, only when `status` is `error`."
           },
           "data": {
-            "type": "object",
-            "additionalProperties": {
-              "$ref": "#/components/schemas/LogEntry"
-            },
-            "description": "Log rows keyed by log row ID"
+           "description": "The integration and the descriptions of its connector settings, fields below."
+          },
+          "dataset": {
+           "description": "Reference lists for the form, fields below."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12,
+          "type": "facebook",
+          "typename": "FB: Facebook",
+          "status": 1,
+          "name": "FB main",
+          "url": "",
+          "login": "",
+          "pass": "",
+          "user": "",
+          "api": "EAAB...",
+          "key": "",
+          "repeat": 4,
+          "period": 2,
+          "unique": 1,
+          "valid": 1,
+          "source": "",
+          "field": 0,
+          "meta": {
+           "mode": 0,
+           "proxy": "",
+           "pauth": ""
+          },
+          "fields": [
+           {
+            "type": "select",
+            "name": "facebook_mode",
+            "head": "Contains",
+            "value": 0,
+            "options": [
+             "ID of ad",
+             "ID of adset",
+             "ID of campaign"
+            ]
+           },
+           {
+            "type": "text",
+            "name": "facebook_proxy",
+            "head": "Proxy for requests",
+            "descr": "Specify the protocol, IP address and port, for example: socks5://1.2.3.4:56",
+            "value": ""
+           },
+           {
+            "type": "text",
+            "name": "facebook_pauth",
+            "head": "Proxy authorization",
+            "descr": "Specify the login and password separated by a colon, for example: user:pass",
+            "value": ""
+           }
+          ],
+          "desc": "To integrate with Facebook directly, provide your API token. Register on developers.facebook.com, create an application like Other - Business. After creation, go to the Marketing API, in the Tools section, check all the boxes and click Get Token. The recommended review period is yesterday and today. The recommended check frequency is three times a day."
+         },
+         "dataset": {
+          "auths": [
+           "api"
+          ],
+          "tags": [
+           "utm_content",
+           "utm_term",
+           "utm_medium",
+           "utm_campaign",
+           "utm_source",
+           "domain",
+           "subid",
+           "flow",
+           "way",
+           "customer"
+          ],
+          "repeats": [
+           "Once a day",
+           "Each hour",
+           "Once 3 hours",
+           "Twice a day",
+           "3 times per day",
+           "Once 3 days"
+          ],
+          "periods": [
+           "Today",
+           "Yesterday",
+           "Today and yesterday",
+           "3 days",
+           "1 week"
+          ]
+         }
         }
+       }
       }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
     }
+   }
   },
-  "paths": {
-    "/api/adv/types.json": {
-      "get": {
-        "operationId": "advTypes",
-        "summary": "List connector types",
-        "tags": [
-          "Adv"
-        ],
-        "description": "Type code -> localized display name map, identical for every caller regardless of scope. Error codes by HTTP status: 400 scope.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
+  "/api/adv/add.json": {
+   "get": {
+    "operationId": "advAddGet",
+    "summary": "Create integration",
+    "description": "Creates an integration with just a connector type and a name. Pass the credentials, schedule and settings later to Edit integration; the form shows which of them the connector needs.\n\nReference: references/api-adv.md#add",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions. It decides the owner: the token's owner, the team lead's team or, for `admin`, the user or team given below."
+     },
+     {
+      "name": "type",
+      "in": "query",
+      "required": true,
+      "description": "Required. Connector type code, see Connector types. Case-insensitive.",
+      "schema": {}
+     },
+     {
+      "name": "name",
+      "in": "query",
+      "description": "Integration name, up to 100 characters; longer names are cut. An empty name is saved too.",
+      "schema": {}
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "For `scope=admin`: the owner of the new integration.",
+      "schema": {}
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "For `scope=admin`: the team that owns the new integration. If both `user` and `gang` are passed, the team owns it.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The new integration, fields below."
           }
-        ],
-        "responses": {
-          "200": {
-            "description": "Connector catalogue.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TypesResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    },
-    "/api/adv/tags.json": {
-      "get": {
-        "operationId": "advTags",
-        "summary": "List spend-matching tag labels",
-        "tags": [
-          "Adv"
-        ],
-        "description": "Ordered label list for the 'which field carries the ad/creative ID' selector (the field setting). Error codes by HTTP status: 400 scope.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Tag label list.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TagsResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    },
-    "/api/adv/list.json": {
-      "get": {
-        "operationId": "advList",
-        "summary": "List ad-spend integrations",
-        "tags": [
-          "Adv"
-        ],
-        "description": "Error codes by HTTP status: 400 scope.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          },
-          {
-            "name": "user",
-            "in": "query",
-            "schema": {
-              "type": "integer"
-            },
-            "description": "Admin scope: filter to one user"
-          },
-          {
-            "name": "gang",
-            "in": "query",
-            "schema": {
-              "type": "integer"
-            },
-            "description": "Admin scope: filter to one team"
-          },
-          {
-            "name": "type",
-            "in": "query",
-            "schema": {
-              "$ref": "#/components/schemas/ConnectorType"
-            },
-            "description": "Filter by connector type; silently ignored if unrecognized"
-          },
-          {
-            "name": "search",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Full-text search on integration name"
-          },
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "default": 1
-            }
-          },
-          {
-            "name": "show",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "default": 0
-            },
-            "description": "0 = all rows, no paging"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Paginated integration list.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/IntegrationListResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    },
-    "/api/adv/form.json": {
-      "get": {
-        "operationId": "advForm",
-        "summary": "Get integration edit form",
-        "tags": [
-          "Adv"
-        ],
-        "description": "Returns every stored field plus the connector's own extra field descriptors all reference data (dataset) needed to render a complete edit form in one call, and the connector type's setup instructions (desc). Error codes by HTTP status: 400 scope; 403 access; 404 no-id, not-found.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          },
-          {
-            "$ref": "#/components/parameters/AdvId"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Integration with connector fields and dataset.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/IntegrationWithFields"
-                    },
-                    "dataset": {
-                      "$ref": "#/components/schemas/FormDataset"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    },
-    "/api/adv/add.json": {
-      "post": {
-        "operationId": "advAdd",
-        "summary": "Create ad-spend integration",
-        "tags": [
-          "Adv"
-        ],
-        "description": "Creates a new integration shell (type + name only, disabled by default). All credentials, schedule, and connector-specific fields are set afterwards via adv/edit. Error codes by HTTP status: 400 scope, bad-type, no-user; 500 db.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "type"
-                ],
-                "properties": {
-                  "type": {
-                    "$ref": "#/components/schemas/ConnectorType"
-                  },
-                  "name": {
-                    "type": "string"
-                  },
-                  "user": {
-                    "type": "integer",
-                    "description": "Owner user ID (admin scope, if no gang)"
-                  },
-                  "gang": {
-                    "type": "integer",
-                    "description": "Owner team ID (admin scope, alternative to user)"
-                  }
-                }
-              }
-            },
-            "application/json": {
-              "schema": {
-                "type": "object"
-              }
-            }
-          }
+         }
         },
-        "responses": {
-          "200": {
-            "description": "Created integration id/type/name.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
-                    },
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "integer"
-                        },
-                        "type": {
-                          "$ref": "#/components/schemas/ConnectorType"
-                        },
-                        "name": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 42,
+          "type": "facebook",
+          "name": "FB main"
+         }
         }
+       }
       }
-    },
-    "/api/adv/edit.json": {
-      "post": {
-        "operationId": "advEdit",
-        "summary": "Edit ad-spend integration",
-        "tags": [
-          "Adv"
-        ],
-        "description": "Partial update of standard fields (only keys present in the request are written — explicit 0/'' is honored). Connector-specific fields are all-or-nothing: if any of the connector's own field names is present, the entire meta object is rebuilt from the request, not merged. type is not editable. If the request has no recognized key, this is a no-op returning the unchanged integration. Error codes by HTTP status: 400 scope; 403 access; 404 no-id, not-found; 500 db.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "adv"
-                ],
-                "properties": {
-                  "adv": {
-                    "type": "integer",
-                    "description": "Integration ID"
-                  },
-                  "status": {
-                    "type": [
-                      "integer",
-                      "boolean"
-                    ],
-                    "description": "Activate/deactivate; no separate toggle endpoint"
-                  },
-                  "name": {
-                    "type": "string"
-                  },
-                  "url": {
-                    "type": "string"
-                  },
-                  "login": {
-                    "type": "string"
-                  },
-                  "pass": {
-                    "type": "string"
-                  },
-                  "user": {
-                    "type": "string"
-                  },
-                  "api": {
-                    "type": "string"
-                  },
-                  "key": {
-                    "type": "string"
-                  },
-                  "repeat": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 5
-                  },
-                  "period": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 4
-                  },
-                  "unique": {
-                    "type": [
-                      "integer",
-                      "boolean"
-                    ]
-                  },
-                  "valid": {
-                    "type": [
-                      "integer",
-                      "boolean"
-                    ]
-                  },
-                  "source": {
-                    "type": "string"
-                  },
-                  "field": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 9
-                  }
-                },
-                "additionalProperties": true,
-                "description": "additionalProperties covers connector-specific fields, e.g. facebook_mode, facebook_proxy, tiktok_accs — see adv/form's data.fields for the active connector's own set"
-              }
-            },
-            "application/json": {
-              "schema": {
-                "type": "object"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated integration (without fields).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/Integration"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `bad-type`, `no-user`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
         }
+       }
       }
-    },
-    "/api/adv/update.json": {
-      "post": {
-        "operationId": "advUpdate",
-        "summary": "Force next run now",
-        "tags": [
-          "Adv"
-        ],
-        "description": "Resets the integration's next-run time to now so the CRON scheduler picks it up on its next tick. Does not activate a disabled integration (status must be set separately via adv/edit). API-only capability, not wired into the UI. Error codes by HTTP status: 400 scope; 403 access; 404 no-id, not-found; 500 db.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "adv"
-                ],
-                "properties": {
-                  "adv": {
-                    "type": "integer"
-                  }
-                }
-              }
-            },
-            "application/json": {
-              "schema": {
-                "type": "object"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "New next-run timestamp.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
-                    },
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "integer"
-                        },
-                        "next": {
-                          "type": "integer",
-                          "description": "Unix timestamp, equals time of this call"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    },
-    "/api/adv/del.json": {
-      "post": {
-        "operationId": "advDel",
-        "summary": "Delete ad-spend integration",
-        "tags": [
-          "Adv"
-        ],
-        "description": "Deletes the integration and purges all its request-log rows. Error codes by HTTP status: 400 scope; 403 access; 404 no-id, not-found; 500 db.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "adv"
-                ],
-                "properties": {
-                  "adv": {
-                    "type": "integer"
-                  }
-                }
-              }
-            },
-            "application/json": {
-              "schema": {
-                "type": "object"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "No data on success.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    },
-    "/api/adv/log.json": {
-      "get": {
-        "operationId": "advLog",
-        "summary": "List integration request log",
-        "tags": [
-          "Adv"
-        ],
-        "description": "Reads the outbound-HTTP-request journal written whenever a connector makes a call. Error codes by HTTP status: 400 scope.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Scope"
-          },
-          {
-            "$ref": "#/components/parameters/AdvId"
-          },
-          {
-            "name": "error",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "enum": [
-                0,
-                1
-              ]
-            },
-            "description": "Applied only when present: truthy = errors only, present+falsy = successes only, absent = no filter"
-          },
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "default": 1
-            }
-          },
-          {
-            "name": "show",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "default": 0
-            },
-            "description": "0 = all rows"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Paginated request log.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LogListResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
+     }
     }
+   },
+   "post": {
+    "operationId": "advAddPost",
+    "summary": "Create integration",
+    "description": "Creates an integration with just a connector type and a name. Pass the credentials, schedule and settings later to Edit integration; the form shows which of them the connector needs.\n\nReference: references/api-adv.md#add",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "type": {
+          "description": "Required. Connector type code, see Connector types. Case-insensitive."
+         },
+         "name": {
+          "description": "Integration name, up to 100 characters; longer names are cut. An empty name is saved too."
+         },
+         "user": {
+          "description": "For `scope=admin`: the owner of the new integration."
+         },
+         "gang": {
+          "description": "For `scope=admin`: the team that owns the new integration. If both `user` and `gang` are passed, the team owns it."
+         }
+        },
+        "required": [
+         "type"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "type": {
+          "description": "Required. Connector type code, see Connector types. Case-insensitive."
+         },
+         "name": {
+          "description": "Integration name, up to 100 characters; longer names are cut. An empty name is saved too."
+         },
+         "user": {
+          "description": "For `scope=admin`: the owner of the new integration."
+         },
+         "gang": {
+          "description": "For `scope=admin`: the team that owns the new integration. If both `user` and `gang` are passed, the team owns it."
+         }
+        },
+        "required": [
+         "type"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions. It decides the owner: the token's owner, the team lead's team or, for `admin`, the user or team given below."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The new integration, fields below."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 42,
+          "type": "facebook",
+          "name": "FB main"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `bad-type`, `no-user`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
   },
-  "tags": [
-    {
-      "name": "Adv",
-      "description": "Ad-spend export connectors: catalogue, CRUD, scheduling, and request-log inspection"
+  "/api/adv/edit.json": {
+   "get": {
+    "operationId": "advEditGet",
+    "summary": "Edit integration",
+    "description": "Changes any part of an integration: the common fields, `status` included, and the connector settings. Every parameter except `adv` is optional, and only the ones you pass are saved. An explicit `0` or an empty string counts as passed. If the request has no known parameter, nothing changes and the function returns the integration as it is.\n\nAlso: connector settings: Names from `fields` in the form, for example `facebook_mode`. Pass the whole set, see above.\n\nReference: references/api-adv.md#edit",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+     },
+     {
+      "name": "adv",
+      "in": "query",
+      "required": true,
+      "description": "Required. Integration ID.",
+      "schema": {}
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "description": "`0` or an empty value disables the integration; `1` or any other value enables it, even the text `false`.",
+      "schema": {}
+     },
+     {
+      "name": "name",
+      "in": "query",
+      "description": "Integration name, up to 100 characters.",
+      "schema": {}
+     },
+     {
+      "name": "url",
+      "in": "query",
+      "description": "Credential: address.",
+      "schema": {}
+     },
+     {
+      "name": "login",
+      "in": "query",
+      "description": "Credential: login.",
+      "schema": {}
+     },
+     {
+      "name": "pass",
+      "in": "query",
+      "description": "Credential: password.",
+      "schema": {}
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Credential: user or account ID.",
+      "schema": {}
+     },
+     {
+      "name": "api",
+      "in": "query",
+      "description": "Credential: API key or token.",
+      "schema": {}
+     },
+     {
+      "name": "key",
+      "in": "query",
+      "description": "Credential: secret key.",
+      "schema": {}
+     },
+     {
+      "name": "period",
+      "in": "query",
+      "description": "Report period, `0` to `4`, see the form.",
+      "schema": {}
+     },
+     {
+      "name": "repeat",
+      "in": "query",
+      "description": "Check frequency, `0` to `5`, see the form.",
+      "schema": {}
+     },
+     {
+      "name": "unique",
+      "in": "query",
+      "description": "`1` - expenses go to unique clicks only, `0` - to all clicks. An empty value counts as `0`, any other one as `1`, even the text `false`.",
+      "schema": {}
+     },
+     {
+      "name": "valid",
+      "in": "query",
+      "description": "`1` - expenses go to target clicks only, `0` - to all clicks. An empty value counts as `0`, any other one as `1`, even the text `false`.",
+      "schema": {}
+     },
+     {
+      "name": "source",
+      "in": "query",
+      "description": "Expenses go only to clicks with this `utm_source`, up to 250 characters. Empty - to all clicks.",
+      "schema": {}
+     },
+     {
+      "name": "field",
+      "in": "query",
+      "description": "The click field that holds the ad ID, `0` to `9`, see Spend matching tags.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The integration after the change, fields below."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12,
+          "type": "facebook",
+          "typename": "FB: Facebook",
+          "status": 1,
+          "name": "FB main",
+          "url": "",
+          "login": "",
+          "pass": "",
+          "user": "",
+          "api": "EAAB...",
+          "key": "",
+          "repeat": 4,
+          "period": 2,
+          "unique": 1,
+          "valid": 1,
+          "source": "",
+          "field": 0,
+          "meta": {
+           "mode": 0,
+           "proxy": "",
+           "pauth": ""
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
     }
-  ]
+   },
+   "post": {
+    "operationId": "advEditPost",
+    "summary": "Edit integration",
+    "description": "Changes any part of an integration: the common fields, `status` included, and the connector settings. Every parameter except `adv` is optional, and only the ones you pass are saved. An explicit `0` or an empty string counts as passed. If the request has no known parameter, nothing changes and the function returns the integration as it is.\n\nAlso: connector settings: Names from `fields` in the form, for example `facebook_mode`. Pass the whole set, see above.\n\nReference: references/api-adv.md#edit",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "adv": {
+          "description": "Required. Integration ID."
+         },
+         "status": {
+          "description": "`0` or an empty value disables the integration; `1` or any other value enables it, even the text `false`."
+         },
+         "name": {
+          "description": "Integration name, up to 100 characters."
+         },
+         "url": {
+          "description": "Credential: address."
+         },
+         "login": {
+          "description": "Credential: login."
+         },
+         "pass": {
+          "description": "Credential: password."
+         },
+         "user": {
+          "description": "Credential: user or account ID."
+         },
+         "api": {
+          "description": "Credential: API key or token."
+         },
+         "key": {
+          "description": "Credential: secret key."
+         },
+         "period": {
+          "description": "Report period, `0` to `4`, see the form."
+         },
+         "repeat": {
+          "description": "Check frequency, `0` to `5`, see the form."
+         },
+         "unique": {
+          "description": "`1` - expenses go to unique clicks only, `0` - to all clicks. An empty value counts as `0`, any other one as `1`, even the text `false`."
+         },
+         "valid": {
+          "description": "`1` - expenses go to target clicks only, `0` - to all clicks. An empty value counts as `0`, any other one as `1`, even the text `false`."
+         },
+         "source": {
+          "description": "Expenses go only to clicks with this `utm_source`, up to 250 characters. Empty - to all clicks."
+         },
+         "field": {
+          "description": "The click field that holds the ad ID, `0` to `9`, see Spend matching tags."
+         }
+        },
+        "required": [
+         "adv"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "adv": {
+          "description": "Required. Integration ID."
+         },
+         "status": {
+          "description": "`0` or an empty value disables the integration; `1` or any other value enables it, even the text `false`."
+         },
+         "name": {
+          "description": "Integration name, up to 100 characters."
+         },
+         "url": {
+          "description": "Credential: address."
+         },
+         "login": {
+          "description": "Credential: login."
+         },
+         "pass": {
+          "description": "Credential: password."
+         },
+         "user": {
+          "description": "Credential: user or account ID."
+         },
+         "api": {
+          "description": "Credential: API key or token."
+         },
+         "key": {
+          "description": "Credential: secret key."
+         },
+         "period": {
+          "description": "Report period, `0` to `4`, see the form."
+         },
+         "repeat": {
+          "description": "Check frequency, `0` to `5`, see the form."
+         },
+         "unique": {
+          "description": "`1` - expenses go to unique clicks only, `0` - to all clicks. An empty value counts as `0`, any other one as `1`, even the text `false`."
+         },
+         "valid": {
+          "description": "`1` - expenses go to target clicks only, `0` - to all clicks. An empty value counts as `0`, any other one as `1`, even the text `false`."
+         },
+         "source": {
+          "description": "Expenses go only to clicks with this `utm_source`, up to 250 characters. Empty - to all clicks."
+         },
+         "field": {
+          "description": "The click field that holds the ad ID, `0` to `9`, see Spend matching tags."
+         }
+        },
+        "required": [
+         "adv"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The integration after the change, fields below."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12,
+          "type": "facebook",
+          "typename": "FB: Facebook",
+          "status": 1,
+          "name": "FB main",
+          "url": "",
+          "login": "",
+          "pass": "",
+          "user": "",
+          "api": "EAAB...",
+          "key": "",
+          "repeat": 4,
+          "period": 2,
+          "unique": 1,
+          "valid": 1,
+          "source": "",
+          "field": 0,
+          "meta": {
+           "mode": 0,
+           "proxy": "",
+           "pauth": ""
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/adv/update.json": {
+   "get": {
+    "operationId": "advUpdateGet",
+    "summary": "Run integration now",
+    "description": "Moves the next check of the integration to now. The scheduler runs every ten minutes and picks it up on its next run, without waiting for the `repeat` interval. The function does not run the check itself. The account interface has no such button.\n\nReference: references/api-adv.md#update",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+     },
+     {
+      "name": "adv",
+      "in": "query",
+      "required": true,
+      "description": "Required. Integration ID.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The new schedule, fields below."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12,
+          "next": 1752614400
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "advUpdatePost",
+    "summary": "Run integration now",
+    "description": "Moves the next check of the integration to now. The scheduler runs every ten minutes and picks it up on its next run, without waiting for the `repeat` interval. The function does not run the check itself. The account interface has no such button.\n\nReference: references/api-adv.md#update",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "adv": {
+          "description": "Required. Integration ID."
+         }
+        },
+        "required": [
+         "adv"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "adv": {
+          "description": "Required. Integration ID."
+         }
+        },
+        "required": [
+         "adv"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The new schedule, fields below."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12,
+          "next": 1752614400
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/adv/del.json": {
+   "get": {
+    "operationId": "advDelGet",
+    "summary": "Delete integration",
+    "description": "Deletes the integration together with its records in the request log.\n\nReference: references/api-adv.md#del",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+     },
+     {
+      "name": "adv",
+      "in": "query",
+      "required": true,
+      "description": "Required. Integration ID.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          }
+         }
+        },
+        "example": {
+         "status": "ok"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "advDelPost",
+    "summary": "Delete integration",
+    "description": "Deletes the integration together with its records in the request log.\n\nReference: references/api-adv.md#del",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "adv": {
+          "description": "Required. Integration ID."
+         }
+        },
+        "required": [
+         "adv"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "adv": {
+          "description": "Required. Integration ID."
+         }
+        },
+        "required": [
+         "adv"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          }
+         }
+        },
+        "example": {
+         "status": "ok"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `db`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/adv/log.json": {
+   "get": {
+    "operationId": "advLogGet",
+    "summary": "Integration request log",
+    "description": "Returns the log of requests that connectors sent to the ad networks: use it to find out why an integration does not work. The newest records come first. Requests are stored as sent.\n\nReference: references/api-adv.md#log",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "For `scope=admin`: only the records of this user's integrations.",
+      "schema": {}
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "For `scope=admin`: only the records of this team's integrations.",
+      "schema": {}
+     },
+     {
+      "name": "adv",
+      "in": "query",
+      "description": "Integration ID: only its records. Without it, the records of every integration in the workspace.",
+      "schema": {}
+     },
+     {
+      "name": "error",
+      "in": "query",
+      "description": "Filter by result, values below. Without it, all records.",
+      "schema": {}
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "description": "Page number, starting from `1`. Default: `1`.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "show",
+      "in": "query",
+      "description": "Page size. Default: `0`, all records at once; `page` then has no effect.",
+      "schema": {}
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "total": {
+           "description": "How many records match the filters, across all pages."
+          },
+          "page": {
+           "description": "Current page."
+          },
+          "show": {
+           "description": "Page size."
+          },
+          "data": {
+           "description": "Log records keyed by their IDs. An empty array if nothing is found."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "total": 1,
+         "page": 1,
+         "show": 20,
+         "data": {
+          "501": {
+           "id": 501,
+           "adv": 14,
+           "time": 1752610801,
+           "url": "https://dolphin.example.com/new/campaigns",
+           "post": "{\"users_ids\":[7],\"accounts_ids\":-1,\"cabs_ids\":-1,\"adsets_ids\":-1,\"campaigns_ids\":-1}",
+           "reply": "",
+           "cc": "{\"header\":[\"Content-type: application\\/json\",\"Authorization: 7-abc\"]}",
+           "error": 1,
+           "status": 0,
+           "timer": 15.039
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "advLogPost",
+    "summary": "Integration request log",
+    "description": "Returns the log of requests that connectors sent to the ad networks: use it to find out why an integration does not work. The newest records come first. Requests are stored as sent.\n\nReference: references/api-adv.md#log",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "user": {
+          "description": "For `scope=admin`: only the records of this user's integrations."
+         },
+         "gang": {
+          "description": "For `scope=admin`: only the records of this team's integrations."
+         },
+         "adv": {
+          "description": "Integration ID: only its records. Without it, the records of every integration in the workspace."
+         },
+         "error": {
+          "description": "Filter by result, values below. Without it, all records."
+         },
+         "page": {
+          "type": "integer",
+          "description": "Page number, starting from `1`. Default: `1`."
+         },
+         "show": {
+          "description": "Page size. Default: `0`, all records at once; `page` then has no effect."
+         }
+        }
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "user": {
+          "description": "For `scope=admin`: only the records of this user's integrations."
+         },
+         "gang": {
+          "description": "For `scope=admin`: only the records of this team's integrations."
+         },
+         "adv": {
+          "description": "Integration ID: only its records. Without it, the records of every integration in the workspace."
+         },
+         "error": {
+          "description": "Filter by result, values below. Without it, all records."
+         },
+         "page": {
+          "type": "integer",
+          "description": "Page number, starting from `1`. Default: `1`."
+         },
+         "show": {
+          "description": "Page size. Default: `0`, all records at once; `page` then has no effect."
+         }
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "user",
+       "examples": [
+        "user",
+        "gang",
+        "admin"
+       ]
+      },
+      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "total": {
+           "description": "How many records match the filters, across all pages."
+          },
+          "page": {
+           "description": "Current page."
+          },
+          "show": {
+           "description": "Page size."
+          },
+          "data": {
+           "description": "Log records keyed by their IDs. An empty array if nothing is found."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "total": 1,
+         "page": 1,
+         "show": 20,
+         "data": {
+          "501": {
+           "id": 501,
+           "adv": 14,
+           "time": 1752610801,
+           "url": "https://dolphin.example.com/new/campaigns",
+           "post": "{\"users_ids\":[7],\"accounts_ids\":-1,\"cabs_ids\":-1,\"adsets_ids\":-1,\"campaigns_ids\":-1}",
+           "reply": "",
+           "cc": "{\"header\":[\"Content-type: application\\/json\",\"Authorization: 7-abc\"]}",
+           "error": 1,
+           "status": 0,
+           "timer": 15.039
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `scope`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {
+   "token": {
+    "type": "apiKey",
+    "in": "query",
+    "name": "id",
+    "description": "User ID and API key joined by a hyphen."
+   }
+  },
+  "schemas": {
+   "Error": {
+    "type": "object",
+    "required": [
+     "status",
+     "error"
+    ],
+    "properties": {
+     "status": {
+      "const": "error"
+     },
+     "error": {
+      "type": "string",
+      "description": "Error code."
+     }
+    }
+   }
+  }
+ }
 }
