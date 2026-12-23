@@ -4945,10 +4945,10 @@
            "description": "Error code, only when `status` is `error`."
           },
           "ok": {
-           "description": "Number of successful price requests: usually `1`, with `batch` it counts all requests of the array. A request without a price or without conditions is skipped. With `cpc` or `zero`, a request succeeds even if no clicks match."
+           "description": "Number of successful price requests: usually `1`, with `batch` it counts all requests of the array. A request without a price or without conditions is skipped, and a mistyped flow code does not count as a condition. With `cpc` or `zero`, a request succeeds even if no clicks match."
           },
           "bad": {
-           "description": "Number of failed price requests, for example when no clicks match for a `cost` amount."
+           "description": "Number of failed price requests, for example when no clicks match for a `cost` amount or all the conditions passed are empty or unreadable."
           }
          }
         },
@@ -4961,7 +4961,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `empty`, `bad-condition`, `no-gang`, `access`.",
+      "description": "An error. Error codes: `empty`, `no-gang`, `access`.",
       "content": {
        "application/json": {
         "schema": {
@@ -5246,10 +5246,10 @@
            "description": "Error code, only when `status` is `error`."
           },
           "ok": {
-           "description": "Number of successful price requests: usually `1`, with `batch` it counts all requests of the array. A request without a price or without conditions is skipped. With `cpc` or `zero`, a request succeeds even if no clicks match."
+           "description": "Number of successful price requests: usually `1`, with `batch` it counts all requests of the array. A request without a price or without conditions is skipped, and a mistyped flow code does not count as a condition. With `cpc` or `zero`, a request succeeds even if no clicks match."
           },
           "bad": {
-           "description": "Number of failed price requests, for example when no clicks match for a `cost` amount."
+           "description": "Number of failed price requests, for example when no clicks match for a `cost` amount or all the conditions passed are empty or unreadable."
           }
          }
         },
@@ -5262,7 +5262,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `empty`, `bad-condition`, `no-gang`, `access`.",
+      "description": "An error. Error codes: `empty`, `no-gang`, `access`.",
       "content": {
        "application/json": {
         "schema": {

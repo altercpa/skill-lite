@@ -32,7 +32,9 @@ The token, request format, errors and workspaces are described on the [API inter
 The function sets the click price for the traffic that matches your conditions. The tracker uses this price to calculate ROI. The request must include the `cpc`, `cost` or `zero` parameter and at least one condition: dates, flow, way, country, domain or tags. Pass the price and its conditions together: either in the address or in the request body.
 
 > [!WARNING]
-> **Important!** The new price replaces the old one on every click that matches the conditions, and the old prices cannot be restored. Check the conditions before you send the request. An administrator with `scope=admin` and without `user` or `gang` changes the clicks of all users.
+> **Important!** The new price replaces the old one on every click that matches the conditions, and the old prices cannot be restored. Empty or unreadable conditions and `filter` are ignored, so the price goes to every click the other conditions select. This is what happens with `from=abc`, `utm_source=`, `geo=`, `way=abc` or a mistyped flow code. A date of digits only is read as a Unix timestamp: `from=20261001` excludes no clicks, and `to=20261031` matches none. Check the conditions before you send the request.
+>
+> An administrator with `scope=admin` and without `user` or `gang` changes the clicks of all users. An empty `user`, `wm` or `gang`, or one that is not a number, is ignored too: the request then changes the clicks of the whole team or of all users.
 
 <a id="spend-params"></a>
 ### Parameters
@@ -125,18 +127,17 @@ curl 'https://domain.com/api/tracker/spend.json?id={token}' \
 
 | Field | Description |
 | --- | --- |
-| `ok` | Number of successful price requests: usually `1`, with `batch` it counts all requests of the array. A request without a price or without conditions is skipped. With `cpc` or `zero`, a request succeeds even if no clicks match. |
-| `bad` | Number of failed price requests, for example when no clicks match for a `cost` amount. |
+| `ok` | Number of successful price requests: usually `1`, with `batch` it counts all requests of the array. A request without a price or without conditions is skipped, and a mistyped flow code does not count as a condition. With `cpc` or `zero`, a request succeeds even if no clicks match. |
+| `bad` | Number of failed price requests, for example when no clicks match for a `cost` amount or all the conditions passed are empty or unreadable. |
 
 <a id="spend-errors"></a>
 ### Errors
 
-| Code | What happened | What to do |
-|---|---|---|
-| `empty` | There is nothing to set: the price or the conditions are missing. |  |
-| `bad-condition` | A condition is empty or malformed, for example `from=abc`, `utm_source=` or a mistyped flow code, or `user`, `wm` or `gang` is invalid. | Fix the request: it is rejected as a whole, together with the whole `batch`, and no prices change. |
-| `no-gang` | You called the team address, but you are not in a team. |  |
-| `access` | You called the team address, but you are not the team lead. |  |
+| Code | What happened |
+|---|---|
+| `empty` | There is nothing to set: the price or the conditions are missing. |
+| `no-gang` | You called the team address, but you are not in a team. |
+| `access` | You called the team address, but you are not the team lead. |
 
 <a id="setup"></a>
 ## How to connect an ad network
@@ -370,7 +371,7 @@ curl 'https://domain.com/api/adv/form.json?id={token}' \
     "url": "",
     "login": "",
     "pass": "",
-    "user": "",
+    "account": "",
     "api": "EAAB...",
     "key": "",
     "repeat": 4,
@@ -465,7 +466,7 @@ The `data` field holds the integration settings:
 | `url` | Service address. |
 | `login` | Login. |
 | `pass` | Password. |
-| `user` | ID of the user or account in the ad network. |
+| `account` | ID of the user or account in the ad network. |
 | `api` | API key or token of the ad network. |
 | `key` | Secret key. |
 | `repeat` | Check frequency (see [Edit an integration](#edit-params)). |
@@ -494,7 +495,7 @@ The `dataset` field holds the choices:
 
 | Field | Description |
 | --- | --- |
-| `auths` | List of access key fields that this network needs: `url`, `login`, `pass`, `user`, `api`, `key`. |
+| `auths` | List of access key fields that this network needs: `url`, `login`, `pass`, `account`, `api`, `key`. |
 | `tags` | List of [tags](#tags) for the `field` field. |
 | `repeats` | List of check frequency choices for the `repeat` field. |
 | `periods` | List of download period choices for the `period` field. |
@@ -632,7 +633,7 @@ The [connector reference](#connectors) shows which of these fields your network 
 | `url` | string | — | Service address. |
 | `login` | string | — | Login. |
 | `pass` | string | — | Password. |
-| `user` | string | — | ID of the user or account in the ad network. |
+| `account` | string | — | ID of the user or account in the ad network. |
 | `api` | string | — | API key or token of the ad network. |
 | `key` | string | — | Secret key. |
 
