@@ -91,6 +91,8 @@ Returns the list of parked domains with their statuses, registration dates and a
 | `user` | int | — | Administrator only: ID of the user whose domains you need. |
 | `gang` | int | — | Administrator only: ID of the team whose domains you need. |
 
+In the team workspace, do not pass `user`: a team domain belongs to the whole team, so the list for a single member is always empty.
+
 <a id="list-request"></a>
 ### Request
 

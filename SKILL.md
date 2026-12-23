@@ -43,8 +43,8 @@ Easy to mix up:
 | `references/api-sites.md` | 17 | **Sites API.** The site storage functions let you upload sites, edit and download them, and work with single files. |
 | `references/api-domains.md` | 23 | **Domains API.** The domain functions let you park domains in the tracker, check their status, attach them to flows and place confirmation files on them. |
 | `references/api-click.md` | 20 | **Click API.** Click API registers a visitor's click and tells the client file what to show. |
-| `references/api-stats.md` | 36 | **Traffic statistics API.** Statistics functions give access to reports on leads and clicks. |
-| `references/api-adv.md` | 33 | **Ad spend import API.** Ad spend import functions set the click price for your traffic and manage integrations that automatically download ad spend data from ad networks and analytics systems. |
+| `references/api-stats.md` | 36 | **Traffic statistics API.** Statistics functions give access to reports on leads and clicks: the leads list, lead details, click statistics and the click list. |
+| `references/api-adv.md` | 33 | **Ad spend import API.** Ad spend import functions set the click price for your traffic and manage integrations that download ad spend from ad networks and analytics systems. |
 | `references/api-logs.md` | 9 | **Logs API.** The log functions show which API requests the tracker received and which postbacks it sent. |
 | `references/api-campaigns.md` | 21 | **Filter campaigns API.** Filter campaign functions create and set up campaigns, return their data and provide a ready-made filtering file for a site. |
 | `references/api-filter.md` | 23 | **Visit check API.** Filtering functions let you check visits to your sites as fast as possible. |
@@ -56,7 +56,7 @@ Easy to mix up:
 | `references/api-p2b.md` | 27 | **Postbacks 2.0 API.** The Postbacks 2.0 API manages the rules by which the tracker sends an HTTP request or a Telegram message when a lead changes. |
 | `references/api-profile.md` | 11 | **Profile API.** Profile functions let you get your API token and manage your account data. |
 | `references/api-team.md` | 14 | **Team API.** The team functions let you create an affiliate team, join one, and manage its members and settings. |
-| `references/api-settings.md` | 10 | **Settings API.** Settings functions cover the state of your account and the tracker settings: site storage, domain notifications, goals and events. |
+| `references/api-settings.md` | 11 | **Settings API.** Settings functions cover the state of your account and the tracker settings: site storage, domain notifications, goals and events. |
 
 ## Function index
 

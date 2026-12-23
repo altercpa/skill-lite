@@ -34,7 +34,7 @@ The function sets the click price for the traffic that matches your conditions. 
 > [!WARNING]
 > **Important!** The new price replaces the old one on every click that matches the conditions, and the old prices cannot be restored. Empty or unreadable conditions and `filter` are ignored, so the price goes to every click the other conditions select. This is what happens with `from=abc`, `utm_source=`, `geo=`, `way=abc` or a mistyped flow code. A date of digits only is read as a Unix timestamp: `from=20261001` excludes no clicks, and `to=20261031` matches none. Check the conditions before you send the request.
 >
-> An administrator with `scope=admin` and without `user` or `gang` changes the clicks of all users. An empty `user`, `wm` or `gang`, or one that is not a number, is ignored too: the request then changes the clicks of the whole team or of all users.
+> An administrator with `scope=admin` and without `user` or `gang` changes the clicks of all users. An empty `user`, `wm` or `gang`, or one that is not a number, is ignored too: the request then changes the clicks of the whole team or of all users. At the user address, an empty `gang` from a team lead changes only their own clicks.
 
 <a id="spend-params"></a>
 ### Parameters
@@ -88,7 +88,7 @@ These parameters narrow the selection and work only together with conditions.
 |---|---|---|---|
 | `user` | int | — | Team and administrator only: ID of the user whose clicks you want to change. An administrator can also pass it without `scope`, then `any`, `0` or an empty value mean all users. |
 | `wm` | int | — | Team only: ID of a member, the same as `user`. |
-| `gang` | int | — | Administrator only: ID of the team whose clicks you want to change. |
+| `gang` | int | — | Team and administrator only: ID of the team whose clicks you want to change. A team lead can pass the ID of their team at the user address instead of calling the team address. An administrator needs `scope=admin` for another team: without it, the price goes to their own clicks or, if they are a team lead, to their own team's clicks. |
 
 You can also update several prices with one request: put all the requests into the `batch` array and send it with POST. Each request in the array has its own price and conditions, and the workspace parameters are passed once, outside the array.
 

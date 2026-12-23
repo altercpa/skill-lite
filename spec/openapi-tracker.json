@@ -4924,7 +4924,7 @@
      {
       "name": "gang",
       "in": "query",
-      "description": "Administrator only: ID of the team whose clicks you want to change.",
+      "description": "Team and administrator only: ID of the team whose clicks you want to change. A team lead can pass the ID of their team at the user address instead of calling the team address. An administrator needs `scope=admin` for another team: without it, the price goes to their own clicks or, if they are a team lead, to their own team's clicks.",
       "schema": {
        "type": "integer"
       }
@@ -5091,7 +5091,7 @@
          },
          "gang": {
           "type": "integer",
-          "description": "Administrator only: ID of the team whose clicks you want to change."
+          "description": "Team and administrator only: ID of the team whose clicks you want to change. A team lead can pass the ID of their team at the user address instead of calling the team address. An administrator needs `scope=admin` for another team: without it, the price goes to their own clicks or, if they are a team lead, to their own team's clicks."
          }
         }
        }
@@ -5209,7 +5209,7 @@
          },
          "gang": {
           "type": "integer",
-          "description": "Administrator only: ID of the team whose clicks you want to change."
+          "description": "Team and administrator only: ID of the team whose clicks you want to change. A team lead can pass the ID of their team at the user address instead of calling the team address. An administrator needs `scope=admin` for another team: without it, the price goes to their own clicks or, if they are a team lead, to their own team's clicks."
          }
         }
        }

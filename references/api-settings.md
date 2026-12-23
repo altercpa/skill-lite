@@ -73,7 +73,7 @@ Returns the tracker settings: site storage, domain notifications, goals and even
 | `user` | int | — | Administrator only: ID of the user whose settings you need. |
 | `gang` | int | — | Administrator only: ID of the team whose settings you need. |
 
-In the administrator workspace (`scope=admin`), pass exactly one of these parameters.
+In the administrator workspace (`scope=admin`), pass exactly one of these parameters. In the team workspace (`scope=gang`), do not pass `user`: the function works only with the settings of the team itself, not of its members.
 
 <a id="config-response"></a>
 ### Response
@@ -160,7 +160,7 @@ The PrivateFlare fields are present only if the tracker administrator lets users
 
 | Code | What happened | What to do |
 |---|---|---|
-| `scope` | The administrator specified neither a user nor a team, or specified both at once. |  |
+| `scope` | A team lead passed the `user` parameter in the team workspace, or an administrator specified neither a user nor a team, or both at once. |  |
 | `not-found` | No user or team with this ID was found. |  |
 | `payment-required` | Your subscription has expired. | Renew your subscription. |
 
@@ -233,7 +233,7 @@ Available in user settings only: teams do not have these fields.
 | `user` | int | — | Administrator only: ID of the user whose settings you change. |
 | `gang` | int | — | Administrator only: ID of the team whose settings you change. |
 
-In the administrator workspace (`scope=admin`), pass exactly one of these parameters.
+In the administrator workspace (`scope=admin`), pass exactly one of these parameters. In the team workspace (`scope=gang`), do not pass `user`: the function works only with the settings of the team itself, not of its members.
 
 <a id="reconf-request"></a>
 ### Request
@@ -277,6 +277,6 @@ Duplicate goal code
 | `bad-pfcache` | The PrivateFlare caching mode is wrong. |  |
 | `duplicate-goal` | Another goal already has this code, even if that goal is turned off. |  |
 | `duplicate-event` | Another event that is turned on already has this code. |  |
-| `scope` | The administrator specified neither a user nor a team, or specified both at once. |  |
+| `scope` | A team lead passed the `user` parameter in the team workspace, or an administrator specified neither a user nor a team, or both at once. |  |
 | `not-found` | No user or team with this ID was found. |  |
 | `payment-required` | Your subscription has expired. | Renew your subscription. |
