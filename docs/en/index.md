@@ -14,48 +14,55 @@ AlterCPA Lite is a server-based traffic arbitrage tracker. We provide you with t
 <a id="manual"></a>
 ## Manual
 
-- **[Tracker](flows.md)** - Flows and split tests, domains, postbacks and pixels, the site storage and choosing a server, statistics, spend, goals and events, teamwork.
-    - [Working with flows](flows.md)
-    - [Split testing](split.md)
-    - [Traffic processing methods](method.md)
-    - [Domain parking](domain.md)
-    - [Integration and postbacks](postback.md)
-    - [Teamwork](team.md)
-    - [Local sites storage](sites.md)
-    - [Advices on choosing a server](server.md)
-    - [Traffic filtering](filter.md)
-    - [Tags and outgoing postbacks](tags.md)
+- **[Tracking](flows.md)** - Flows and split tests, postbacks and pixels, traffic filtering, processing methods and teamwork.
+    - [Flows](flows.md)
+    - [Split tests](split.md)
+    - [Postbacks and integration](postback.md)
     - [Tracking via pixels](pixel.md)
-    - [Statistics and leads](stats.md)
+    - [Traffic filtering](filter.md)
+    - [Processing methods](method.md)
+    - [Teamwork](team.md)
+- **[Domains and sites](domain.md)** - Domain parking, the local site storage and choosing a server.
+    - [Domain parking](domain.md)
+    - [Site storage](sites.md)
+    - [Choosing a server](server.md)
+- **[Statistics](stats.md)** - Leads and statistics, spend, goals and events, tags and outgoing postbacks.
+    - [Leads and statistics](stats.md)
     - [Spend analytics](spend.md)
     - [Setting up goals](goal.md)
     - [Setting up events](event.md)
-- **[Traffic filters](start.md)** - Filter campaigns and the filter file on your site, the built-in tracker and blacklists.
-    - [Getting started: how to create a campaign](start.md)
-    - [Filtering file setup](code.md)
-    - [Built-in tracker](tracker.md)
-    - [Custom blacklists](blacklist.md)
+    - [Tags and postbacks](tags.md)
+- **[Cloaking](start.md)** - Filter campaigns and the filter file on your site, blacklists and the mini-tracker.
+    - [Campaign setup](start.md)
+    - [Filter file](code.md)
+    - [Blacklists](blacklist.md)
+    - [Mini-tracker](tracker.md)
 
 <a id="api"></a>
 ## API
 
-- **[API reference](api.md)** - Visit checks and filter campaigns, postbacks, spend, tracker statistics and leads, blacklists, flows, domains, the site storage, logs, the team and the profile through the API.
-    - [API interface](api.md)
-    - [Filtering](api-filter.md)
-    - [Tracker integration](api-tracker.md)
-    - [Tracker statistics](api-stats.md)
-    - [Blacklists](api-blacklist.md)
-    - [Click API](api-click.md)
-    - [Site storage](api-sites.md)
-    - [Domains](api-domains.md)
+- **[API interface](api.md)** - The first request, the token, the request and response format, errors and workspaces: the rules shared by all functions.
+- **[Tracking and flows](api-tracker.md)** - Postbacks, flows and ways, the site storage, domains and click registration.
+    - [Postbacks](api-tracker.md)
     - [Flows and ways](api-flows.md)
+    - [Sites](api-sites.md)
+    - [Domains](api-domains.md)
+    - [Click API](api-click.md)
+- **[Statistics](api-stats.md)** - Leads, clicks and their statistics, ad spend import, the logs of API requests and postbacks.
+    - [Traffic statistics](api-stats.md)
     - [Ad spend import](api-adv.md)
     - [Logs](api-logs.md)
-    - [Team](api-team.md)
-    - [Profile](api-profile.md)
+- **[Traffic filters](api-campaigns.md)** - Filter campaigns and the filter file, visit checks with their log, blacklists.
+    - [Filter campaigns](api-campaigns.md)
+    - [Visit checks](api-filter.md)
+    - [Blacklists](api-blacklist.md)
 - **[Add-on modules](api-fbpix.md)** - Facebook, TikTok and BIGO pixels, Google conversions and Postbacks 2.0 through the API: add-on modules your tracker may not have.
     - [Facebook pixels](api-fbpix.md)
     - [TikTok pixels](api-ttpix.md)
     - [BIGO pixels](api-bgpix.md)
     - [Google conversions](api-gclid.md)
     - [Postbacks 2.0](api-p2b.md)
+- **[System](api-profile.md)** - The profile and the API token, the team and its members, tracker settings.
+    - [Profile](api-profile.md)
+    - [Team](api-team.md)
+    - [Settings](api-settings.md)

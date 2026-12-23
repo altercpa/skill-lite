@@ -3,7 +3,7 @@
  "info": {
   "title": "AlterCPA Lite API: sites",
   "version": "1.0.0",
-  "description": "Generated from the reference pages. A parameter without a type has none stated there; nested response fields are described only in the reference. Outside /api a failure may come with HTTP status 200: read `status` and `error`."
+  "description": "Generated from the reference pages. Nested response fields and the error codes common to all functions are described only in the references. Outside /api a failure may come with HTTP status 200: read `status` and `error`."
  },
  "servers": [
   {
@@ -26,62 +26,58 @@
    "get": {
     "operationId": "sitesListGet",
     "summary": "Site list",
-    "description": "Returns the sites of the chosen workspace. Filters combine with \"and\", and with no filters the function returns all sites of the workspace.\n\nReference: references/api-sites.md#list",
+    "description": "Returns the list of sites uploaded to the storage. Your personal list also includes the team sites assigned to you.\n\nReference: references/api-sites.md#list",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` (`team`) or `admin`, see Workspaces and permissions."
-     },
-     {
-      "name": "user",
-      "in": "query",
-      "description": "In the `gang` workspace, the ID of a member of your team: the function returns only the sites assigned to them. A member of another team causes the `scope` error. In the `admin` workspace, a user ID: the function returns their personal sites and the team sites assigned to them.",
-      "schema": {}
-     },
-     {
-      "name": "gang",
-      "in": "query",
-      "description": "The `admin` workspace only: a team ID, the function returns that team's sites.",
-      "schema": {}
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "uid",
       "in": "query",
-      "description": "A site ID, to get only that site.",
-      "schema": {}
-     },
-     {
-      "name": "glue",
-      "in": "query",
-      "description": "Visibility marker of a team site: `0`, `-1` or a member ID, see Visibility marker. Use it with `scope=gang` or with the `gang` parameter.",
-      "schema": {}
-     },
-     {
-      "name": "type",
-      "in": "query",
-      "description": "Site type, see Site type. The value `0` selects sites without a type.",
-      "schema": {}
+      "description": "Numeric site ID.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "search",
       "in": "query",
-      "description": "Case-insensitive search by name. The text is split into words at spaces. A site matches if its name contains all the words, even as parts of words.",
-      "schema": {}
+      "description": "Words that the site name must contain.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "type",
+      "in": "query",
+      "description": "Site type.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "glue",
+      "in": "query",
+      "description": "Team site access. Used only when searching team sites.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "page",
       "in": "query",
-      "description": "Page number, starting from `1`. Default: `1`.",
+      "description": "Page number, default `1`.",
       "schema": {
        "type": "integer"
       }
@@ -89,8 +85,26 @@
      {
       "name": "show",
       "in": "query",
-      "description": "Sites per page. Default: `0`, all sites at once, without pagination.",
-      "schema": {}
+      "description": "Sites per page, default `0`: all sites at once.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Team and administrator only: ID of the user whose sites you need. In a team, these are the sites assigned to the member.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "Administrator only: ID of the team whose sites you need.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -108,16 +122,16 @@
            "description": "Error code, only when `status` is `error`."
           },
           "total": {
-           "description": "How many sites match the filters in total."
+           "description": "Total number of sites that match the request."
           },
           "page": {
-           "description": "Current page number."
+           "description": "Page number."
           },
           "show": {
-           "description": "Page size, `0` without pagination."
+           "description": "Sites per page, `0` - all sites at once."
           },
           "data": {
-           "description": "The sites, keyed by site ID. If there are no sites, an empty array comes back."
+           "description": "The sites, keyed by numeric site ID. The fields are listed in Site data, and the ID is in `uid`."
           }
          }
         },
@@ -140,7 +154,7 @@
            "uid": 43,
            "user": 0,
            "gang": 3,
-           "glue": -1,
+           "glue": 7,
            "name": "Team landing",
            "type": 3,
            "path": "b8/0f9e8d7c6b5a"
@@ -151,7 +165,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -165,37 +179,44 @@
    "post": {
     "operationId": "sitesListPost",
     "summary": "Site list",
-    "description": "Returns the sites of the chosen workspace. Filters combine with \"and\", and with no filters the function returns all sites of the workspace.\n\nReference: references/api-sites.md#list",
+    "description": "Returns the list of sites uploaded to the storage. Your personal list also includes the team sites assigned to you.\n\nReference: references/api-sites.md#list",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
        "schema": {
         "type": "object",
         "properties": {
-         "user": {
-          "description": "In the `gang` workspace, the ID of a member of your team: the function returns only the sites assigned to them. A member of another team causes the `scope` error. In the `admin` workspace, a user ID: the function returns their personal sites and the team sites assigned to them."
-         },
-         "gang": {
-          "description": "The `admin` workspace only: a team ID, the function returns that team's sites."
-         },
          "uid": {
-          "description": "A site ID, to get only that site."
-         },
-         "glue": {
-          "description": "Visibility marker of a team site: `0`, `-1` or a member ID, see Visibility marker. Use it with `scope=gang` or with the `gang` parameter."
-         },
-         "type": {
-          "description": "Site type, see Site type. The value `0` selects sites without a type."
+          "type": "integer",
+          "description": "Numeric site ID."
          },
          "search": {
-          "description": "Case-insensitive search by name. The text is split into words at spaces. A site matches if its name contains all the words, even as parts of words."
+          "type": "string",
+          "description": "Words that the site name must contain."
+         },
+         "type": {
+          "type": "integer",
+          "description": "Site type."
+         },
+         "glue": {
+          "type": "integer",
+          "description": "Team site access. Used only when searching team sites."
          },
          "page": {
           "type": "integer",
-          "description": "Page number, starting from `1`. Default: `1`."
+          "description": "Page number, default `1`."
          },
          "show": {
-          "description": "Sites per page. Default: `0`, all sites at once, without pagination."
+          "type": "integer",
+          "description": "Sites per page, default `0`: all sites at once."
+         },
+         "user": {
+          "type": "integer",
+          "description": "Team and administrator only: ID of the user whose sites you need. In a team, these are the sites assigned to the member."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team whose sites you need."
          }
         }
        }
@@ -204,30 +225,37 @@
        "schema": {
         "type": "object",
         "properties": {
-         "user": {
-          "description": "In the `gang` workspace, the ID of a member of your team: the function returns only the sites assigned to them. A member of another team causes the `scope` error. In the `admin` workspace, a user ID: the function returns their personal sites and the team sites assigned to them."
-         },
-         "gang": {
-          "description": "The `admin` workspace only: a team ID, the function returns that team's sites."
-         },
          "uid": {
-          "description": "A site ID, to get only that site."
-         },
-         "glue": {
-          "description": "Visibility marker of a team site: `0`, `-1` or a member ID, see Visibility marker. Use it with `scope=gang` or with the `gang` parameter."
-         },
-         "type": {
-          "description": "Site type, see Site type. The value `0` selects sites without a type."
+          "type": "integer",
+          "description": "Numeric site ID."
          },
          "search": {
-          "description": "Case-insensitive search by name. The text is split into words at spaces. A site matches if its name contains all the words, even as parts of words."
+          "type": "string",
+          "description": "Words that the site name must contain."
+         },
+         "type": {
+          "type": "integer",
+          "description": "Site type."
+         },
+         "glue": {
+          "type": "integer",
+          "description": "Team site access. Used only when searching team sites."
          },
          "page": {
           "type": "integer",
-          "description": "Page number, starting from `1`. Default: `1`."
+          "description": "Page number, default `1`."
          },
          "show": {
-          "description": "Sites per page. Default: `0`, all sites at once, without pagination."
+          "type": "integer",
+          "description": "Sites per page, default `0`: all sites at once."
+         },
+         "user": {
+          "type": "integer",
+          "description": "Team and administrator only: ID of the user whose sites you need. In a team, these are the sites assigned to the member."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team whose sites you need."
          }
         }
        }
@@ -238,16 +266,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` (`team`) or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -265,16 +293,16 @@
            "description": "Error code, only when `status` is `error`."
           },
           "total": {
-           "description": "How many sites match the filters in total."
+           "description": "Total number of sites that match the request."
           },
           "page": {
-           "description": "Current page number."
+           "description": "Page number."
           },
           "show": {
-           "description": "Page size, `0` without pagination."
+           "description": "Sites per page, `0` - all sites at once."
           },
           "data": {
-           "description": "The sites, keyed by site ID. If there are no sites, an empty array comes back."
+           "description": "The sites, keyed by numeric site ID. The fields are listed in Site data, and the ID is in `uid`."
           }
          }
         },
@@ -297,7 +325,7 @@
            "uid": 43,
            "user": 0,
            "gang": 3,
-           "glue": -1,
+           "glue": 7,
            "name": "Team landing",
            "type": 3,
            "path": "b8/0f9e8d7c6b5a"
@@ -308,7 +336,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -324,64 +352,70 @@
    "get": {
     "operationId": "sitesAddGet",
     "summary": "Upload a site",
-    "description": "Creates a site in the storage. What goes into it depends on the parameters:\n\nMethod: POST. Send an archive as `multipart/form-data`; without an archive GET works too.\n\nReference: references/api-sites.md#add",
+    "description": "Creates a new site in the storage. You can pass the site contents in one of these ways:\n\nReference: references/api-sites.md#add",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` (`team`) or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "name",
       "in": "query",
       "required": true,
-      "description": "Required. Site name, spaces at the edges are trimmed. HTML tags are removed, and quotation marks are stored as the codes `&#34;` and `&#39;`. An empty name causes the `add` error.",
-      "schema": {}
+      "description": "Site name.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "type",
       "in": "query",
-      "description": "Site type, see Site type. Default: `0`.",
-      "schema": {}
-     },
-     {
-      "name": "glue",
-      "in": "query",
-      "description": "Visibility marker of a team site, see Visibility marker. Works in the `gang` workspace and in the `admin` workspace with the `gang` parameter. A positive value must be the ID of a member of that team, otherwise you get `wrong-glue`. Default: `0`.",
-      "schema": {}
-     },
-     {
-      "name": "user",
-      "in": "query",
-      "description": "The `admin` workspace without `gang` only: ID of the user who owns the new site.",
-      "schema": {}
-     },
-     {
-      "name": "gang",
-      "in": "query",
-      "description": "The `admin` workspace only: ID of the team that owns the new site.",
-      "schema": {}
-     },
-     {
-      "name": "archive",
-      "in": "query",
-      "description": "ZIP archive of the site, a `multipart/form-data` field. Put the files in the root of the archive. If the whole site sits in one folder, we take the files out of it. Service folders and files in the root, such as `__MACOSX`, `.git` or `.DS_Store`, are dropped.",
-      "schema": {}
+      "description": "Site type, default `0`.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "url",
       "in": "query",
-      "description": "Address the storage downloads the site from. Ignored if `archive` is sent.",
-      "schema": {}
+      "description": "URL of the site to download. Used if no archive is passed.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "glue",
+      "in": "query",
+      "description": "Team sites only: access to the site, default `0`.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Administrator only: ID of the user who will own the site.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "Administrator only: ID of the team that will own the site.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -399,7 +433,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The new site with the fields `id`, `user`, `gang`, `glue`, `name`, `type` and `path`, as in the site list. Here the site ID comes in the `id` field."
+           "description": "Data of the new site."
           }
          }
         },
@@ -419,7 +453,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `user-required`, `wrong-glue`, `add`.",
+      "description": "An error. Error codes: `user-required`, `wrong-glue`, `add`.",
       "content": {
        "application/json": {
         "schema": {
@@ -433,7 +467,7 @@
    "post": {
     "operationId": "sitesAddPost",
     "summary": "Upload a site",
-    "description": "Creates a site in the storage. What goes into it depends on the parameters:\n\nMethod: POST. Send an archive as `multipart/form-data`; without an archive GET works too.\n\nReference: references/api-sites.md#add",
+    "description": "Creates a new site in the storage. You can pass the site contents in one of these ways:\n\nReference: references/api-sites.md#add",
     "requestBody": {
      "content": {
       "multipart/form-data": {
@@ -441,25 +475,33 @@
         "type": "object",
         "properties": {
          "name": {
-          "description": "Required. Site name, spaces at the edges are trimmed. HTML tags are removed, and quotation marks are stored as the codes `&#34;` and `&#39;`. An empty name causes the `add` error."
+          "type": "string",
+          "description": "Site name."
          },
          "type": {
-          "description": "Site type, see Site type. Default: `0`."
-         },
-         "glue": {
-          "description": "Visibility marker of a team site, see Visibility marker. Works in the `gang` workspace and in the `admin` workspace with the `gang` parameter. A positive value must be the ID of a member of that team, otherwise you get `wrong-glue`. Default: `0`."
-         },
-         "user": {
-          "description": "The `admin` workspace without `gang` only: ID of the user who owns the new site."
-         },
-         "gang": {
-          "description": "The `admin` workspace only: ID of the team that owns the new site."
+          "type": "integer",
+          "description": "Site type, default `0`."
          },
          "archive": {
-          "description": "ZIP archive of the site, a `multipart/form-data` field. Put the files in the root of the archive. If the whole site sits in one folder, we take the files out of it. Service folders and files in the root, such as `__MACOSX`, `.git` or `.DS_Store`, are dropped."
+          "type": "string",
+          "format": "binary",
+          "description": "ZIP archive with the site files."
          },
          "url": {
-          "description": "Address the storage downloads the site from. Ignored if `archive` is sent."
+          "type": "string",
+          "description": "URL of the site to download. Used if no archive is passed."
+         },
+         "glue": {
+          "type": "integer",
+          "description": "Team sites only: access to the site, default `0`."
+         },
+         "user": {
+          "type": "integer",
+          "description": "Administrator only: ID of the user who will own the site."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team that will own the site."
          }
         },
         "required": [
@@ -472,25 +514,33 @@
         "type": "object",
         "properties": {
          "name": {
-          "description": "Required. Site name, spaces at the edges are trimmed. HTML tags are removed, and quotation marks are stored as the codes `&#34;` and `&#39;`. An empty name causes the `add` error."
+          "type": "string",
+          "description": "Site name."
          },
          "type": {
-          "description": "Site type, see Site type. Default: `0`."
-         },
-         "glue": {
-          "description": "Visibility marker of a team site, see Visibility marker. Works in the `gang` workspace and in the `admin` workspace with the `gang` parameter. A positive value must be the ID of a member of that team, otherwise you get `wrong-glue`. Default: `0`."
-         },
-         "user": {
-          "description": "The `admin` workspace without `gang` only: ID of the user who owns the new site."
-         },
-         "gang": {
-          "description": "The `admin` workspace only: ID of the team that owns the new site."
+          "type": "integer",
+          "description": "Site type, default `0`."
          },
          "archive": {
-          "description": "ZIP archive of the site, a `multipart/form-data` field. Put the files in the root of the archive. If the whole site sits in one folder, we take the files out of it. Service folders and files in the root, such as `__MACOSX`, `.git` or `.DS_Store`, are dropped."
+          "type": "string",
+          "format": "binary",
+          "description": "ZIP archive with the site files."
          },
          "url": {
-          "description": "Address the storage downloads the site from. Ignored if `archive` is sent."
+          "type": "string",
+          "description": "URL of the site to download. Used if no archive is passed."
+         },
+         "glue": {
+          "type": "integer",
+          "description": "Team sites only: access to the site, default `0`."
+         },
+         "user": {
+          "type": "integer",
+          "description": "Administrator only: ID of the user who will own the site."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team that will own the site."
          }
         },
         "required": [
@@ -503,25 +553,33 @@
         "type": "object",
         "properties": {
          "name": {
-          "description": "Required. Site name, spaces at the edges are trimmed. HTML tags are removed, and quotation marks are stored as the codes `&#34;` and `&#39;`. An empty name causes the `add` error."
+          "type": "string",
+          "description": "Site name."
          },
          "type": {
-          "description": "Site type, see Site type. Default: `0`."
-         },
-         "glue": {
-          "description": "Visibility marker of a team site, see Visibility marker. Works in the `gang` workspace and in the `admin` workspace with the `gang` parameter. A positive value must be the ID of a member of that team, otherwise you get `wrong-glue`. Default: `0`."
-         },
-         "user": {
-          "description": "The `admin` workspace without `gang` only: ID of the user who owns the new site."
-         },
-         "gang": {
-          "description": "The `admin` workspace only: ID of the team that owns the new site."
+          "type": "integer",
+          "description": "Site type, default `0`."
          },
          "archive": {
-          "description": "ZIP archive of the site, a `multipart/form-data` field. Put the files in the root of the archive. If the whole site sits in one folder, we take the files out of it. Service folders and files in the root, such as `__MACOSX`, `.git` or `.DS_Store`, are dropped."
+          "type": "string",
+          "format": "binary",
+          "description": "ZIP archive with the site files."
          },
          "url": {
-          "description": "Address the storage downloads the site from. Ignored if `archive` is sent."
+          "type": "string",
+          "description": "URL of the site to download. Used if no archive is passed."
+         },
+         "glue": {
+          "type": "integer",
+          "description": "Team sites only: access to the site, default `0`."
+         },
+         "user": {
+          "type": "integer",
+          "description": "Administrator only: ID of the user who will own the site."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team that will own the site."
          }
         },
         "required": [
@@ -535,16 +593,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` (`team`) or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -562,7 +620,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The new site with the fields `id`, `user`, `gang`, `glue`, `name`, `type` and `path`, as in the site list. Here the site ID comes in the `id` field."
+           "description": "Data of the new site."
           }
          }
         },
@@ -582,7 +640,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `user-required`, `wrong-glue`, `add`.",
+      "description": "An error. Error codes: `user-required`, `wrong-glue`, `add`.",
       "content": {
        "application/json": {
         "schema": {
@@ -598,58 +656,62 @@
    "get": {
     "operationId": "sitesEditGet",
     "summary": "Edit a site",
-    "description": "Changes the name, type and visibility marker of a site and can replace its files. Only the parameters you send are changed. A request with just `uid` answers `ok` and changes nothing. Without `archive` and `url` the storage is not touched, only the site record is updated. The owner of a personal site cannot be changed.\n\nMethod: POST. Send an archive as `multipart/form-data`; without an archive GET works too.\n\nReference: references/api-sites.md#edit",
+    "description": "Changes the name, type and access of a site, and can also update its files. Parameters you do not pass keep their values.\n\nReference: references/api-sites.md#edit",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` (`team`) or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "uid",
       "in": "query",
       "required": true,
-      "description": "Required. Site ID, also accepted as `sid`.",
-      "schema": {}
+      "description": "Numeric site ID. Aliases: sid",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "name",
       "in": "query",
-      "description": "New name, cleaned as in Upload a site. If it is missing or empty, the name stays the same.",
-      "schema": {}
+      "description": "New site name.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "type",
       "in": "query",
-      "description": "New site type, see Site type. If it is missing, the type stays the same.",
-      "schema": {}
-     },
-     {
-      "name": "glue",
-      "in": "query",
-      "description": "New visibility marker of a team site, see Visibility marker. Changed only if the parameter is in the request. Ignored for personal sites. A positive value must be the ID of a member of the site's team, otherwise you get `wrong-glue`.",
-      "schema": {}
-     },
-     {
-      "name": "archive",
-      "in": "query",
-      "description": "New ZIP archive, a `multipart/form-data` field, prepared as in Upload a site. It is unpacked into the site folder over the old files: files with the same names are replaced, the rest stay.",
-      "schema": {}
+      "description": "New site type.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "url",
       "in": "query",
-      "description": "New address to download from. The site folder is emptied first, then the site is downloaded in the background on the same terms as in Upload a site. Ignored if `archive` is sent.",
-      "schema": {}
+      "description": "URL of the site to download instead of the current one. Used if no archive is passed.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "glue",
+      "in": "query",
+      "description": "Team sites only: new access to the site.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -667,27 +729,27 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The site after the change, with the same fields as in the Upload a site response."
+           "description": "Site data after the change."
           }
          }
         },
         "example": {
          "status": "ok",
          "data": {
-          "id": 43,
-          "user": 0,
-          "gang": 3,
-          "glue": -1,
-          "name": "Team landing 2",
-          "type": 3,
-          "path": "b8/0f9e8d7c6b5a"
+          "id": 42,
+          "user": 7,
+          "gang": 0,
+          "glue": 0,
+          "name": "Landing about insurance 2",
+          "type": 4,
+          "path": "3f/a1b2c3d4e5f6"
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `auth`, `wrong-glue`, `edit`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `auth`, `wrong-glue`, `edit`.",
       "content": {
        "application/json": {
         "schema": {
@@ -701,7 +763,7 @@
    "post": {
     "operationId": "sitesEditPost",
     "summary": "Edit a site",
-    "description": "Changes the name, type and visibility marker of a site and can replace its files. Only the parameters you send are changed. A request with just `uid` answers `ok` and changes nothing. Without `archive` and `url` the storage is not touched, only the site record is updated. The owner of a personal site cannot be changed.\n\nMethod: POST. Send an archive as `multipart/form-data`; without an archive GET works too.\n\nReference: references/api-sites.md#edit",
+    "description": "Changes the name, type and access of a site, and can also update its files. Parameters you do not pass keep their values.\n\nReference: references/api-sites.md#edit",
     "requestBody": {
      "content": {
       "multipart/form-data": {
@@ -709,22 +771,29 @@
         "type": "object",
         "properties": {
          "uid": {
-          "description": "Required. Site ID, also accepted as `sid`."
+          "type": "integer",
+          "description": "Numeric site ID. Aliases: sid"
          },
          "name": {
-          "description": "New name, cleaned as in Upload a site. If it is missing or empty, the name stays the same."
+          "type": "string",
+          "description": "New site name."
          },
          "type": {
-          "description": "New site type, see Site type. If it is missing, the type stays the same."
-         },
-         "glue": {
-          "description": "New visibility marker of a team site, see Visibility marker. Changed only if the parameter is in the request. Ignored for personal sites. A positive value must be the ID of a member of the site's team, otherwise you get `wrong-glue`."
+          "type": "integer",
+          "description": "New site type."
          },
          "archive": {
-          "description": "New ZIP archive, a `multipart/form-data` field, prepared as in Upload a site. It is unpacked into the site folder over the old files: files with the same names are replaced, the rest stay."
+          "type": "string",
+          "format": "binary",
+          "description": "ZIP archive with the new site files."
          },
          "url": {
-          "description": "New address to download from. The site folder is emptied first, then the site is downloaded in the background on the same terms as in Upload a site. Ignored if `archive` is sent."
+          "type": "string",
+          "description": "URL of the site to download instead of the current one. Used if no archive is passed."
+         },
+         "glue": {
+          "type": "integer",
+          "description": "Team sites only: new access to the site."
          }
         },
         "required": [
@@ -737,22 +806,29 @@
         "type": "object",
         "properties": {
          "uid": {
-          "description": "Required. Site ID, also accepted as `sid`."
+          "type": "integer",
+          "description": "Numeric site ID. Aliases: sid"
          },
          "name": {
-          "description": "New name, cleaned as in Upload a site. If it is missing or empty, the name stays the same."
+          "type": "string",
+          "description": "New site name."
          },
          "type": {
-          "description": "New site type, see Site type. If it is missing, the type stays the same."
-         },
-         "glue": {
-          "description": "New visibility marker of a team site, see Visibility marker. Changed only if the parameter is in the request. Ignored for personal sites. A positive value must be the ID of a member of the site's team, otherwise you get `wrong-glue`."
+          "type": "integer",
+          "description": "New site type."
          },
          "archive": {
-          "description": "New ZIP archive, a `multipart/form-data` field, prepared as in Upload a site. It is unpacked into the site folder over the old files: files with the same names are replaced, the rest stay."
+          "type": "string",
+          "format": "binary",
+          "description": "ZIP archive with the new site files."
          },
          "url": {
-          "description": "New address to download from. The site folder is emptied first, then the site is downloaded in the background on the same terms as in Upload a site. Ignored if `archive` is sent."
+          "type": "string",
+          "description": "URL of the site to download instead of the current one. Used if no archive is passed."
+         },
+         "glue": {
+          "type": "integer",
+          "description": "Team sites only: new access to the site."
          }
         },
         "required": [
@@ -765,22 +841,29 @@
         "type": "object",
         "properties": {
          "uid": {
-          "description": "Required. Site ID, also accepted as `sid`."
+          "type": "integer",
+          "description": "Numeric site ID. Aliases: sid"
          },
          "name": {
-          "description": "New name, cleaned as in Upload a site. If it is missing or empty, the name stays the same."
+          "type": "string",
+          "description": "New site name."
          },
          "type": {
-          "description": "New site type, see Site type. If it is missing, the type stays the same."
-         },
-         "glue": {
-          "description": "New visibility marker of a team site, see Visibility marker. Changed only if the parameter is in the request. Ignored for personal sites. A positive value must be the ID of a member of the site's team, otherwise you get `wrong-glue`."
+          "type": "integer",
+          "description": "New site type."
          },
          "archive": {
-          "description": "New ZIP archive, a `multipart/form-data` field, prepared as in Upload a site. It is unpacked into the site folder over the old files: files with the same names are replaced, the rest stay."
+          "type": "string",
+          "format": "binary",
+          "description": "ZIP archive with the new site files."
          },
          "url": {
-          "description": "New address to download from. The site folder is emptied first, then the site is downloaded in the background on the same terms as in Upload a site. Ignored if `archive` is sent."
+          "type": "string",
+          "description": "URL of the site to download instead of the current one. Used if no archive is passed."
+         },
+         "glue": {
+          "type": "integer",
+          "description": "Team sites only: new access to the site."
          }
         },
         "required": [
@@ -794,16 +877,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` (`team`) or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -821,27 +904,27 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The site after the change, with the same fields as in the Upload a site response."
+           "description": "Site data after the change."
           }
          }
         },
         "example": {
          "status": "ok",
          "data": {
-          "id": 43,
-          "user": 0,
-          "gang": 3,
-          "glue": -1,
-          "name": "Team landing 2",
-          "type": 3,
-          "path": "b8/0f9e8d7c6b5a"
+          "id": 42,
+          "user": 7,
+          "gang": 0,
+          "glue": 0,
+          "name": "Landing about insurance 2",
+          "type": 4,
+          "path": "3f/a1b2c3d4e5f6"
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `auth`, `wrong-glue`, `edit`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `auth`, `wrong-glue`, `edit`.",
       "content": {
        "application/json": {
         "schema": {
@@ -857,28 +940,30 @@
    "get": {
     "operationId": "sitesDelGet",
     "summary": "Delete a site",
-    "description": "Deletes the site record and its folder on the storage with all files. Flow ways and trafficback settings that use this site do not change and keep pointing to the deleted ID. So before deleting, replace the site in those flows.\n\nReference: references/api-sites.md#del",
+    "description": "Deletes a site together with all its files in the storage. A deleted site cannot be restored.\n\nReference: references/api-sites.md#del",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` (`team`) or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "uid",
       "in": "query",
       "required": true,
-      "description": "Required. Site ID, also accepted as `sid`.",
-      "schema": {}
+      "description": "Numeric site ID. Aliases: sid",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -896,7 +981,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The deleted site, with the same fields as in the Upload a site response."
+           "description": "Data of the deleted site."
           }
          }
         },
@@ -916,7 +1001,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `auth`, `del`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `auth`, `del`.",
       "content": {
        "application/json": {
         "schema": {
@@ -930,7 +1015,7 @@
    "post": {
     "operationId": "sitesDelPost",
     "summary": "Delete a site",
-    "description": "Deletes the site record and its folder on the storage with all files. Flow ways and trafficback settings that use this site do not change and keep pointing to the deleted ID. So before deleting, replace the site in those flows.\n\nReference: references/api-sites.md#del",
+    "description": "Deletes a site together with all its files in the storage. A deleted site cannot be restored.\n\nReference: references/api-sites.md#del",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -938,7 +1023,8 @@
         "type": "object",
         "properties": {
          "uid": {
-          "description": "Required. Site ID, also accepted as `sid`."
+          "type": "integer",
+          "description": "Numeric site ID. Aliases: sid"
          }
         },
         "required": [
@@ -951,7 +1037,8 @@
         "type": "object",
         "properties": {
          "uid": {
-          "description": "Required. Site ID, also accepted as `sid`."
+          "type": "integer",
+          "description": "Numeric site ID. Aliases: sid"
          }
         },
         "required": [
@@ -965,16 +1052,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` (`team`) or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -992,7 +1079,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The deleted site, with the same fields as in the Upload a site response."
+           "description": "Data of the deleted site."
           }
          }
         },
@@ -1012,7 +1099,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `auth`, `del`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `auth`, `del`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1028,39 +1115,41 @@
    "get": {
     "operationId": "sitesDownloadGet",
     "summary": "Download a site",
-    "description": "Returns a ZIP archive with all the site's files. On success the response is the archive itself, not JSON: code 200 with the headers `Content-Type: application/octet-stream` and `Content-Disposition: attachment; filename=site.zip`. On failure you get the usual JSON. To download a single file or folder, use Site files with the `get` action.\n\nReference: references/api-sites.md#download",
+    "description": "Downloads a ZIP archive with all the site files. To download a single file or folder, use Site files.\n\nReference: references/api-sites.md#download",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` (`team`) or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "uid",
       "in": "query",
       "required": true,
-      "description": "Required. Site ID, also accepted as `sid`.",
-      "schema": {}
+      "description": "Numeric site ID. Aliases: sid",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
      "200": {
-      "description": "The response or the file the reference describes.",
+      "description": "The file `site.zip`; a failure answers with the JSON error.",
       "content": {
        "*/*": {}
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `auth`, `download`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `auth`, `download`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1074,7 +1163,7 @@
    "post": {
     "operationId": "sitesDownloadPost",
     "summary": "Download a site",
-    "description": "Returns a ZIP archive with all the site's files. On success the response is the archive itself, not JSON: code 200 with the headers `Content-Type: application/octet-stream` and `Content-Disposition: attachment; filename=site.zip`. On failure you get the usual JSON. To download a single file or folder, use Site files with the `get` action.\n\nReference: references/api-sites.md#download",
+    "description": "Downloads a ZIP archive with all the site files. To download a single file or folder, use Site files.\n\nReference: references/api-sites.md#download",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -1082,7 +1171,8 @@
         "type": "object",
         "properties": {
          "uid": {
-          "description": "Required. Site ID, also accepted as `sid`."
+          "type": "integer",
+          "description": "Numeric site ID. Aliases: sid"
          }
         },
         "required": [
@@ -1095,7 +1185,8 @@
         "type": "object",
         "properties": {
          "uid": {
-          "description": "Required. Site ID, also accepted as `sid`."
+          "type": "integer",
+          "description": "Numeric site ID. Aliases: sid"
          }
         },
         "required": [
@@ -1109,27 +1200,27 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` (`team`) or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
      "200": {
-      "description": "The response or the file the reference describes.",
+      "description": "The file `site.zip`; a failure answers with the JSON error.",
       "content": {
        "*/*": {}
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `auth`, `download`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `auth`, `download`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1145,59 +1236,67 @@
    "get": {
     "operationId": "sitesManagerGet",
     "summary": "Site files",
-    "description": "A file manager for the site: lists folders, returns and saves files, creates and deletes files and folders. The `act` parameter picks the action, and `file` sets the path inside the site.\n\nMethod: GET or POST, the `put` action needs POST.\n\nReference: references/api-sites.md#manager",
+    "description": "Works with individual files and folders of a site: lists a folder and downloads, saves and deletes files. Specify the action in the `act` field and the path to a file or folder inside the site in the `file` field.\n\nReference: references/api-sites.md#manager",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` (`team`) or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "uid",
       "in": "query",
       "required": true,
-      "description": "Required. Site ID, also accepted as `sid`.",
-      "schema": {}
+      "description": "Numeric site ID. Aliases: sid",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "act",
       "in": "query",
       "required": true,
-      "description": "Required. Action: `dir`, `get`, `put`, `add`, `mkd` or `del`, see below.",
-      "schema": {}
+      "description": "Action on a file or folder.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "file",
       "in": "query",
-      "description": "Path to a file or folder inside the site, for example `index.html` or `css/style.css`. The path may contain Latin letters, digits, dot, hyphen and underscore, with folders separated by `/`. Not allowed: `/` at the start or end, spaces, empty parts and `..`. The path is up to 1024 characters, each name up to 255. An empty value or `.` means the site root, which only `dir` and `get` accept. A `.` part inside the path and the path `0` are refused too. The path is used as given, letter case included.",
-      "schema": {}
+      "description": "Path to a file or folder inside the site, for example `css/style.css`. Without it, `dir` and `get` work with the site root; the other actions require the path.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "code",
       "in": "query",
-      "description": "`put` only: the file text. Send it in the POST body, as a form or JSON; it is not read from the query string. An empty string makes an empty file.",
-      "schema": {}
-     },
-     {
-      "name": "upload",
-      "in": "query",
-      "description": "`put` only: a file, a `multipart/form-data` field. Use it instead of `code` for binary and large files. The name of the uploaded file is ignored: `file` sets the path.",
-      "schema": {}
+      "description": "`put` only: the file text, sent by POST.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "zip",
       "in": "query",
-      "description": "`get` of a folder only: any value adds `.zip` to the file name in the response header. For the site root `.zip` is always added.",
-      "schema": {}
+      "description": "`get` only: add the `.zip` extension to the archive name when you download a folder.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
      }
     ],
     "responses": {
@@ -1214,15 +1313,15 @@
           "error": {
            "description": "Error code, only when `status` is `error`."
           },
-          "data": {
-           "description": "The result of the action, see above."
-          }
+          "data": {}
          }
         },
         "example": {
          "status": "ok",
          "data": {
-          "dir": [],
+          "dir": [
+           "fonts"
+          ],
           "file": [
            {
             "name": "style.css",
@@ -1236,7 +1335,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `auth`, `no-act`, `bad-act`, `bad-path`, `no-path`, `no-data`, `bad-data`, `failed`, `storage`, `no-file`, `is-file`, `is-dir`, `exist`, `no-access`, `bad-file`, `no-upload`, `bad-upload`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `auth`, `no-act`, `bad-act`, `no-path`, `bad-path`, `no-data`, `bad-data`, `no-file`, `is-file`, `is-dir`, `exist`, `no-access`, `bad-file`, `no-upload`, `bad-upload`, `failed`, `storage`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1250,30 +1349,81 @@
    "post": {
     "operationId": "sitesManagerPost",
     "summary": "Site files",
-    "description": "A file manager for the site: lists folders, returns and saves files, creates and deletes files and folders. The `act` parameter picks the action, and `file` sets the path inside the site.\n\nMethod: GET or POST, the `put` action needs POST.\n\nReference: references/api-sites.md#manager",
+    "description": "Works with individual files and folders of a site: lists a folder and downloads, saves and deletes files. Specify the action in the `act` field and the path to a file or folder inside the site in the `file` field.\n\nReference: references/api-sites.md#manager",
     "requestBody": {
      "content": {
+      "multipart/form-data": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "uid": {
+          "type": "integer",
+          "description": "Numeric site ID. Aliases: sid"
+         },
+         "act": {
+          "type": "string",
+          "description": "Action on a file or folder."
+         },
+         "file": {
+          "type": "string",
+          "description": "Path to a file or folder inside the site, for example `css/style.css`. Without it, `dir` and `get` work with the site root; the other actions require the path."
+         },
+         "code": {
+          "type": "string",
+          "description": "`put` only: the file text, sent by POST."
+         },
+         "upload": {
+          "type": "string",
+          "format": "binary",
+          "description": "`put` only: a file to upload, used instead of `code`. Suitable for images and large files."
+         },
+         "zip": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "`get` only: add the `.zip` extension to the archive name when you download a folder."
+         }
+        },
+        "required": [
+         "uid",
+         "act"
+        ]
+       }
+      },
       "application/x-www-form-urlencoded": {
        "schema": {
         "type": "object",
         "properties": {
          "uid": {
-          "description": "Required. Site ID, also accepted as `sid`."
+          "type": "integer",
+          "description": "Numeric site ID. Aliases: sid"
          },
          "act": {
-          "description": "Required. Action: `dir`, `get`, `put`, `add`, `mkd` or `del`, see below."
+          "type": "string",
+          "description": "Action on a file or folder."
          },
          "file": {
-          "description": "Path to a file or folder inside the site, for example `index.html` or `css/style.css`. The path may contain Latin letters, digits, dot, hyphen and underscore, with folders separated by `/`. Not allowed: `/` at the start or end, spaces, empty parts and `..`. The path is up to 1024 characters, each name up to 255. An empty value or `.` means the site root, which only `dir` and `get` accept. A `.` part inside the path and the path `0` are refused too. The path is used as given, letter case included."
+          "type": "string",
+          "description": "Path to a file or folder inside the site, for example `css/style.css`. Without it, `dir` and `get` work with the site root; the other actions require the path."
          },
          "code": {
-          "description": "`put` only: the file text. Send it in the POST body, as a form or JSON; it is not read from the query string. An empty string makes an empty file."
+          "type": "string",
+          "description": "`put` only: the file text, sent by POST."
          },
          "upload": {
-          "description": "`put` only: a file, a `multipart/form-data` field. Use it instead of `code` for binary and large files. The name of the uploaded file is ignored: `file` sets the path."
+          "type": "string",
+          "format": "binary",
+          "description": "`put` only: a file to upload, used instead of `code`. Suitable for images and large files."
          },
          "zip": {
-          "description": "`get` of a folder only: any value adds `.zip` to the file name in the response header. For the site root `.zip` is always added."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "`get` only: add the `.zip` extension to the archive name when you download a folder."
          }
         },
         "required": [
@@ -1287,22 +1437,33 @@
         "type": "object",
         "properties": {
          "uid": {
-          "description": "Required. Site ID, also accepted as `sid`."
+          "type": "integer",
+          "description": "Numeric site ID. Aliases: sid"
          },
          "act": {
-          "description": "Required. Action: `dir`, `get`, `put`, `add`, `mkd` or `del`, see below."
+          "type": "string",
+          "description": "Action on a file or folder."
          },
          "file": {
-          "description": "Path to a file or folder inside the site, for example `index.html` or `css/style.css`. The path may contain Latin letters, digits, dot, hyphen and underscore, with folders separated by `/`. Not allowed: `/` at the start or end, spaces, empty parts and `..`. The path is up to 1024 characters, each name up to 255. An empty value or `.` means the site root, which only `dir` and `get` accept. A `.` part inside the path and the path `0` are refused too. The path is used as given, letter case included."
+          "type": "string",
+          "description": "Path to a file or folder inside the site, for example `css/style.css`. Without it, `dir` and `get` work with the site root; the other actions require the path."
          },
          "code": {
-          "description": "`put` only: the file text. Send it in the POST body, as a form or JSON; it is not read from the query string. An empty string makes an empty file."
+          "type": "string",
+          "description": "`put` only: the file text, sent by POST."
          },
          "upload": {
-          "description": "`put` only: a file, a `multipart/form-data` field. Use it instead of `code` for binary and large files. The name of the uploaded file is ignored: `file` sets the path."
+          "type": "string",
+          "format": "binary",
+          "description": "`put` only: a file to upload, used instead of `code`. Suitable for images and large files."
          },
          "zip": {
-          "description": "`get` of a folder only: any value adds `.zip` to the file name in the response header. For the site root `.zip` is always added."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "`get` only: add the `.zip` extension to the archive name when you download a folder."
          }
         },
         "required": [
@@ -1317,16 +1478,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` (`team`) or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1343,15 +1504,15 @@
           "error": {
            "description": "Error code, only when `status` is `error`."
           },
-          "data": {
-           "description": "The result of the action, see above."
-          }
+          "data": {}
          }
         },
         "example": {
          "status": "ok",
          "data": {
-          "dir": [],
+          "dir": [
+           "fonts"
+          ],
           "file": [
            {
             "name": "style.css",
@@ -1365,7 +1526,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `auth`, `no-act`, `bad-act`, `bad-path`, `no-path`, `no-data`, `bad-data`, `failed`, `storage`, `no-file`, `is-file`, `is-dir`, `exist`, `no-access`, `bad-file`, `no-upload`, `bad-upload`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `auth`, `no-act`, `bad-act`, `no-path`, `bad-path`, `no-data`, `bad-data`, `no-file`, `is-file`, `is-dir`, `exist`, `no-access`, `bad-file`, `no-upload`, `bad-upload`, `failed`, `storage`.",
       "content": {
        "application/json": {
         "schema": {

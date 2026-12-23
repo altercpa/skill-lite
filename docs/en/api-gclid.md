@@ -1,689 +1,650 @@
 # Google conversions API
 
-The Google conversions API manages offline conversion exports that Google Ads fetches by link as a CSV file. An export is a lead selection plus file settings, and the tracker itself never calls Google. The token, request format, errors and workspaces are described in [API interface](api.md).
+The Google conversions API manages offline conversion exports that Google Ads downloads from a link as a CSV file. An export stores the conditions for selecting leads and the file settings. The token, request format, errors and workspaces are described in [API interface](api.md).
 
 > [!NOTE]
-> **Add-on module.** This API exists only on trackers with the "Google conversions" module installed. Without the module, `gclid` calls return the `func` error with HTTP status 500.
+> **Add-on module.** These functions are available only on trackers with the "Google conversions" module installed. Without it, any `gclid` call returns the `func` error.
 
-<a id="owner"></a>
-## Workspaces and owners
+<a id="functions"></a>
+## Functions
 
-An export has one owner: a user or a team. The `scope` parameter defines whose exports a function sees, see [Workspaces and permissions](api.md#scope).
-
-- `user` (default) - your exports.
-- `gang` or `team` - your team's exports, for the team lead only. The `user` parameter does not change which exports you get, but a user outside the team gives the `scope` error.
-- `admin` or `sys` - the exports of the user in `user` or the team in `gang`, for administrators only. Pass exactly one of these parameters.
-
-A function does not work with another owner's export and returns `access`.
-
-> [!WARNING]
-> **Important!** A team export file contains no conversions, only the header line. To send data to Google, create exports in the user workspace.
-
-<a id="list"></a>
-## Export list
-
-**User URL**: `https://domain.com/api/gclid/list.json?id={token}`
-
-**Team URL**: `https://domain.com/api/gclid/list.json?id={token}&scope=gang`
-
-**Admin URL**: `https://domain.com/api/gclid/list.json?id={token}&scope=admin&user={user}`
-
-**Method**: GET or POST.
-
-Returns the exports of the selected owner, newest first.
-
-Request parameters:
-
-| Field | Description |
+| Function | What it does |
 | --- | --- |
-| `scope` | Workspace: `user` (default), `gang` or `admin`, see [Workspaces and permissions](api.md#scope). |
-| `user` | For `scope=admin`: ID of the owner user. |
-| `gang` | For `scope=admin`: ID of the owner team. |
-| `search` | Search by name. |
-| `domain` | Domain ID. `0` does not filter, so exports on the system domain cannot be selected on their own. |
-| `item` | Code of the gclid field, see [Fields with gclid](#tags). |
-| `page` | Page number, starting from `1`. Default: `1`. |
-| `show` | Exports per page, `0` for all at once. Default: `50`. |
+| [Export list](#list) | Find exports and get their links |
+| [Get an export](#show) | Get all settings of one export |
+| [Create an export](#add) | Create an export and get a link for Google Ads |
+| [Edit an export](#edit) | Change the lead selection, domain, mode or file password |
+| [Clone an export](#clone) | Create a copy of an export with a new link |
+| [Delete an export](#del) | Delete an export and disable its link |
+| [Fields with gclid](#tags) | Find out which lead field the Google Click ID can be taken from |
+| [Link domains](#domains) | Find out which domains can be used for the link |
+| [Flows](#flows) | Get the flows for lead selection |
+| [Country codes](#geo) | Get the country codes for lead selection |
+| [Goals](#goals) | Find out the conversion names that go into the file |
 
-The function returns:
+<a id="rules"></a>
+## Good to know
 
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | Exports keyed by export ID. An empty list `[]` if nothing is found. |
-| `nav` | Pagination: `total`, `page`, `pages`, `show`. Absent when `show=0`. |
+- An export belongs to a user or a team. A user's file contains the user's leads, a team's file contains the team's leads.
+- The link to a team's file always uses the tracker's system domain.
+- In the administrator workspace, specify the owner of the export: a user in the `user` parameter or a team in the `gang` parameter, but not both at once. An export without an owner produces an empty file.
+- Pass lists of flows and countries as an array or a comma-separated string, for example: `ru,kz,by`.
 
-Fields of a `data` item:
+<a id="record"></a>
+## Export data
+
+The functions that get, create, edit and clone an export return it with all its settings. The [export list](#list) function returns only the main fields.
 
 | Field | Description |
 | --- | --- |
 | `id` | Numeric export ID. |
-| `name` | Name. |
-| `item` | Code of the lead field that holds the Google Click ID. |
-| `domain` | Domain ID of the link, `0` for the system domain. |
-| `geo` | Array of country codes, empty for any. |
-| `last` | Time of the last download in production mode in UNIX Timestamp format, `0` if none. |
-| `url` | Link to the [conversion file](#file). If the domain is not available to you, the link uses the system domain. |
+| `name` | Export name. |
+| `item` | Code of the [lead field](#tags) that the Google Click ID is taken from. |
+| `domain` | ID of the [link domain](#domains), `0` for the system domain. |
+| `geo` | List of lead countries (array), empty for any country. |
+| `last` | Time of the last file download in production mode as a Unix timestamp, `0` if the file has not been downloaded yet. |
+| `url` | Link to the [conversion file](#file) to enter in Google Ads. |
+| `user` | ID of the user who owns the export, `0` for a team export. |
+| `gang` | ID of the team that owns the export, `0` for a user export. |
+| `flows` | List of flow IDs (array), empty for any flow. |
+| `utms` | Value of the **UTM Source** tag for lead selection, an empty string for any. |
+| `utmc` | Value of the **UTM Campaign** tag for lead selection. |
+| `utmn` | Value of the **UTM Content** tag for lead selection. |
+| `utmt` | Value of the **UTM Term** tag for lead selection. |
+| `utmm` | Value of the **UTM Medium** tag for lead selection. |
+| `utmd` | Domain that the lead was sent from, for lead selection. |
+| `trash` | Do not export leads in trash, `0` or `1`. |
+| `cancel` | Do not export cancelled leads, `0` or `1`. |
+| `mode` | [File mode](#file): `0` - production, `1` - setup. |
+| `login` | Login for downloading the file. |
+| `pass` | Password for downloading the file. |
+| `lead` | ID of the last lead exported in production mode, `0` if no leads have been exported yet. |
 
-Error codes:
+<a id="list"></a>
+## gclid/list - Export list
 
-- `scope` - the workspace is not available to you.
+**Method**: GET, POST
 
-**Request example:**
+- User: `https://domain.com/api/gclid/list.json?id={token}`
+- Team: `https://domain.com/api/gclid/list.json?id={token}&scope=gang`
+- Administrator: `https://domain.com/api/gclid/list.json?id={token}&scope=admin`
+
+Returns the list of exports with their links. New exports come first.
+
+<a id="list-params"></a>
+### Parameters
+
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `search` | string | — | Words to search for in the export name. |
+| `domain` | int | — | ID of the [link domain](#domains). |
+| `item` | string | — | Code of the [gclid field](#tags). |
+| `page` | int | — | Page number, default `1`. |
+| `show` | int | — | Exports per page, default `50`. Pass `0` to get all exports at once. |
+| `user` | int | — | Administrator only: ID of the user who owns the export. |
+| `gang` | int | — | Administrator only: ID of the team that owns the export. |
+
+<a id="list-request"></a>
+### Request
 
 ```bash
-curl "https://domain.com/api/gclid/list.json?id={token}&show=10"
+curl 'https://domain.com/api/gclid/list.json?id={token}' \
+  --data-urlencode 'show=10'
 ```
 
-**Successful response example:**
+<a id="list-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok",
-    "data": {
-        "12": {
-            "id": 12,
-            "name": "Google Ads RU",
-            "item": "lead_adid",
-            "domain": 7,
-            "geo": ["ru", "kz"],
-            "last": 0,
-            "url": "https://shop.example.com/google-conversions-3f1c8a06e2b74d59.csv"
-        }
-    },
-    "nav": {
-        "total": 1,
-        "page": 1,
-        "pages": 1,
-        "show": 10
+  "status": "ok",
+  "data": {
+    "12": {
+      "id": 12,
+      "name": "Google Ads RU",
+      "item": "lead_adid",
+      "domain": 7,
+      "geo": [
+        "ru",
+        "kz"
+      ],
+      "last": 0,
+      "url": "https://shop.example.com/google-conversions-3f1c8a06e2b74d59.csv"
     }
+  },
+  "nav": {
+    "total": 1,
+    "page": 1,
+    "pages": 1,
+    "show": 10
+  }
 }
 ```
 
-**Error response example:**
+| Field | Description |
+| --- | --- |
+| `data` | The exports, keyed by numeric export ID. The fields are described in [Export data](#record). |
+| `nav` | Pagination data, the fields are listed below. Not returned if `show` is `0`. |
 
-```json
-{
-    "status": "error",
-    "error": "scope"
-}
-```
+Inside `nav`, the data is an object with these fields:
+
+| Field | Description |
+| --- | --- |
+| `total` | Total number of exports found. |
+| `page` | Number of the current page. |
+| `pages` | Number of pages. |
+| `show` | Exports per page. |
 
 <a id="show"></a>
-## Get an export
+## gclid/show - Get an export
 
-**User URL**: `https://domain.com/api/gclid/show.json?id={token}&doc={doc}`
+**Method**: GET, POST
 
-**Team URL**: `https://domain.com/api/gclid/show.json?id={token}&doc={doc}&scope=gang`
-
-**Admin URL**: `https://domain.com/api/gclid/show.json?id={token}&doc={doc}&scope=admin&user={user}`
-
-**Method**: GET or POST.
+- User: `https://domain.com/api/gclid/show.json?id={token}`
+- Team: `https://domain.com/api/gclid/show.json?id={token}&scope=gang`
+- Administrator: `https://domain.com/api/gclid/show.json?id={token}&scope=admin`
 
 Returns all settings of one export.
 
-Request parameters:
+<a id="show-params"></a>
+### Parameters
 
-| Field | Description |
-| --- | --- |
-| `doc` | Required. Export ID. |
-| `scope` | Workspace: `user` (default), `gang` or `admin`, see [Workspaces and permissions](api.md#scope). |
-| `user` | For `scope=admin`: ID of the owner user. |
-| `gang` | For `scope=admin`: ID of the owner team. |
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `doc` | int | yes | Numeric export ID. |
+| `user` | int | — | Administrator only: ID of the user who owns the export. |
+| `gang` | int | — | Administrator only: ID of the team that owns the export. |
 
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | The full export record: all fields of the [list](#list) and the fields below. |
-
-Additional fields of `data`:
-
-| Field | Description |
-| --- | --- |
-| `user` | ID of the owner user, `0` for a team export. |
-| `gang` | ID of the owner team, `0` for a personal export. |
-| `offers` | Array of offer IDs. Does not affect the export, see [Offers](#offers). |
-| `flows` | Array of flow IDs, empty for any. |
-| `utms` | Filter by the `utm_source` tag, an empty string for no filter. |
-| `utmc` | Filter by the `utm_campaign` tag. |
-| `utmn` | Filter by the `utm_content` tag. |
-| `utmt` | Filter by the `utm_term` tag. |
-| `utmm` | Filter by the `utm_medium` tag. |
-| `utmd` | Filter by the `domain` tag. |
-| `trash` | `1` - trash is not exported, `0` - it is. |
-| `cancel` | `1` - declined leads are not exported, `0` - they are. |
-| `mode` | File mode: `0` - production, `1` - setup, see [Conversion file](#file). |
-| `login` | Login for the HTTP authorization of the file. |
-| `pass` | Password for the HTTP authorization of the file, in plain text. |
-| `lead` | ID of the last lead served in production mode, `0` if nothing has been served yet. |
-
-Error codes:
-
-- `scope` - the workspace is not available to you.
-- `no-id` - `doc` is not passed.
-- `not-found` - there is no such export.
-- `access` - the export belongs to another owner.
-
-**Request example:**
+<a id="show-request"></a>
+### Request
 
 ```bash
-curl "https://domain.com/api/gclid/show.json?id={token}&doc=12"
+curl 'https://domain.com/api/gclid/show.json?id={token}' \
+  --data-urlencode 'doc=12'
 ```
 
-**Successful response example:**
+<a id="show-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok",
-    "data": {
-        "id": 12,
-        "name": "Google Ads RU",
-        "item": "lead_adid",
-        "domain": 7,
-        "geo": ["ru", "kz"],
-        "last": 0,
-        "url": "https://shop.example.com/google-conversions-3f1c8a06e2b74d59.csv",
-        "user": 13,
-        "gang": 0,
-        "offers": [],
-        "flows": [41],
-        "utms": "google",
-        "utmc": "",
-        "utmn": "",
-        "utmt": "",
-        "utmm": "",
-        "utmd": "",
-        "trash": 1,
-        "cancel": 0,
-        "mode": 0,
-        "login": "",
-        "pass": "",
-        "lead": 0
-    }
+  "status": "ok",
+  "data": {
+    "id": 12,
+    "name": "Google Ads RU",
+    "item": "lead_adid",
+    "domain": 7,
+    "geo": [
+      "ru",
+      "kz"
+    ],
+    "last": 0,
+    "url": "https://shop.example.com/google-conversions-3f1c8a06e2b74d59.csv",
+    "user": 13,
+    "gang": 0,
+    "flows": [
+      41
+    ],
+    "utms": "google",
+    "utmc": "",
+    "utmn": "",
+    "utmt": "",
+    "utmm": "",
+    "utmd": "",
+    "trash": 1,
+    "cancel": 0,
+    "mode": 0,
+    "login": "",
+    "pass": "",
+    "lead": 0
+  }
 }
 ```
 
-**Error response example:**
+| Field | Description |
+| --- | --- |
+| `data` | [Export data](#record). |
 
-```json
-{
-    "status": "error",
-    "error": "not-found"
-}
-```
+<a id="show-errors"></a>
+### Errors
+
+| Code | What happened |
+|---|---|
+| `no-id` | The export ID is missing. |
+| `not-found` | There is no export with this ID. |
+| `access` | The export belongs to another owner. |
 
 <a id="add"></a>
-## Create an export
+## gclid/add - Create an export
 
-**User URL**: `https://domain.com/api/gclid/add.json?id={token}`
+**Method**: GET, POST
 
-**Team URL**: `https://domain.com/api/gclid/add.json?id={token}&scope=gang`
+- User: `https://domain.com/api/gclid/add.json?id={token}`
+- Team: `https://domain.com/api/gclid/add.json?id={token}&scope=gang`
+- Administrator: `https://domain.com/api/gclid/add.json?id={token}&scope=admin`
 
-**Admin URL**: `https://domain.com/api/gclid/add.json?id={token}&scope=admin&user={user}`
+Creates a new export and returns it with the file link. Enter this link in Google Ads as the source for scheduled conversion uploads.
 
-**Method**: GET or POST.
+<a id="add-params"></a>
+### Parameters
 
-Creates an export. The owner comes from the selected workspace.
+**File and link**
 
-Request parameters:
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `name` | string | yes | Export name, up to 50 characters. |
+| `item` | string | yes | Code of the [gclid field](#tags), usually `lead_adid`. |
+| `domain` | int | — | ID of the [link domain](#domains), default `0` - the system domain. |
+| `mode` | int | — | [File mode](#file): `0` - production (default), `1` - setup. |
+| `login` | string | — | Login for downloading the file, up to 50 characters without quotes, colons or `<`. Takes effect only together with the password. |
+| `pass` | string | — | Password for downloading the file, up to 50 characters without quotes or `<`. |
 
-| Field | Description |
-| --- | --- |
-| `name` | Required. Name, up to 50 characters, the rest is cut off. |
-| `item` | Required. A code from the [Fields with gclid](#tags) function, case does not matter. |
-| `domain` | An ID from the [Link domains](#domains) function. The value is not checked: for an unavailable domain the link uses the system one. Default: `0`, the system domain. |
-| `flows` | Flow IDs: an array or a comma-separated string. Empty for any. |
-| `geo` | Country codes: an array or a comma-separated string. Empty for any. |
-| `offers` | Offer IDs: an array or a comma-separated string. They are saved but do not affect the export. |
-| `utms` | Filter by the `utm_source` tag, exact match. |
-| `utmc` | Filter by the `utm_campaign` tag. |
-| `utmn` | Filter by the `utm_content` tag. |
-| `utmt` | Filter by the `utm_term` tag. |
-| `utmm` | Filter by the `utm_medium` tag. |
-| `utmd` | Filter by the `domain` tag. |
-| `trash` | `1` - do not export trash, `0` - export it. Default: `1`. |
-| `cancel` | `1` - do not export declined leads, `0` - export them. Default: `0`. |
-| `mode` | `1` - setup mode, any other value - production. Default: `0`. |
-| `login` | Login for the HTTP authorization of the file. With a colon inside, authorization fails. |
-| `pass` | Password for the HTTP authorization of the file. |
-| `scope` | Workspace: `user` (default), `gang` or `admin`, see [Workspaces and permissions](api.md#scope). |
-| `user` | For `scope=admin`: ID of the owner user. |
-| `gang` | For `scope=admin`: ID of the owner team. |
+**Lead selection**
 
-In text fields, quotes are stored as `&#34;` and `&#39;`, and HTML tags are removed. So do not use quotes or `<` in `login` and `pass`: authorization with them fails.
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `flows` | list | — | List of [flow](#flows) IDs. Any flow by default. |
+| `geo` | list | — | List of two-letter ISO [country](#geo) codes. Any country by default. |
+| `utms` | string | — | Value of the **UTM Source** tag, must match exactly. |
+| `utmc` | string | — | Value of the **UTM Campaign** tag. |
+| `utmn` | string | — | Value of the **UTM Content** tag. |
+| `utmt` | string | — | Value of the **UTM Term** tag. |
+| `utmm` | string | — | Value of the **UTM Medium** tag. |
+| `utmd` | string | — | Domain that the lead was sent from. |
+| `trash` | bool | — | Do not export leads in trash, default `1`. |
+| `cancel` | bool | — | Do not export cancelled leads, default `0`. |
 
-The function returns:
+**Owner**
 
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | [Full record](#show) of the new export. |
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `user` | int | — | Administrator only: ID of the user to create the export for. |
+| `gang` | int | — | Administrator only: ID of the team to create the export for. |
 
-Error codes:
-
-- `scope` - the workspace is not available to you.
-- `no-name` - `name` is not passed.
-- `no-item` - `item` is not passed.
-- `bad-item` - the code is not among the [Fields with gclid](#tags).
-- `db` - the export could not be saved.
-
-**Request example:**
+<a id="add-request"></a>
+### Request
 
 ```bash
-curl "https://domain.com/api/gclid/add.json?id={token}" \
-  --data-urlencode "name=Google Ads RU" \
-  -d item=lead_adid -d domain=7 -d flows=41 -d geo=ru,kz -d utms=google
+curl 'https://domain.com/api/gclid/add.json?id={token}' \
+  --data-urlencode 'name=Google Ads RU' \
+  --data-urlencode 'item=lead_adid' \
+  --data-urlencode 'domain=7' \
+  --data-urlencode 'flows=41' \
+  --data-urlencode 'geo=ru,kz' \
+  --data-urlencode 'utms=google'
 ```
 
-**Error response example:**
+<a id="add-response"></a>
+### Response
 
-```json
-{
-    "status": "error",
-    "error": "bad-item"
-}
-```
+Returns the [data of the new export](#record) in the same format as [Get an export](#show).
+
+<a id="add-errors"></a>
+### Errors
+
+| Code | What happened | What to do |
+|---|---|---|
+| `no-name` | The export name is missing. |  |
+| `no-item` | The Google Click ID field is missing. |  |
+| `bad-item` | There is no field with this code. | Choose a code from the list of [gclid fields](#tags). |
+| `bad-login` | A login is passed, but nothing is left of it after tags and spaces are removed. | Pass another login, or an empty string to remove it. |
+| `bad-pass` | A password is passed, but nothing is left of it after tags and spaces are removed. | Pass another password, or an empty string to remove it. |
 
 <a id="edit"></a>
-## Edit an export
+## gclid/edit - Edit an export
 
-**User URL**: `https://domain.com/api/gclid/edit.json?id={token}&doc={doc}`
+**Method**: GET, POST
 
-**Team URL**: `https://domain.com/api/gclid/edit.json?id={token}&doc={doc}&scope=gang`
+- User: `https://domain.com/api/gclid/edit.json?id={token}`
+- Team: `https://domain.com/api/gclid/edit.json?id={token}&scope=gang`
+- Administrator: `https://domain.com/api/gclid/edit.json?id={token}&scope=admin`
 
-**Admin URL**: `https://domain.com/api/gclid/edit.json?id={token}&doc={doc}&scope=admin&user={user}`
+Changes the export settings. Pass only the parameters you want to change: the others keep their values. To remove a selection condition, the login or the password, pass an empty string.
 
-**Method**: GET or POST.
+In production mode, new conditions apply only to leads that arrived after the last exported one. Earlier leads will not get into the file, even if they match these conditions.
 
-Changes only the fields you pass, and without any returns the export as it is. The owner, `last` and `lead` cannot be changed, and new filters do not bring already served leads back into the file.
+<a id="edit-params"></a>
+### Parameters
 
-Request parameters:
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `doc` | int | yes | Numeric export ID. |
+| `name` | string | — | Export name, up to 50 characters. |
+| `item` | string | — | Code of the [gclid field](#tags). |
+| `domain` | int | — | ID of the [link domain](#domains), `0` - the system domain. |
+| `mode` | int | — | [File mode](#file): `0` - production, `1` - setup. |
+| `login` | string | — | Login for downloading the file, with the same requirements as in [Create an export](#add). |
+| `pass` | string | — | Password for downloading the file, with the same requirements as in [Create an export](#add). |
+| `flows` | list | — | List of [flow](#flows) IDs. |
+| `geo` | list | — | List of two-letter ISO [country](#geo) codes. |
+| `utms` | string | — | Value of the **UTM Source** tag. |
+| `utmc` | string | — | Value of the **UTM Campaign** tag. |
+| `utmn` | string | — | Value of the **UTM Content** tag. |
+| `utmt` | string | — | Value of the **UTM Term** tag. |
+| `utmm` | string | — | Value of the **UTM Medium** tag. |
+| `utmd` | string | — | Domain that the lead was sent from. |
+| `trash` | bool | — | Do not export leads in trash. |
+| `cancel` | bool | — | Do not export cancelled leads. |
+| `user` | int | — | Administrator only: ID of the user who owns the export. |
+| `gang` | int | — | Administrator only: ID of the team that owns the export. |
 
-| Field | Description |
-| --- | --- |
-| `doc` | Required. Export ID. |
-| `name`, `item`, `domain` | As in [Create an export](#add). An empty `name` is saved too. |
-| `flows`, `geo`, `offers` | As in [Create an export](#add). An empty string clears the filter. |
-| `utms`, `utmc`, `utmn`, `utmt`, `utmm`, `utmd` | Tag filters. An empty string clears the filter. |
-| `trash`, `cancel`, `mode` | As in [Create an export](#add). |
-| `login`, `pass` | As in [Create an export](#add). An empty string clears the value. |
-| `scope` | Workspace: `user` (default), `gang` or `admin`, see [Workspaces and permissions](api.md#scope). |
-| `user` | For `scope=admin`: ID of the owner user. |
-| `gang` | For `scope=admin`: ID of the owner team. |
-
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | [Full record](#show) of the export after the change. |
-
-Error codes:
-
-- `scope` - the workspace is not available to you.
-- `no-id` - `doc` is not passed.
-- `not-found` - there is no such export.
-- `access` - the export belongs to another owner.
-- `bad-item` - the code is not among the [Fields with gclid](#tags), an empty `item` is rejected too.
-- `db` - the export could not be saved.
-
-**Request example:**
+<a id="edit-request"></a>
+### Request
 
 ```bash
-curl "https://domain.com/api/gclid/edit.json?id={token}&doc=12" -d mode=1 -d geo=ru,kz,by
+curl 'https://domain.com/api/gclid/edit.json?id={token}' \
+  --data-urlencode 'doc=12' \
+  --data-urlencode 'mode=1' \
+  --data-urlencode 'geo=ru,kz,by'
 ```
+
+<a id="edit-response"></a>
+### Response
+
+Returns the updated [export data](#record) in the same format as [Get an export](#show).
+
+<a id="edit-errors"></a>
+### Errors
+
+| Code | What happened | What to do |
+|---|---|---|
+| `no-id` | The export ID is missing. |  |
+| `not-found` | There is no export with this ID. |  |
+| `access` | The export belongs to another owner. |  |
+| `bad-item` | There is no field with this code. | Choose a code from the list of [gclid fields](#tags). |
+| `bad-login` | A login is passed, but nothing is left of it after tags and spaces are removed. | Pass another login, or an empty string to remove it. |
+| `bad-pass` | A password is passed, but nothing is left of it after tags and spaces are removed. | Pass another password, or an empty string to remove it. |
 
 <a id="clone"></a>
-## Clone an export
+## gclid/clone - Clone an export
 
-**User URL**: `https://domain.com/api/gclid/clone.json?id={token}&doc={doc}`
+**Method**: GET, POST
 
-**Team URL**: `https://domain.com/api/gclid/clone.json?id={token}&doc={doc}&scope=gang`
+- User: `https://domain.com/api/gclid/clone.json?id={token}`
+- Team: `https://domain.com/api/gclid/clone.json?id={token}&scope=gang`
+- Administrator: `https://domain.com/api/gclid/clone.json?id={token}&scope=admin`
 
-**Admin URL**: `https://domain.com/api/gclid/clone.json?id={token}&doc={doc}&scope=admin&user={user}`
+Creates a copy of an export with all its settings, including the mode, login and password. The copy gets a new link and exports leads from scratch, including those already exported through the original link.
 
-**Method**: GET or POST.
+<a id="clone-params"></a>
+### Parameters
 
-Creates a copy of an export with all its settings, including `mode`, `login` and `pass`. The copy has its own link, and its export mark is reset: `last` and `lead` are `0`.
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `doc` | int | yes | Numeric ID of the original export. |
+| `name` | string | yes | Name of the copy, up to 50 characters. |
+| `user` | int | — | Administrator only: ID of the user who owns the export. |
+| `gang` | int | — | Administrator only: ID of the team that owns the export. |
 
-Request parameters:
-
-| Field | Description |
-| --- | --- |
-| `doc` | Required. ID of the source export. |
-| `name` | Required. Name of the copy. |
-| `scope` | Workspace: `user` (default), `gang` or `admin`, see [Workspaces and permissions](api.md#scope). |
-| `user` | For `scope=admin`: ID of the owner user. |
-| `gang` | For `scope=admin`: ID of the owner team. |
-
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | [Full record](#show) of the copy. |
-
-Error codes:
-
-- `scope` - the workspace is not available to you.
-- `no-id` - `doc` is not passed.
-- `not-found` - there is no source export.
-- `access` - the export belongs to another owner.
-- `no-name` - `name` is not passed.
-- `db` - the copy could not be saved.
-
-**Request example:**
+<a id="clone-request"></a>
+### Request
 
 ```bash
-curl "https://domain.com/api/gclid/clone.json?id={token}&doc=12" --data-urlencode "name=Google Ads RU 2"
+curl 'https://domain.com/api/gclid/clone.json?id={token}' \
+  --data-urlencode 'doc=12' \
+  --data-urlencode 'name=Google Ads RU 2'
 ```
+
+<a id="clone-response"></a>
+### Response
+
+Returns the [data of the copy](#record) in the same format as [Get an export](#show).
+
+<a id="clone-errors"></a>
+### Errors
+
+| Code | What happened |
+|---|---|
+| `no-id` | The ID of the original export is missing. |
+| `not-found` | There is no export with this ID. |
+| `access` | The export belongs to another owner. |
+| `no-name` | The name of the copy is missing. |
 
 <a id="del"></a>
-## Delete an export
+## gclid/del - Delete an export
 
-**User URL**: `https://domain.com/api/gclid/del.json?id={token}&doc={doc}`
+**Method**: GET, POST
 
-**Team URL**: `https://domain.com/api/gclid/del.json?id={token}&doc={doc}&scope=gang`
+- User: `https://domain.com/api/gclid/del.json?id={token}`
+- Team: `https://domain.com/api/gclid/del.json?id={token}&scope=gang`
+- Administrator: `https://domain.com/api/gclid/del.json?id={token}&scope=admin`
 
-**Admin URL**: `https://domain.com/api/gclid/del.json?id={token}&doc={doc}&scope=admin&user={user}`
+Deletes an export. A deleted export cannot be restored, and the file at its link is no longer available.
 
-**Method**: GET or POST.
+<a id="del-params"></a>
+### Parameters
 
-Deletes an export. Its link stops serving the file.
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `doc` | int | yes | Numeric export ID. |
+| `user` | int | — | Administrator only: ID of the user who owns the export. |
+| `gang` | int | — | Administrator only: ID of the team that owns the export. |
 
-Request parameters:
-
-| Field | Description |
-| --- | --- |
-| `doc` | Required. Export ID. |
-| `scope` | Workspace: `user` (default), `gang` or `admin`, see [Workspaces and permissions](api.md#scope). |
-| `user` | For `scope=admin`: ID of the owner user. |
-| `gang` | For `scope=admin`: ID of the owner team. |
-
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | Object with the `id` of the deleted export. |
-
-Error codes:
-
-- `scope` - the workspace is not available to you.
-- `no-id` - `doc` is not passed.
-- `not-found` - there is no such export.
-- `access` - the export belongs to another owner.
-- `db` - the export could not be deleted.
-
-**Request example:**
+<a id="del-request"></a>
+### Request
 
 ```bash
-curl "https://domain.com/api/gclid/del.json?id={token}&doc=12"
+curl 'https://domain.com/api/gclid/del.json?id={token}' \
+  --data-urlencode 'doc=12'
 ```
 
-**Successful response example:**
+<a id="del-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok",
-    "data": {
-        "id": 12
-    }
+  "status": "ok",
+  "data": {
+    "id": 12
+  }
 }
 ```
+
+| Field | Description |
+| --- | --- |
+| `data` | An object where `id` is the ID of the deleted export. |
+
+<a id="del-errors"></a>
+### Errors
+
+| Code | What happened |
+|---|---|
+| `no-id` | The export ID is missing. |
+| `not-found` | There is no export with this ID. |
+| `access` | The export belongs to another owner. |
 
 <a id="file"></a>
 ## Conversion file
 
-The link in the `url` field looks like `https://<domain>/google-conversions-<code>.csv`. The site on the selected domain serves the file, so the domain must be connected to the tracker. No API token is needed to download it: anyone who knows the link gets the file. You can protect it with a login and password.
+Google Ads downloads the file from the link in the `url` field of the export. This does not require an API token: anyone who knows the link can get the file. To protect the file, set a login and password for the export and enter the same ones in the upload settings in Google Ads. If they are wrong, the server responds with status 401.
+
+Sample file contents:
 
 ```
 Google Click ID,Conversion Name,Conversion Time,Conversion Value,Conversion Currency
 EXAMPLE-GCLID,reg,2026-07-16 14:22:05+0300,14.0000,USD
 ```
 
-| Field | Description |
+| Column | Description |
 | --- | --- |
-| `Google Click ID` | Value of the lead's `item` field. Leads with an empty field are left out. |
-| `Conversion Name` | Goal code of the lead, `leads` without a goal. |
-| `Conversion Time` | Lead creation time in the time zone of the owner's profile, with the offset. |
-| `Conversion Value` | Lead price. |
-| `Conversion Currency` | Currency of the price. |
+| `Google Click ID` | Value of the lead field selected in `item`. Leads where this field is empty are not included in the file. |
+| `Conversion Name` | Code of the lead's [goal](goal.md), or `leads` for leads without a goal. The conversion action in Google Ads must have exactly the same name. |
+| `Conversion Time` | Time when the lead arrived, with the UTC offset, in the time zone of the export owner. For a team export, the tracker's time zone is used. |
+| `Conversion Value` | Lead price (payout). |
+| `Conversion Currency` | Currency of the lead price. |
 
-The file holds the owner's leads that pass all filters, at most 100,000 lines at a time. Which ones depends on the mode:
+A single download contains no more than 100000 leads. Which leads get into the file depends on `mode`:
 
-- `mode=0`, production: leads after the `lead` mark and not older than 90 days, oldest first. Every download moves `lead` and `last`. A lead is served once: if its goal or price changes later, it does not come back.
-- `mode=1`, setup: the newest leads of any age, newest first. The mark does not move.
-
-If both `login` and `pass` are set, the file is protected by HTTP Basic authorization. A wrong pair gets status 401.
+| Value | Description |
+| --- | --- |
+| `0` | Production mode: only new leads no older than 90 days, oldest first. Each lead is exported once, even if its goal or price changes later. |
+| `1` | Setup: the newest leads of any age. Every download includes them again. |
 
 > [!WARNING]
-> **Important!** In production mode every download moves the mark, including your own from a browser. Conversions already served do not appear in the file again. Check the link in `mode=1`.
+> **Important!** In production mode, leads count as exported after any download, even if you just opened the link in a browser. Google will not get them anymore. Test the link in setup mode.
 
-The API cannot reset the mark. Use the "Reset" button in your account or [clone the export](#clone), but the copy has a new link.
+To export leads again, click "Reset" in the list of exports in your account, or [clone the export](#clone) and enter the new link in Google Ads.
 
 <a id="tags"></a>
-## Fields with gclid
+## gclid/tags - Fields with gclid
+
+**Method**: GET, POST
 
 **URL**: `https://domain.com/api/gclid/tags.json?id={token}`
 
-**Method**: GET or POST.
+Returns the lead fields that can contain the Google Click ID. Pass the field code in the `item` parameter. Usually `lead_adid` is the right one: the tracker saves the ad click ID, including `gclid`, in this field.
 
-Returns the codes for the `item` parameter: the lead fields that can hold the Google Click ID. Usually it is `lead_adid`: the ad click ID goes there, `gclid` included.
-
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok`. |
-| `data` | Object: field code and its name. |
-
-**Successful response example:**
+<a id="tags-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok",
-    "data": {
-        "lead_adid": "adid",
-        "utms": "utm_source",
-        "utmc": "utm_campaign",
-        "utmn": "utm_content",
-        "utmt": "utm_term",
-        "utmm": "utm_medium",
-        "subid": "subid",
-        "lead_data1": "data1",
-        "lead_data2": "data2"
-    }
+  "status": "ok",
+  "data": {
+    "lead_adid": "adid",
+    "utms": "utm_source",
+    "utmc": "utm_campaign",
+    "utmn": "utm_content",
+    "utmt": "utm_term",
+    "utmm": "utm_medium",
+    "subid": "subid",
+    "lead_data1": "data1",
+    "lead_data2": "data2"
+  }
 }
 ```
+
+| Field | Description |
+| --- | --- |
+| `data` | List of fields: the key is the field code, the value is the parameter name in the link. |
 
 <a id="domains"></a>
-## Link domains
+## gclid/domains - Link domains
 
-**User URL**: `https://domain.com/api/gclid/domains.json?id={token}`
+**Method**: GET, POST
 
-**Team URL**: `https://domain.com/api/gclid/domains.json?id={token}&scope=gang`
+- User: `https://domain.com/api/gclid/domains.json?id={token}`
+- Team: `https://domain.com/api/gclid/domains.json?id={token}&scope=gang`
+- Administrator: `https://domain.com/api/gclid/domains.json?id={token}&scope=admin`
 
-**Admin URL**: `https://domain.com/api/gclid/domains.json?id={token}&scope=admin&user={user}`
+Returns the domains that can be used for the file link: the system domain, the user's [parked domains](api-domains.md) and the team's domains. Pass the domain ID in the `domain` parameter. Team exports can use only the system domain.
 
-**Method**: GET or POST.
+<a id="domains-params"></a>
+### Parameters
 
-Returns the domains for the `domain` parameter. First comes `0`, the system domain, then your parked domains and your team's domains. In the team workspace, and for an administrator without `user`, there is only the system one.
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `user` | int | — | Administrator only: ID of the user whose domains you need. |
 
-Request parameters:
-
-| Field | Description |
-| --- | --- |
-| `scope` | Workspace: `user` (default), `gang` or `admin`, see [Workspaces and permissions](api.md#scope). |
-| `user` | For `scope=admin`: ID of the owner user. |
-| `gang` | For `scope=admin`: ID of the owner team. |
-
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | Object: domain ID and its name. |
-
-Error codes:
-
-- `scope` - the workspace is not available to you.
-
-**Successful response example:**
+<a id="domains-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok",
-    "data": {
-        "0": "click.example.com",
-        "7": "shop.example.com"
-    }
+  "status": "ok",
+  "data": {
+    "0": "click.example.com",
+    "7": "shop.example.com"
+  }
 }
 ```
-
-<a id="offers"></a>
-## Offers
-
-**User URL**: `https://domain.com/api/gclid/offers.json?id={token}`
-
-**Team URL**: `https://domain.com/api/gclid/offers.json?id={token}&scope=gang`
-
-**Admin URL**: `https://domain.com/api/gclid/offers.json?id={token}&scope=admin&user={user}`
-
-**Method**: GET or POST.
-
-Offers play no part in selecting leads, so the function always returns an empty list.
-
-The function returns:
 
 | Field | Description |
 | --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | An empty list. |
-
-Error codes:
-
-- `scope` - the workspace is not available to you.
-
-**Successful response example:**
-
-```json
-{
-    "status": "ok",
-    "data": []
-}
-```
+| `data` | The domains, keyed by domain ID. `0` is the system domain. |
 
 <a id="flows"></a>
-## Flows
+## gclid/flows - Flows
 
-**User URL**: `https://domain.com/api/gclid/flows.json?id={token}`
+**Method**: GET, POST
 
-**Team URL**: `https://domain.com/api/gclid/flows.json?id={token}&scope=gang`
+- User: `https://domain.com/api/gclid/flows.json?id={token}`
+- Team: `https://domain.com/api/gclid/flows.json?id={token}&scope=gang`
+- Administrator: `https://domain.com/api/gclid/flows.json?id={token}&scope=admin`
 
-**Admin URL**: `https://domain.com/api/gclid/flows.json?id={token}&scope=admin&user={user}`
+Returns the user's flows sorted by name. Pass the flow ID in the `flows` parameter. For a team, the list is empty: to get the IDs of its members' flows, use the [flow list](api-flows.md#list).
 
-**Method**: GET or POST.
+<a id="flows-params"></a>
+### Parameters
 
-Returns the owner's flows for the `flows` parameter. The flows are sorted by name. In the team workspace, and for an administrator without `user`, the list is empty.
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `user` | int | — | Administrator only: ID of the user whose flows you need. |
 
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | Object: flow ID and its name. |
-
-Error codes:
-
-- `scope` - the workspace is not available to you.
-
-**Successful response example:**
+<a id="flows-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok",
-    "data": {
-        "41": "Google RU",
-        "42": "Main flow"
-    }
+  "status": "ok",
+  "data": {
+    "41": "Google RU",
+    "42": "Main flow"
+  }
 }
 ```
 
+| Field | Description |
+| --- | --- |
+| `data` | List of flows: the key is the numeric flow ID, the value is its name. |
+
 <a id="geo"></a>
-## Country codes
+## gclid/geo - Country codes
+
+**Method**: GET, POST
 
 **URL**: `https://domain.com/api/gclid/geo.json?id={token}`
 
-**Method**: GET or POST.
+Returns the countries with names in your interface language. Pass the country code in the `geo` parameter. The example shows part of the list.
 
-Returns the country codes for the `geo` parameter: about 250 pairs of code and name. The names come in your interface language.
-
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok`. |
-| `data` | Object: country code and its name. |
-
-**Successful response example (shortened):**
+<a id="geo-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok",
-    "data": {
-        "de": "Germany",
-        "ru": "Russia"
-    }
+  "status": "ok",
+  "data": {
+    "de": "Germany",
+    "ru": "Russia"
+  }
 }
 ```
+
+| Field | Description |
+| --- | --- |
+| `data` | List of countries: the key is the two-letter ISO code, the value is the country name. |
 
 <a id="goals"></a>
-## Goals
+## gclid/goals - Goals
 
-**User URL**: `https://domain.com/api/gclid/goals.json?id={token}`
+**Method**: GET, POST
 
-**Team URL**: `https://domain.com/api/gclid/goals.json?id={token}&scope=gang`
+- User: `https://domain.com/api/gclid/goals.json?id={token}`
+- Team: `https://domain.com/api/gclid/goals.json?id={token}&scope=gang`
+- Administrator: `https://domain.com/api/gclid/goals.json?id={token}&scope=admin`
 
-**Admin URL**: `https://domain.com/api/gclid/goals.json?id={token}&scope=admin&user={user}`
+Returns the user's enabled [goals](goal.md). The goal code is used in the `Conversion Name` column of the [conversion file](#file), so create a conversion action with the same name in Google Ads for each goal. For a team, the list is empty because each member sets their own goals.
 
-**Method**: GET or POST.
+<a id="goals-params"></a>
+### Parameters
 
-Returns the owner's enabled goals. An export has no goal filter. The goal code of a lead goes into the `Conversion Name` column, so give the conversion action in Google Ads the same name.
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `user` | int | — | Administrator only: ID of the user whose goals you need. |
 
-The list is empty if there are no goals, in the team workspace and for an administrator without `user`.
-
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | Object: goal number and its code. |
-
-Error codes:
-
-- `scope` - the workspace is not available to you.
-
-**Successful response example:**
+<a id="goals-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok",
-    "data": {
-        "1": "reg",
-        "2": "dep"
-    }
+  "status": "ok",
+  "data": {
+    "1": "reg",
+    "2": "dep"
+  }
 }
 ```
+
+| Field | Description |
+| --- | --- |
+| `data` | List of goals: the key is the goal number, the value is the goal code. |

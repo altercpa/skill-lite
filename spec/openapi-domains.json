@@ -3,7 +3,7 @@
  "info": {
   "title": "AlterCPA Lite API: domains",
   "version": "1.0.0",
-  "description": "Generated from the reference pages. A parameter without a type has none stated there; nested response fields are described only in the reference. Outside /api a failure may come with HTTP status 200: read `status` and `error`."
+  "description": "Generated from the reference pages. Nested response fields and the error codes common to all functions are described only in the references. Outside /api a failure may come with HTTP status 200: read `status` and `error`."
  },
  "servers": [
   {
@@ -25,45 +25,27 @@
   "/api/domains/list.json": {
    "get": {
     "operationId": "domainsListGet",
-    "summary": "Domains list",
-    "description": "Returns the domains of the request's workspace, with filters and pages. Filters combine: a domain is listed only if it matches all of them. In the `admin` workspace, payment for access is not checked.\n\nReference: references/api-domains.md#list",
+    "summary": "Domain list",
+    "description": "Returns the list of parked domains with their statuses, registration dates and attached flows.\n\nReference: references/api-domains.md#list",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and owners."
+       ],
+       "default": "user"
+      }
      },
      {
-      "name": "user",
+      "name": "uid",
       "in": "query",
-      "description": "For `scope=admin`: only the personal domains of this user.",
-      "schema": {}
-     },
-     {
-      "name": "gang",
-      "in": "query",
-      "description": "For `scope=admin`: only the domains of this team.",
-      "schema": {}
-     },
-     {
-      "name": "flow",
-      "in": "query",
-      "description": "Flow character code, the `code` field in the flows API responses: only the domains attached to this flow. A code that cannot be decoded is ignored.",
-      "schema": {}
-     },
-     {
-      "name": "fid",
-      "in": "query",
-      "description": "Numeric flow ID, the same filter. `0` lists the domains attached to no flow.",
+      "description": "Numeric domain ID.",
       "schema": {
        "type": "integer"
       }
@@ -71,37 +53,55 @@
      {
       "name": "url",
       "in": "query",
-      "description": "Part of the domain name as shown in the account. Unicode for an IDN name.",
-      "schema": {}
+      "description": "Domain name or part of it.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "addr",
       "in": "query",
-      "description": "Part of the name in punycode.",
-      "schema": {}
+      "description": "Domain name in punycode, or part of it.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "ip",
       "in": "query",
-      "description": "IP address: only the domains that answered the last check from this address. An invalid address is ignored.",
-      "schema": {}
+      "description": "IP address from which the domain responded to the last successful check.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "status",
       "in": "query",
-      "description": "Domain status, see Domain statuses.",
-      "schema": {}
+      "description": "Numeric domain status.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
-      "name": "uid",
+      "name": "flow",
       "in": "query",
-      "description": "ID of one domain.",
-      "schema": {}
+      "description": "Character code of the attached flow.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "fid",
+      "in": "query",
+      "description": "Numeric ID of the attached flow, `0` - domains without a flow.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "page",
       "in": "query",
-      "description": "Page number, starting from 1. Default: 1.",
+      "description": "Page number, default `1`.",
       "schema": {
        "type": "integer"
       }
@@ -109,8 +109,26 @@
      {
       "name": "show",
       "in": "query",
-      "description": "Domains per page. Default: 0, all the domains found in one response.",
-      "schema": {}
+      "description": "Domains per page, default `0`: all domains at once.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Administrator only: ID of the user whose domains you need.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "Administrator only: ID of the team whose domains you need.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -128,23 +146,22 @@
            "description": "Error code, only when `status` is `error`."
           },
           "total": {
-           "type": "integer",
-           "description": "Number of domains found, across all pages."
+           "description": "Total number of domains that match the request."
           },
           "page": {
-           "description": "Current page."
+           "description": "Page number."
           },
           "show": {
-           "description": "Page size."
+           "description": "Domains per page, `0` - all domains at once."
           },
           "data": {
-           "description": "The domains found, keyed by numeric domain ID. An empty array `[]` if nothing is found."
+           "description": "The domains, keyed by numeric domain ID. The fields are listed in Domain data."
           }
          }
         },
         "example": {
          "status": "ok",
-         "total": 2,
+         "total": 1,
          "page": 1,
          "show": 20,
          "data": {
@@ -162,21 +179,6 @@
            "created": 20230914,
            "expires": 20270914,
            "isok": 1
-          },
-          "57": {
-           "uid": 57,
-           "url": "shop.example.org",
-           "addr": "shop.example.org",
-           "ip": "",
-           "user": 7,
-           "gang": 0,
-           "flow": 0,
-           "status": 0,
-           "stage": "wait",
-           "time": 1795000000,
-           "created": 0,
-           "expires": 0,
-           "isok": 0
           }
          }
         }
@@ -184,7 +186,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -197,48 +199,57 @@
    },
    "post": {
     "operationId": "domainsListPost",
-    "summary": "Domains list",
-    "description": "Returns the domains of the request's workspace, with filters and pages. Filters combine: a domain is listed only if it matches all of them. In the `admin` workspace, payment for access is not checked.\n\nReference: references/api-domains.md#list",
+    "summary": "Domain list",
+    "description": "Returns the list of parked domains with their statuses, registration dates and attached flows.\n\nReference: references/api-domains.md#list",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
        "schema": {
         "type": "object",
         "properties": {
-         "user": {
-          "description": "For `scope=admin`: only the personal domains of this user."
+         "uid": {
+          "type": "integer",
+          "description": "Numeric domain ID."
          },
-         "gang": {
-          "description": "For `scope=admin`: only the domains of this team."
+         "url": {
+          "type": "string",
+          "description": "Domain name or part of it."
+         },
+         "addr": {
+          "type": "string",
+          "description": "Domain name in punycode, or part of it."
+         },
+         "ip": {
+          "type": "string",
+          "description": "IP address from which the domain responded to the last successful check."
+         },
+         "status": {
+          "type": "integer",
+          "description": "Numeric domain status."
          },
          "flow": {
-          "description": "Flow character code, the `code` field in the flows API responses: only the domains attached to this flow. A code that cannot be decoded is ignored."
+          "type": "string",
+          "description": "Character code of the attached flow."
          },
          "fid": {
           "type": "integer",
-          "description": "Numeric flow ID, the same filter. `0` lists the domains attached to no flow."
-         },
-         "url": {
-          "description": "Part of the domain name as shown in the account. Unicode for an IDN name."
-         },
-         "addr": {
-          "description": "Part of the name in punycode."
-         },
-         "ip": {
-          "description": "IP address: only the domains that answered the last check from this address. An invalid address is ignored."
-         },
-         "status": {
-          "description": "Domain status, see Domain statuses."
-         },
-         "uid": {
-          "description": "ID of one domain."
+          "description": "Numeric ID of the attached flow, `0` - domains without a flow."
          },
          "page": {
           "type": "integer",
-          "description": "Page number, starting from 1. Default: 1."
+          "description": "Page number, default `1`."
          },
          "show": {
-          "description": "Domains per page. Default: 0, all the domains found in one response."
+          "type": "integer",
+          "description": "Domains per page, default `0`: all domains at once."
+         },
+         "user": {
+          "type": "integer",
+          "description": "Administrator only: ID of the user whose domains you need."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team whose domains you need."
          }
         }
        }
@@ -247,40 +258,49 @@
        "schema": {
         "type": "object",
         "properties": {
-         "user": {
-          "description": "For `scope=admin`: only the personal domains of this user."
+         "uid": {
+          "type": "integer",
+          "description": "Numeric domain ID."
          },
-         "gang": {
-          "description": "For `scope=admin`: only the domains of this team."
+         "url": {
+          "type": "string",
+          "description": "Domain name or part of it."
+         },
+         "addr": {
+          "type": "string",
+          "description": "Domain name in punycode, or part of it."
+         },
+         "ip": {
+          "type": "string",
+          "description": "IP address from which the domain responded to the last successful check."
+         },
+         "status": {
+          "type": "integer",
+          "description": "Numeric domain status."
          },
          "flow": {
-          "description": "Flow character code, the `code` field in the flows API responses: only the domains attached to this flow. A code that cannot be decoded is ignored."
+          "type": "string",
+          "description": "Character code of the attached flow."
          },
          "fid": {
           "type": "integer",
-          "description": "Numeric flow ID, the same filter. `0` lists the domains attached to no flow."
-         },
-         "url": {
-          "description": "Part of the domain name as shown in the account. Unicode for an IDN name."
-         },
-         "addr": {
-          "description": "Part of the name in punycode."
-         },
-         "ip": {
-          "description": "IP address: only the domains that answered the last check from this address. An invalid address is ignored."
-         },
-         "status": {
-          "description": "Domain status, see Domain statuses."
-         },
-         "uid": {
-          "description": "ID of one domain."
+          "description": "Numeric ID of the attached flow, `0` - domains without a flow."
          },
          "page": {
           "type": "integer",
-          "description": "Page number, starting from 1. Default: 1."
+          "description": "Page number, default `1`."
          },
          "show": {
-          "description": "Domains per page. Default: 0, all the domains found in one response."
+          "type": "integer",
+          "description": "Domains per page, default `0`: all domains at once."
+         },
+         "user": {
+          "type": "integer",
+          "description": "Administrator only: ID of the user whose domains you need."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team whose domains you need."
          }
         }
        }
@@ -291,16 +311,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and owners."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -318,23 +338,22 @@
            "description": "Error code, only when `status` is `error`."
           },
           "total": {
-           "type": "integer",
-           "description": "Number of domains found, across all pages."
+           "description": "Total number of domains that match the request."
           },
           "page": {
-           "description": "Current page."
+           "description": "Page number."
           },
           "show": {
-           "description": "Page size."
+           "description": "Domains per page, `0` - all domains at once."
           },
           "data": {
-           "description": "The domains found, keyed by numeric domain ID. An empty array `[]` if nothing is found."
+           "description": "The domains, keyed by numeric domain ID. The fields are listed in Domain data."
           }
          }
         },
         "example": {
          "status": "ok",
-         "total": 2,
+         "total": 1,
          "page": 1,
          "show": 20,
          "data": {
@@ -352,21 +371,6 @@
            "created": 20230914,
            "expires": 20270914,
            "isok": 1
-          },
-          "57": {
-           "uid": 57,
-           "url": "shop.example.org",
-           "addr": "shop.example.org",
-           "ip": "",
-           "user": 7,
-           "gang": 0,
-           "flow": 0,
-           "status": 0,
-           "stage": "wait",
-           "time": 1795000000,
-           "created": 0,
-           "expires": 0,
-           "isok": 0
           }
          }
         }
@@ -374,7 +378,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -390,40 +394,46 @@
    "get": {
     "operationId": "domainsAddGet",
     "summary": "Add a domain",
-    "description": "Adds one domain. You may pass the name with a protocol, a path or a `www.` prefix, for example `https://www.landing.example.net/`: the tracker cleans it up. A Unicode name is stored in two forms: the readable one in `url` and punycode in `addr`. For example, `bücher.example` becomes `xn--bcher-kva.example`.\n\nReference: references/api-domains.md#add",
+    "description": "Adds a new domain to the tracker. To make the domain work, set up its DNS zone at your registrar. To get the records you need, use DNS records for a domain. The tracker checks the domain automatically, but you can also run a check yourself.\n\nReference: references/api-domains.md#add",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and owners."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "url",
       "in": "query",
       "required": true,
-      "description": "Required. Domain name.",
-      "schema": {}
+      "description": "Domain name.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "user",
       "in": "query",
-      "description": "For `scope=admin`: ID of the user who will own the domain. This workspace needs `user` or `gang`.",
-      "schema": {}
+      "description": "Administrator only: ID of the user who will own the domain.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "gang",
       "in": "query",
-      "description": "For `scope=admin`: ID of the team that will own the domain. If `user` is passed too, the team gets the domain.",
-      "schema": {}
+      "description": "Administrator only: ID of the team that will own the domain.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -441,7 +451,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The created domain, fields below."
+           "description": "Data of the new domain, the fields are listed below."
           }
          }
         },
@@ -459,7 +469,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-user`, `no-url`, `bad-url`, `duplicate`, `bad-domain`.",
+      "description": "An error. Error codes: `no-user`, `no-url`, `bad-url`, `bad-domain`, `duplicate`.",
       "content": {
        "application/json": {
         "schema": {
@@ -473,7 +483,7 @@
    "post": {
     "operationId": "domainsAddPost",
     "summary": "Add a domain",
-    "description": "Adds one domain. You may pass the name with a protocol, a path or a `www.` prefix, for example `https://www.landing.example.net/`: the tracker cleans it up. A Unicode name is stored in two forms: the readable one in `url` and punycode in `addr`. For example, `bücher.example` becomes `xn--bcher-kva.example`.\n\nReference: references/api-domains.md#add",
+    "description": "Adds a new domain to the tracker. To make the domain work, set up its DNS zone at your registrar. To get the records you need, use DNS records for a domain. The tracker checks the domain automatically, but you can also run a check yourself.\n\nReference: references/api-domains.md#add",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -481,13 +491,16 @@
         "type": "object",
         "properties": {
          "url": {
-          "description": "Required. Domain name."
+          "type": "string",
+          "description": "Domain name."
          },
          "user": {
-          "description": "For `scope=admin`: ID of the user who will own the domain. This workspace needs `user` or `gang`."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who will own the domain."
          },
          "gang": {
-          "description": "For `scope=admin`: ID of the team that will own the domain. If `user` is passed too, the team gets the domain."
+          "type": "integer",
+          "description": "Administrator only: ID of the team that will own the domain."
          }
         },
         "required": [
@@ -500,13 +513,16 @@
         "type": "object",
         "properties": {
          "url": {
-          "description": "Required. Domain name."
+          "type": "string",
+          "description": "Domain name."
          },
          "user": {
-          "description": "For `scope=admin`: ID of the user who will own the domain. This workspace needs `user` or `gang`."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who will own the domain."
          },
          "gang": {
-          "description": "For `scope=admin`: ID of the team that will own the domain. If `user` is passed too, the team gets the domain."
+          "type": "integer",
+          "description": "Administrator only: ID of the team that will own the domain."
          }
         },
         "required": [
@@ -520,16 +536,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and owners."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -547,7 +563,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The created domain, fields below."
+           "description": "Data of the new domain, the fields are listed below."
           }
          }
         },
@@ -565,7 +581,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-user`, `no-url`, `bad-url`, `duplicate`, `bad-domain`.",
+      "description": "An error. Error codes: `no-user`, `no-url`, `bad-url`, `bad-domain`, `duplicate`.",
       "content": {
        "application/json": {
         "schema": {
@@ -581,51 +597,37 @@
    "get": {
     "operationId": "domainsCheckGet",
     "summary": "Check a domain",
-    "description": "Checks a domain right away and returns its fresh data. The tracker requests the domain over HTTPS, then over HTTP, and if the check passes, also updates its registration dates. The response comes when the check is over. For a domain that does not answer this can take up to a minute, so allow for it in your request timeout. This check sends no notification about a status change. As with the check button in the account, do not check the same domain more than once every 15 minutes.\n\nReference: references/api-domains.md#check",
+    "description": "Checks whether the domain is connected to the tracker and returns its updated data. Pass the domain in the `uid` or `url` field. If the domain does not respond, the check can take up to a minute, so allow for this in your script settings.\n\nReference: references/api-domains.md#check",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and owners."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "uid",
       "in": "query",
-      "description": "Domain ID.",
-      "schema": {}
+      "description": "Numeric domain ID.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "url",
       "in": "query",
-      "description": "Domain name. Read if `uid` is not passed.",
-      "schema": {}
-     },
-     {
-      "name": "domain",
-      "in": "query",
-      "description": "The same as `url`. Read if neither `uid` nor `url` is passed.",
-      "schema": {}
-     },
-     {
-      "name": "user",
-      "in": "query",
-      "description": "For `scope=admin`: ID of the owner user. In the domains list it is a filter, when adding a domain it is the owner of the new domain, in the DNS records it is the user whose parking addresses you want. For `scope=gang` it is not needed. If passed, it must be a member of your team, otherwise you get the `scope` error. The domains list then finds nothing, since team domains have no owner user.",
-      "schema": {}
-     },
-     {
-      "name": "gang",
-      "in": "query",
-      "description": "For `scope=admin`: ID of the owner team. In the domains list it is a filter, when adding a domain it is the owner of the new domain. If both `gang` and `user` are passed, add creates a team domain and the list finds nothing: a domain has only one owner.",
-      "schema": {}
+      "description": "Domain name, used instead of `uid`. Aliases: domain",
+      "schema": {
+       "type": "string"
+      }
      }
     ],
     "responses": {
@@ -643,7 +645,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The domain after the check, with the same fields as in the domains list."
+           "description": "Domain data after the check. The check result is in the `status` and `stage` fields."
           }
          }
         },
@@ -683,7 +685,7 @@
    "post": {
     "operationId": "domainsCheckPost",
     "summary": "Check a domain",
-    "description": "Checks a domain right away and returns its fresh data. The tracker requests the domain over HTTPS, then over HTTP, and if the check passes, also updates its registration dates. The response comes when the check is over. For a domain that does not answer this can take up to a minute, so allow for it in your request timeout. This check sends no notification about a status change. As with the check button in the account, do not check the same domain more than once every 15 minutes.\n\nReference: references/api-domains.md#check",
+    "description": "Checks whether the domain is connected to the tracker and returns its updated data. Pass the domain in the `uid` or `url` field. If the domain does not respond, the check can take up to a minute, so allow for this in your script settings.\n\nReference: references/api-domains.md#check",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -691,19 +693,12 @@
         "type": "object",
         "properties": {
          "uid": {
-          "description": "Domain ID."
+          "type": "integer",
+          "description": "Numeric domain ID."
          },
          "url": {
-          "description": "Domain name. Read if `uid` is not passed."
-         },
-         "domain": {
-          "description": "The same as `url`. Read if neither `uid` nor `url` is passed."
-         },
-         "user": {
-          "description": "For `scope=admin`: ID of the owner user. In the domains list it is a filter, when adding a domain it is the owner of the new domain, in the DNS records it is the user whose parking addresses you want. For `scope=gang` it is not needed. If passed, it must be a member of your team, otherwise you get the `scope` error. The domains list then finds nothing, since team domains have no owner user."
-         },
-         "gang": {
-          "description": "For `scope=admin`: ID of the owner team. In the domains list it is a filter, when adding a domain it is the owner of the new domain. If both `gang` and `user` are passed, add creates a team domain and the list finds nothing: a domain has only one owner."
+          "type": "string",
+          "description": "Domain name, used instead of `uid`. Aliases: domain"
          }
         }
        }
@@ -713,19 +708,12 @@
         "type": "object",
         "properties": {
          "uid": {
-          "description": "Domain ID."
+          "type": "integer",
+          "description": "Numeric domain ID."
          },
          "url": {
-          "description": "Domain name. Read if `uid` is not passed."
-         },
-         "domain": {
-          "description": "The same as `url`. Read if neither `uid` nor `url` is passed."
-         },
-         "user": {
-          "description": "For `scope=admin`: ID of the owner user. In the domains list it is a filter, when adding a domain it is the owner of the new domain, in the DNS records it is the user whose parking addresses you want. For `scope=gang` it is not needed. If passed, it must be a member of your team, otherwise you get the `scope` error. The domains list then finds nothing, since team domains have no owner user."
-         },
-         "gang": {
-          "description": "For `scope=admin`: ID of the owner team. In the domains list it is a filter, when adding a domain it is the owner of the new domain. If both `gang` and `user` are passed, add creates a team domain and the list finds nothing: a domain has only one owner."
+          "type": "string",
+          "description": "Domain name, used instead of `uid`. Aliases: domain"
          }
         }
        }
@@ -736,16 +724,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and owners."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -763,7 +751,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The domain after the check, with the same fields as in the domains list."
+           "description": "Domain data after the check. The check result is in the `status` and `stage` fields."
           }
          }
         },
@@ -805,51 +793,37 @@
    "get": {
     "operationId": "domainsDelGet",
     "summary": "Delete a domain",
-    "description": "Deletes a domain together with all its confirmation files. Flows that used it as their link domain lose that setting and fall back to the tracker's system domain.\n\nReference: references/api-domains.md#del",
+    "description": "Deletes a domain from the tracker together with all its confirmation files. Pass the domain in the `uid` or `url` field. Flows that had this domain selected in their settings switch to the tracker's system domain.\n\nReference: references/api-domains.md#del",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and owners."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "uid",
       "in": "query",
-      "description": "Domain ID.",
-      "schema": {}
+      "description": "Numeric domain ID.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "url",
       "in": "query",
-      "description": "Domain name. Read if `uid` is not passed.",
-      "schema": {}
-     },
-     {
-      "name": "domain",
-      "in": "query",
-      "description": "The same as `url`. Read if neither `uid` nor `url` is passed.",
-      "schema": {}
-     },
-     {
-      "name": "user",
-      "in": "query",
-      "description": "For `scope=admin`: ID of the owner user. In the domains list it is a filter, when adding a domain it is the owner of the new domain, in the DNS records it is the user whose parking addresses you want. For `scope=gang` it is not needed. If passed, it must be a member of your team, otherwise you get the `scope` error. The domains list then finds nothing, since team domains have no owner user.",
-      "schema": {}
-     },
-     {
-      "name": "gang",
-      "in": "query",
-      "description": "For `scope=admin`: ID of the owner team. In the domains list it is a filter, when adding a domain it is the owner of the new domain. If both `gang` and `user` are passed, add creates a team domain and the list finds nothing: a domain has only one owner.",
-      "schema": {}
+      "description": "Domain name, used instead of `uid`. Aliases: domain",
+      "schema": {
+       "type": "string"
+      }
      }
     ],
     "responses": {
@@ -867,7 +841,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The deleted domain, fields below."
+           "description": "Data of the deleted domain, with the same fields as when you add a domain."
           }
          }
         },
@@ -899,7 +873,7 @@
    "post": {
     "operationId": "domainsDelPost",
     "summary": "Delete a domain",
-    "description": "Deletes a domain together with all its confirmation files. Flows that used it as their link domain lose that setting and fall back to the tracker's system domain.\n\nReference: references/api-domains.md#del",
+    "description": "Deletes a domain from the tracker together with all its confirmation files. Pass the domain in the `uid` or `url` field. Flows that had this domain selected in their settings switch to the tracker's system domain.\n\nReference: references/api-domains.md#del",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -907,19 +881,12 @@
         "type": "object",
         "properties": {
          "uid": {
-          "description": "Domain ID."
+          "type": "integer",
+          "description": "Numeric domain ID."
          },
          "url": {
-          "description": "Domain name. Read if `uid` is not passed."
-         },
-         "domain": {
-          "description": "The same as `url`. Read if neither `uid` nor `url` is passed."
-         },
-         "user": {
-          "description": "For `scope=admin`: ID of the owner user. In the domains list it is a filter, when adding a domain it is the owner of the new domain, in the DNS records it is the user whose parking addresses you want. For `scope=gang` it is not needed. If passed, it must be a member of your team, otherwise you get the `scope` error. The domains list then finds nothing, since team domains have no owner user."
-         },
-         "gang": {
-          "description": "For `scope=admin`: ID of the owner team. In the domains list it is a filter, when adding a domain it is the owner of the new domain. If both `gang` and `user` are passed, add creates a team domain and the list finds nothing: a domain has only one owner."
+          "type": "string",
+          "description": "Domain name, used instead of `uid`. Aliases: domain"
          }
         }
        }
@@ -929,19 +896,12 @@
         "type": "object",
         "properties": {
          "uid": {
-          "description": "Domain ID."
+          "type": "integer",
+          "description": "Numeric domain ID."
          },
          "url": {
-          "description": "Domain name. Read if `uid` is not passed."
-         },
-         "domain": {
-          "description": "The same as `url`. Read if neither `uid` nor `url` is passed."
-         },
-         "user": {
-          "description": "For `scope=admin`: ID of the owner user. In the domains list it is a filter, when adding a domain it is the owner of the new domain, in the DNS records it is the user whose parking addresses you want. For `scope=gang` it is not needed. If passed, it must be a member of your team, otherwise you get the `scope` error. The domains list then finds nothing, since team domains have no owner user."
-         },
-         "gang": {
-          "description": "For `scope=admin`: ID of the owner team. In the domains list it is a filter, when adding a domain it is the owner of the new domain. If both `gang` and `user` are passed, add creates a team domain and the list finds nothing: a domain has only one owner."
+          "type": "string",
+          "description": "Domain name, used instead of `uid`. Aliases: domain"
          }
         }
        }
@@ -952,16 +912,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and owners."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -979,7 +939,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The deleted domain, fields below."
+           "description": "Data of the deleted domain, with the same fields as when you add a domain."
           }
          }
         },
@@ -1013,65 +973,53 @@
    "get": {
     "operationId": "domainsGlueGet",
     "summary": "Attach a domain to a flow",
-    "description": "Attaches a domain to a flow, so that the domain's main page opens that flow, or detaches it. A flow can have any number of domains, but a domain has only one flow: a new attachment replaces the old one. For how this looks in the account, see Binding a domain to a flow.\n\nReference: references/api-domains.md#glue",
+    "description": "Attaches a flow to the main page of a domain. Pass the domain in the `uid` or `url` field, and the flow in the `flow` or `fid` field. You can attach the same flow to any number of domains, but each domain can have only one flow.\n\nReference: references/api-domains.md#glue",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and owners."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "uid",
       "in": "query",
-      "description": "Domain ID.",
-      "schema": {}
-     },
-     {
-      "name": "url",
-      "in": "query",
-      "description": "Domain name. Read if `uid` is not passed.",
-      "schema": {}
-     },
-     {
-      "name": "domain",
-      "in": "query",
-      "description": "The same as `url`. Read if neither `uid` nor `url` is passed.",
-      "schema": {}
-     },
-     {
-      "name": "flow",
-      "in": "query",
-      "description": "Flow character code, the `code` field in the flows API responses.",
-      "schema": {}
-     },
-     {
-      "name": "fid",
-      "in": "query",
-      "description": "Numeric flow ID. Read if `flow` is not passed or cannot be decoded.",
+      "description": "Numeric domain ID.",
       "schema": {
        "type": "integer"
       }
      },
      {
-      "name": "user",
+      "name": "url",
       "in": "query",
-      "description": "For `scope=admin`: ID of the owner user. In the domains list it is a filter, when adding a domain it is the owner of the new domain, in the DNS records it is the user whose parking addresses you want. For `scope=gang` it is not needed. If passed, it must be a member of your team, otherwise you get the `scope` error. The domains list then finds nothing, since team domains have no owner user.",
-      "schema": {}
+      "description": "Domain name, used instead of `uid`. Aliases: domain",
+      "schema": {
+       "type": "string"
+      }
      },
      {
-      "name": "gang",
+      "name": "flow",
       "in": "query",
-      "description": "For `scope=admin`: ID of the owner team. In the domains list it is a filter, when adding a domain it is the owner of the new domain. If both `gang` and `user` are passed, add creates a team domain and the list finds nothing: a domain has only one owner.",
-      "schema": {}
+      "description": "Flow character code.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "fid",
+      "in": "query",
+      "description": "Numeric flow ID, used instead of `flow`.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -1089,7 +1037,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The domain after attaching, fields below."
+           "description": "Data of the domain with the attached flow, the fields are listed below."
           }
          }
         },
@@ -1123,7 +1071,7 @@
    "post": {
     "operationId": "domainsGluePost",
     "summary": "Attach a domain to a flow",
-    "description": "Attaches a domain to a flow, so that the domain's main page opens that flow, or detaches it. A flow can have any number of domains, but a domain has only one flow: a new attachment replaces the old one. For how this looks in the account, see Binding a domain to a flow.\n\nReference: references/api-domains.md#glue",
+    "description": "Attaches a flow to the main page of a domain. Pass the domain in the `uid` or `url` field, and the flow in the `flow` or `fid` field. You can attach the same flow to any number of domains, but each domain can have only one flow.\n\nReference: references/api-domains.md#glue",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -1131,26 +1079,20 @@
         "type": "object",
         "properties": {
          "uid": {
-          "description": "Domain ID."
+          "type": "integer",
+          "description": "Numeric domain ID."
          },
          "url": {
-          "description": "Domain name. Read if `uid` is not passed."
-         },
-         "domain": {
-          "description": "The same as `url`. Read if neither `uid` nor `url` is passed."
+          "type": "string",
+          "description": "Domain name, used instead of `uid`. Aliases: domain"
          },
          "flow": {
-          "description": "Flow character code, the `code` field in the flows API responses."
+          "type": "string",
+          "description": "Flow character code."
          },
          "fid": {
           "type": "integer",
-          "description": "Numeric flow ID. Read if `flow` is not passed or cannot be decoded."
-         },
-         "user": {
-          "description": "For `scope=admin`: ID of the owner user. In the domains list it is a filter, when adding a domain it is the owner of the new domain, in the DNS records it is the user whose parking addresses you want. For `scope=gang` it is not needed. If passed, it must be a member of your team, otherwise you get the `scope` error. The domains list then finds nothing, since team domains have no owner user."
-         },
-         "gang": {
-          "description": "For `scope=admin`: ID of the owner team. In the domains list it is a filter, when adding a domain it is the owner of the new domain. If both `gang` and `user` are passed, add creates a team domain and the list finds nothing: a domain has only one owner."
+          "description": "Numeric flow ID, used instead of `flow`."
          }
         }
        }
@@ -1160,26 +1102,20 @@
         "type": "object",
         "properties": {
          "uid": {
-          "description": "Domain ID."
+          "type": "integer",
+          "description": "Numeric domain ID."
          },
          "url": {
-          "description": "Domain name. Read if `uid` is not passed."
-         },
-         "domain": {
-          "description": "The same as `url`. Read if neither `uid` nor `url` is passed."
+          "type": "string",
+          "description": "Domain name, used instead of `uid`. Aliases: domain"
          },
          "flow": {
-          "description": "Flow character code, the `code` field in the flows API responses."
+          "type": "string",
+          "description": "Flow character code."
          },
          "fid": {
           "type": "integer",
-          "description": "Numeric flow ID. Read if `flow` is not passed or cannot be decoded."
-         },
-         "user": {
-          "description": "For `scope=admin`: ID of the owner user. In the domains list it is a filter, when adding a domain it is the owner of the new domain, in the DNS records it is the user whose parking addresses you want. For `scope=gang` it is not needed. If passed, it must be a member of your team, otherwise you get the `scope` error. The domains list then finds nothing, since team domains have no owner user."
-         },
-         "gang": {
-          "description": "For `scope=admin`: ID of the owner team. In the domains list it is a filter, when adding a domain it is the owner of the new domain. If both `gang` and `user` are passed, add creates a team domain and the list finds nothing: a domain has only one owner."
+          "description": "Numeric flow ID, used instead of `flow`."
          }
         }
        }
@@ -1190,16 +1126,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and owners."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1217,7 +1153,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The domain after attaching, fields below."
+           "description": "Data of the domain with the attached flow, the fields are listed below."
           }
          }
         },
@@ -1253,51 +1189,37 @@
    "get": {
     "operationId": "domainsFilesGet",
     "summary": "List confirmation files",
-    "description": "Returns all the confirmation files of a domain with their content. A confirmation file is a small text file the tracker itself serves at the root of a domain, for example `https://promo.example.com/ads.txt`, so the domain needs no web server for it. The files are sorted by name, and the list is never split into pages.\n\nReference: references/api-domains.md#files",
+    "description": "Returns all confirmation files of a domain with their contents. Pass the domain in the `uid` or `url` field.\n\nReference: references/api-domains.md#files",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and owners."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "uid",
       "in": "query",
-      "description": "Domain ID.",
-      "schema": {}
+      "description": "Numeric domain ID.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "url",
       "in": "query",
-      "description": "Domain name. Read if `uid` is not passed.",
-      "schema": {}
-     },
-     {
-      "name": "domain",
-      "in": "query",
-      "description": "The same as `url`. Read if neither `uid` nor `url` is passed.",
-      "schema": {}
-     },
-     {
-      "name": "user",
-      "in": "query",
-      "description": "For `scope=admin`: ID of the owner user. In the domains list it is a filter, when adding a domain it is the owner of the new domain, in the DNS records it is the user whose parking addresses you want. For `scope=gang` it is not needed. If passed, it must be a member of your team, otherwise you get the `scope` error. The domains list then finds nothing, since team domains have no owner user.",
-      "schema": {}
-     },
-     {
-      "name": "gang",
-      "in": "query",
-      "description": "For `scope=admin`: ID of the owner team. In the domains list it is a filter, when adding a domain it is the owner of the new domain. If both `gang` and `user` are passed, add creates a team domain and the list finds nothing: a domain has only one owner.",
-      "schema": {}
+      "description": "Domain name, used instead of `uid`. Aliases: domain",
+      "schema": {
+       "type": "string"
+      }
      }
     ],
     "responses": {
@@ -1315,11 +1237,10 @@
            "description": "Error code, only when `status` is `error`."
           },
           "total": {
-           "type": "integer",
-           "description": "Number of files the domain has."
+           "description": "Number of files on the domain."
           },
           "data": {
-           "description": "The files, keyed by numeric file ID. An empty array `[]` if the domain has no files."
+           "description": "The files, keyed by numeric file ID. The fields are listed in Confirmation file data."
           }
          }
         },
@@ -1363,7 +1284,7 @@
    "post": {
     "operationId": "domainsFilesPost",
     "summary": "List confirmation files",
-    "description": "Returns all the confirmation files of a domain with their content. A confirmation file is a small text file the tracker itself serves at the root of a domain, for example `https://promo.example.com/ads.txt`, so the domain needs no web server for it. The files are sorted by name, and the list is never split into pages.\n\nReference: references/api-domains.md#files",
+    "description": "Returns all confirmation files of a domain with their contents. Pass the domain in the `uid` or `url` field.\n\nReference: references/api-domains.md#files",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -1371,19 +1292,12 @@
         "type": "object",
         "properties": {
          "uid": {
-          "description": "Domain ID."
+          "type": "integer",
+          "description": "Numeric domain ID."
          },
          "url": {
-          "description": "Domain name. Read if `uid` is not passed."
-         },
-         "domain": {
-          "description": "The same as `url`. Read if neither `uid` nor `url` is passed."
-         },
-         "user": {
-          "description": "For `scope=admin`: ID of the owner user. In the domains list it is a filter, when adding a domain it is the owner of the new domain, in the DNS records it is the user whose parking addresses you want. For `scope=gang` it is not needed. If passed, it must be a member of your team, otherwise you get the `scope` error. The domains list then finds nothing, since team domains have no owner user."
-         },
-         "gang": {
-          "description": "For `scope=admin`: ID of the owner team. In the domains list it is a filter, when adding a domain it is the owner of the new domain. If both `gang` and `user` are passed, add creates a team domain and the list finds nothing: a domain has only one owner."
+          "type": "string",
+          "description": "Domain name, used instead of `uid`. Aliases: domain"
          }
         }
        }
@@ -1393,19 +1307,12 @@
         "type": "object",
         "properties": {
          "uid": {
-          "description": "Domain ID."
+          "type": "integer",
+          "description": "Numeric domain ID."
          },
          "url": {
-          "description": "Domain name. Read if `uid` is not passed."
-         },
-         "domain": {
-          "description": "The same as `url`. Read if neither `uid` nor `url` is passed."
-         },
-         "user": {
-          "description": "For `scope=admin`: ID of the owner user. In the domains list it is a filter, when adding a domain it is the owner of the new domain, in the DNS records it is the user whose parking addresses you want. For `scope=gang` it is not needed. If passed, it must be a member of your team, otherwise you get the `scope` error. The domains list then finds nothing, since team domains have no owner user."
-         },
-         "gang": {
-          "description": "For `scope=admin`: ID of the owner team. In the domains list it is a filter, when adding a domain it is the owner of the new domain. If both `gang` and `user` are passed, add creates a team domain and the list finds nothing: a domain has only one owner."
+          "type": "string",
+          "description": "Domain name, used instead of `uid`. Aliases: domain"
          }
         }
        }
@@ -1416,16 +1323,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and owners."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1443,11 +1350,10 @@
            "description": "Error code, only when `status` is `error`."
           },
           "total": {
-           "type": "integer",
-           "description": "Number of files the domain has."
+           "description": "Number of files on the domain."
           },
           "data": {
-           "description": "The files, keyed by numeric file ID. An empty array `[]` if the domain has no files."
+           "description": "The files, keyed by numeric file ID. The fields are listed in Confirmation file data."
           }
          }
         },
@@ -1493,64 +1399,54 @@
    "get": {
     "operationId": "domainsConfirmGet",
     "summary": "Create a confirmation file",
-    "description": "Creates a confirmation file at the root of a domain. If a file with this name already exists, there is no error: its content is replaced. The tracker serves the file on every request to the domain whose path equals the file name, for example `https://promo.example.com/ads.txt`, whether or not the domain is attached to a flow.\n\nReference: references/api-domains.md#confirm",
+    "description": "Creates a confirmation file at the root of a domain. Pass the domain in the `uid` or `url` field. If a file with this name already exists, its contents are replaced.\n\nReference: references/api-domains.md#confirm",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and owners."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "uid",
       "in": "query",
-      "description": "Domain ID.",
-      "schema": {}
+      "description": "Numeric domain ID.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "url",
       "in": "query",
-      "description": "Domain name. Read if `uid` is not passed.",
-      "schema": {}
-     },
-     {
-      "name": "domain",
-      "in": "query",
-      "description": "The same as `url`. Read if neither `uid` nor `url` is passed.",
-      "schema": {}
+      "description": "Domain name, used instead of `uid`. Aliases: domain",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "name",
       "in": "query",
       "required": true,
-      "description": "Required. File name, for example `ads.txt` or `google123.html`.",
-      "schema": {}
+      "description": "File name, for example `ads.txt`, up to 100 characters.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "data",
       "in": "query",
-      "description": "File content. Without it an empty file is created.",
-      "schema": {}
-     },
-     {
-      "name": "user",
-      "in": "query",
-      "description": "For `scope=admin`: ID of the owner user. In the domains list it is a filter, when adding a domain it is the owner of the new domain, in the DNS records it is the user whose parking addresses you want. For `scope=gang` it is not needed. If passed, it must be a member of your team, otherwise you get the `scope` error. The domains list then finds nothing, since team domains have no owner user.",
-      "schema": {}
-     },
-     {
-      "name": "gang",
-      "in": "query",
-      "description": "For `scope=admin`: ID of the owner team. In the domains list it is a filter, when adding a domain it is the owner of the new domain. If both `gang` and `user` are passed, add creates a team domain and the list finds nothing: a domain has only one owner.",
-      "schema": {}
+      "description": "File contents, up to 3500 bytes.",
+      "schema": {
+       "type": "string"
+      }
      }
     ],
     "responses": {
@@ -1568,7 +1464,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The created or updated file, fields below."
+           "description": "Confirmation file data after saving."
           }
          }
         },
@@ -1601,7 +1497,7 @@
    "post": {
     "operationId": "domainsConfirmPost",
     "summary": "Create a confirmation file",
-    "description": "Creates a confirmation file at the root of a domain. If a file with this name already exists, there is no error: its content is replaced. The tracker serves the file on every request to the domain whose path equals the file name, for example `https://promo.example.com/ads.txt`, whether or not the domain is attached to a flow.\n\nReference: references/api-domains.md#confirm",
+    "description": "Creates a confirmation file at the root of a domain. Pass the domain in the `uid` or `url` field. If a file with this name already exists, its contents are replaced.\n\nReference: references/api-domains.md#confirm",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -1609,25 +1505,20 @@
         "type": "object",
         "properties": {
          "uid": {
-          "description": "Domain ID."
+          "type": "integer",
+          "description": "Numeric domain ID."
          },
          "url": {
-          "description": "Domain name. Read if `uid` is not passed."
-         },
-         "domain": {
-          "description": "The same as `url`. Read if neither `uid` nor `url` is passed."
+          "type": "string",
+          "description": "Domain name, used instead of `uid`. Aliases: domain"
          },
          "name": {
-          "description": "Required. File name, for example `ads.txt` or `google123.html`."
+          "type": "string",
+          "description": "File name, for example `ads.txt`, up to 100 characters."
          },
          "data": {
-          "description": "File content. Without it an empty file is created."
-         },
-         "user": {
-          "description": "For `scope=admin`: ID of the owner user. In the domains list it is a filter, when adding a domain it is the owner of the new domain, in the DNS records it is the user whose parking addresses you want. For `scope=gang` it is not needed. If passed, it must be a member of your team, otherwise you get the `scope` error. The domains list then finds nothing, since team domains have no owner user."
-         },
-         "gang": {
-          "description": "For `scope=admin`: ID of the owner team. In the domains list it is a filter, when adding a domain it is the owner of the new domain. If both `gang` and `user` are passed, add creates a team domain and the list finds nothing: a domain has only one owner."
+          "type": "string",
+          "description": "File contents, up to 3500 bytes."
          }
         },
         "required": [
@@ -1640,25 +1531,20 @@
         "type": "object",
         "properties": {
          "uid": {
-          "description": "Domain ID."
+          "type": "integer",
+          "description": "Numeric domain ID."
          },
          "url": {
-          "description": "Domain name. Read if `uid` is not passed."
-         },
-         "domain": {
-          "description": "The same as `url`. Read if neither `uid` nor `url` is passed."
+          "type": "string",
+          "description": "Domain name, used instead of `uid`. Aliases: domain"
          },
          "name": {
-          "description": "Required. File name, for example `ads.txt` or `google123.html`."
+          "type": "string",
+          "description": "File name, for example `ads.txt`, up to 100 characters."
          },
          "data": {
-          "description": "File content. Without it an empty file is created."
-         },
-         "user": {
-          "description": "For `scope=admin`: ID of the owner user. In the domains list it is a filter, when adding a domain it is the owner of the new domain, in the DNS records it is the user whose parking addresses you want. For `scope=gang` it is not needed. If passed, it must be a member of your team, otherwise you get the `scope` error. The domains list then finds nothing, since team domains have no owner user."
-         },
-         "gang": {
-          "description": "For `scope=admin`: ID of the owner team. In the domains list it is a filter, when adding a domain it is the owner of the new domain. If both `gang` and `user` are passed, add creates a team domain and the list finds nothing: a domain has only one owner."
+          "type": "string",
+          "description": "File contents, up to 3500 bytes."
          }
         },
         "required": [
@@ -1672,16 +1558,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and owners."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1699,7 +1585,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The created or updated file, fields below."
+           "description": "Confirmation file data after saving."
           }
          }
         },
@@ -1734,58 +1620,47 @@
    "get": {
     "operationId": "domainsChangeGet",
     "summary": "Change a confirmation file",
-    "description": "Renames a confirmation file, replaces its content, or both. Unlike Create a confirmation file, it only updates an existing file: if the new `name` is taken by another file of the same domain, it returns the `bad-file` error. To change only the content, pass the current name.\n\nReference: references/api-domains.md#change",
+    "description": "Changes the name and contents of an existing confirmation file. You do not need to specify the domain: the file ID from the list of files is enough. If you change only the contents, pass the current file name in the `name` field.\n\nReference: references/api-domains.md#change",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and owners."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "fid",
       "in": "query",
-      "description": "File ID.",
-      "schema": {}
-     },
-     {
-      "name": "file",
-      "in": "query",
-      "description": "The same as `fid`. Read only if `fid` is not passed.",
-      "schema": {}
+      "required": true,
+      "description": "Numeric file ID. Aliases: file",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "name",
       "in": "query",
       "required": true,
-      "description": "Required. New file name.",
-      "schema": {}
+      "description": "New file name, with the same rules as when you create a file.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "data",
       "in": "query",
-      "description": "New file content. Always pass it: without `data` the file becomes empty.",
-      "schema": {}
-     },
-     {
-      "name": "user",
-      "in": "query",
-      "description": "For `scope=admin`: ID of the owner user. In the domains list it is a filter, when adding a domain it is the owner of the new domain, in the DNS records it is the user whose parking addresses you want. For `scope=gang` it is not needed. If passed, it must be a member of your team, otherwise you get the `scope` error. The domains list then finds nothing, since team domains have no owner user.",
-      "schema": {}
-     },
-     {
-      "name": "gang",
-      "in": "query",
-      "description": "For `scope=admin`: ID of the owner team. In the domains list it is a filter, when adding a domain it is the owner of the new domain. If both `gang` and `user` are passed, add creates a team domain and the list finds nothing: a domain has only one owner.",
-      "schema": {}
+      "description": "New file contents, up to 3500 bytes.",
+      "schema": {
+       "type": "string"
+      }
      }
     ],
     "responses": {
@@ -1803,7 +1678,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The updated file, fields below."
+           "description": "Confirmation file data after the change."
           }
          }
         },
@@ -1836,7 +1711,7 @@
    "post": {
     "operationId": "domainsChangePost",
     "summary": "Change a confirmation file",
-    "description": "Renames a confirmation file, replaces its content, or both. Unlike Create a confirmation file, it only updates an existing file: if the new `name` is taken by another file of the same domain, it returns the `bad-file` error. To change only the content, pass the current name.\n\nReference: references/api-domains.md#change",
+    "description": "Changes the name and contents of an existing confirmation file. You do not need to specify the domain: the file ID from the list of files is enough. If you change only the contents, pass the current file name in the `name` field.\n\nReference: references/api-domains.md#change",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -1844,25 +1719,20 @@
         "type": "object",
         "properties": {
          "fid": {
-          "description": "File ID."
-         },
-         "file": {
-          "description": "The same as `fid`. Read only if `fid` is not passed."
+          "type": "integer",
+          "description": "Numeric file ID. Aliases: file"
          },
          "name": {
-          "description": "Required. New file name."
+          "type": "string",
+          "description": "New file name, with the same rules as when you create a file."
          },
          "data": {
-          "description": "New file content. Always pass it: without `data` the file becomes empty."
-         },
-         "user": {
-          "description": "For `scope=admin`: ID of the owner user. In the domains list it is a filter, when adding a domain it is the owner of the new domain, in the DNS records it is the user whose parking addresses you want. For `scope=gang` it is not needed. If passed, it must be a member of your team, otherwise you get the `scope` error. The domains list then finds nothing, since team domains have no owner user."
-         },
-         "gang": {
-          "description": "For `scope=admin`: ID of the owner team. In the domains list it is a filter, when adding a domain it is the owner of the new domain. If both `gang` and `user` are passed, add creates a team domain and the list finds nothing: a domain has only one owner."
+          "type": "string",
+          "description": "New file contents, up to 3500 bytes."
          }
         },
         "required": [
+         "fid",
          "name"
         ]
        }
@@ -1872,25 +1742,20 @@
         "type": "object",
         "properties": {
          "fid": {
-          "description": "File ID."
-         },
-         "file": {
-          "description": "The same as `fid`. Read only if `fid` is not passed."
+          "type": "integer",
+          "description": "Numeric file ID. Aliases: file"
          },
          "name": {
-          "description": "Required. New file name."
+          "type": "string",
+          "description": "New file name, with the same rules as when you create a file."
          },
          "data": {
-          "description": "New file content. Always pass it: without `data` the file becomes empty."
-         },
-         "user": {
-          "description": "For `scope=admin`: ID of the owner user. In the domains list it is a filter, when adding a domain it is the owner of the new domain, in the DNS records it is the user whose parking addresses you want. For `scope=gang` it is not needed. If passed, it must be a member of your team, otherwise you get the `scope` error. The domains list then finds nothing, since team domains have no owner user."
-         },
-         "gang": {
-          "description": "For `scope=admin`: ID of the owner team. In the domains list it is a filter, when adding a domain it is the owner of the new domain. If both `gang` and `user` are passed, add creates a team domain and the list finds nothing: a domain has only one owner."
+          "type": "string",
+          "description": "New file contents, up to 3500 bytes."
          }
         },
         "required": [
+         "fid",
          "name"
         ]
        }
@@ -1901,16 +1766,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and owners."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1928,7 +1793,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The updated file, fields below."
+           "description": "Confirmation file data after the change."
           }
          }
         },
@@ -1962,46 +1827,31 @@
   "/api/domains/remove.json": {
    "get": {
     "operationId": "domainsRemoveGet",
-    "summary": "Remove a confirmation file",
-    "description": "Deletes one confirmation file; the domain and its other files stay. To delete a domain with all its files, call Delete a domain.\n\nReference: references/api-domains.md#remove",
+    "summary": "Delete a confirmation file",
+    "description": "Deletes one confirmation file. The domain and its other files do not change.\n\nReference: references/api-domains.md#remove",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and owners."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "fid",
       "in": "query",
-      "description": "File ID.",
-      "schema": {}
-     },
-     {
-      "name": "file",
-      "in": "query",
-      "description": "The same as `fid`. Read only if `fid` is not passed.",
-      "schema": {}
-     },
-     {
-      "name": "user",
-      "in": "query",
-      "description": "For `scope=admin`: ID of the owner user. In the domains list it is a filter, when adding a domain it is the owner of the new domain, in the DNS records it is the user whose parking addresses you want. For `scope=gang` it is not needed. If passed, it must be a member of your team, otherwise you get the `scope` error. The domains list then finds nothing, since team domains have no owner user.",
-      "schema": {}
-     },
-     {
-      "name": "gang",
-      "in": "query",
-      "description": "For `scope=admin`: ID of the owner team. In the domains list it is a filter, when adding a domain it is the owner of the new domain. If both `gang` and `user` are passed, add creates a team domain and the list finds nothing: a domain has only one owner.",
-      "schema": {}
+      "required": true,
+      "description": "Numeric file ID. Aliases: file",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -2019,7 +1869,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The deleted file, fields below."
+           "description": "Data of the deleted file without its contents."
           }
          }
         },
@@ -2050,8 +1900,8 @@
    },
    "post": {
     "operationId": "domainsRemovePost",
-    "summary": "Remove a confirmation file",
-    "description": "Deletes one confirmation file; the domain and its other files stay. To delete a domain with all its files, call Delete a domain.\n\nReference: references/api-domains.md#remove",
+    "summary": "Delete a confirmation file",
+    "description": "Deletes one confirmation file. The domain and its other files do not change.\n\nReference: references/api-domains.md#remove",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -2059,18 +1909,13 @@
         "type": "object",
         "properties": {
          "fid": {
-          "description": "File ID."
-         },
-         "file": {
-          "description": "The same as `fid`. Read only if `fid` is not passed."
-         },
-         "user": {
-          "description": "For `scope=admin`: ID of the owner user. In the domains list it is a filter, when adding a domain it is the owner of the new domain, in the DNS records it is the user whose parking addresses you want. For `scope=gang` it is not needed. If passed, it must be a member of your team, otherwise you get the `scope` error. The domains list then finds nothing, since team domains have no owner user."
-         },
-         "gang": {
-          "description": "For `scope=admin`: ID of the owner team. In the domains list it is a filter, when adding a domain it is the owner of the new domain. If both `gang` and `user` are passed, add creates a team domain and the list finds nothing: a domain has only one owner."
+          "type": "integer",
+          "description": "Numeric file ID. Aliases: file"
          }
-        }
+        },
+        "required": [
+         "fid"
+        ]
        }
       },
       "application/json": {
@@ -2078,18 +1923,13 @@
         "type": "object",
         "properties": {
          "fid": {
-          "description": "File ID."
-         },
-         "file": {
-          "description": "The same as `fid`. Read only if `fid` is not passed."
-         },
-         "user": {
-          "description": "For `scope=admin`: ID of the owner user. In the domains list it is a filter, when adding a domain it is the owner of the new domain, in the DNS records it is the user whose parking addresses you want. For `scope=gang` it is not needed. If passed, it must be a member of your team, otherwise you get the `scope` error. The domains list then finds nothing, since team domains have no owner user."
-         },
-         "gang": {
-          "description": "For `scope=admin`: ID of the owner team. In the domains list it is a filter, when adding a domain it is the owner of the new domain. If both `gang` and `user` are passed, add creates a team domain and the list finds nothing: a domain has only one owner."
+          "type": "integer",
+          "description": "Numeric file ID. Aliases: file"
          }
-        }
+        },
+        "required": [
+         "fid"
+        ]
        }
       }
      }
@@ -2098,16 +1938,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and owners."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -2125,7 +1965,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The deleted file, fields below."
+           "description": "Data of the deleted file without its contents."
           }
          }
         },
@@ -2159,33 +1999,29 @@
    "get": {
     "operationId": "domainsDnsGet",
     "summary": "DNS records for a domain",
-    "description": "Returns the parking IP addresses and the DNS records to create at your registrar so that a domain points to the tracker. The function only reads: no domain is added or changed.\n\nReference: references/api-domains.md#dns",
+    "description": "Returns the parking IP addresses and the DNS records to create for a domain at your registrar or in CloudFlare. The records are the same for all your domains, so you do not need to specify a domain.\n\nReference: references/api-domains.md#dns",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and owners."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "user",
       "in": "query",
-      "description": "For `scope=admin`: required, ID of the user whose parking addresses you want. For `scope=gang` it is not needed. If passed, it must be a member of your team, otherwise you get the `scope` error.",
-      "schema": {}
-     },
-     {
-      "name": "gang",
-      "in": "query",
-      "description": "For `scope=admin`: ID of the owner team. In the domains list it is a filter, when adding a domain it is the owner of the new domain. If both `gang` and `user` are passed, add creates a team domain and the list finds nothing: a domain has only one owner.",
-      "schema": {}
+      "description": "Administrator only: ID of the user whose records you need. Always pass it in the administrator workspace.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -2203,7 +2039,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Parking addresses and DNS records, fields below."
+           "description": "Parking addresses and records, the fields are listed below."
           }
          }
         },
@@ -2232,7 +2068,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-user`.",
+      "description": "An error. Error codes: `no-user`.",
       "content": {
        "application/json": {
         "schema": {
@@ -2246,7 +2082,7 @@
    "post": {
     "operationId": "domainsDnsPost",
     "summary": "DNS records for a domain",
-    "description": "Returns the parking IP addresses and the DNS records to create at your registrar so that a domain points to the tracker. The function only reads: no domain is added or changed.\n\nReference: references/api-domains.md#dns",
+    "description": "Returns the parking IP addresses and the DNS records to create for a domain at your registrar or in CloudFlare. The records are the same for all your domains, so you do not need to specify a domain.\n\nReference: references/api-domains.md#dns",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -2254,10 +2090,8 @@
         "type": "object",
         "properties": {
          "user": {
-          "description": "For `scope=admin`: required, ID of the user whose parking addresses you want. For `scope=gang` it is not needed. If passed, it must be a member of your team, otherwise you get the `scope` error."
-         },
-         "gang": {
-          "description": "For `scope=admin`: ID of the owner team. In the domains list it is a filter, when adding a domain it is the owner of the new domain. If both `gang` and `user` are passed, add creates a team domain and the list finds nothing: a domain has only one owner."
+          "type": "integer",
+          "description": "Administrator only: ID of the user whose records you need. Always pass it in the administrator workspace."
          }
         }
        }
@@ -2267,10 +2101,8 @@
         "type": "object",
         "properties": {
          "user": {
-          "description": "For `scope=admin`: required, ID of the user whose parking addresses you want. For `scope=gang` it is not needed. If passed, it must be a member of your team, otherwise you get the `scope` error."
-         },
-         "gang": {
-          "description": "For `scope=admin`: ID of the owner team. In the domains list it is a filter, when adding a domain it is the owner of the new domain. If both `gang` and `user` are passed, add creates a team domain and the list finds nothing: a domain has only one owner."
+          "type": "integer",
+          "description": "Administrator only: ID of the user whose records you need. Always pass it in the administrator workspace."
          }
         }
        }
@@ -2281,16 +2113,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and owners."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -2308,7 +2140,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Parking addresses and DNS records, fields below."
+           "description": "Parking addresses and records, the fields are listed below."
           }
          }
         },
@@ -2337,7 +2169,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-user`.",
+      "description": "An error. Error codes: `no-user`.",
       "content": {
        "application/json": {
         "schema": {

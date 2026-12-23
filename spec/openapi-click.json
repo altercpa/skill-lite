@@ -3,7 +3,7 @@
  "info": {
   "title": "AlterCPA Lite API: click",
   "version": "1.0.0",
-  "description": "Generated from the reference pages. A parameter without a type has none stated there; nested response fields are described only in the reference. Outside /api a failure may come with HTTP status 200: read `status` and `error`."
+  "description": "Generated from the reference pages. Nested response fields and the error codes common to all functions are described only in the references. Outside /api a failure may come with HTTP status 200: read `status` and `error`."
  },
  "servers": [
   {
@@ -26,7 +26,7 @@
    "post": {
     "operationId": "trackTdsPost",
     "summary": "Register a click by flow code",
-    "description": "Registers a click by the flow code `{flow}`: the `code` field in the flows API and the last part of the flow link. The request carries the visitor's request data. The tracker picks a flow way, or the trafficback if the visit is filtered out, records the click and returns the display instruction.\n\nMethod: POST (`application/x-www-form-urlencoded`)\n\nReference: references/api-click.md#track-tds",
+    "description": "Registers a click in the flow with the character code `{flow}`. The tracker runs the visit through the filters, picks a way, records the click and returns an instruction: which address to show the visitor and which method to use.\n\nReference: references/api-click.md#track-tds",
     "security": [],
     "requestBody": {
      "content": {
@@ -34,41 +34,81 @@
        "schema": {
         "type": "object",
         "properties": {
-         "cookie": {
-          "description": "The visitor's cookies as an array: `cookie[name]=value`. The cookie named after the flow code holds the way shown before, the `x{flow}` cookie holds the previous click, see Cookies. If the visitor has either of them, the click is not counted as unique."
+         "REMOTE_ADDR": {
+          "type": "string",
+          "description": "Visitor's IP address."
          },
-         "QUERY_STRING": {
-          "description": "The GET parameters of the visitor's request, without `?`. The tracker takes labels, IDs and control parameters from it, see below."
+         "HTTP_CF_CONNECTING_IPV6": {
+          "type": "string",
+          "description": "Visitor's IP address if your server is behind a proxy. A public address from these headers takes priority over `REMOTE_ADDR`."
+         },
+         "HTTP_CF_CONNECTING_IP": {
+          "type": "string",
+          "description": "Visitor's IP address if your server is behind a proxy. A public address from these headers takes priority over `REMOTE_ADDR`."
+         },
+         "HTTP_CLIENT_IP": {
+          "type": "string",
+          "description": "Visitor's IP address if your server is behind a proxy. A public address from these headers takes priority over `REMOTE_ADDR`."
+         },
+         "HTTP_X_REAL_IP": {
+          "type": "string",
+          "description": "Visitor's IP address if your server is behind a proxy. A public address from these headers takes priority over `REMOTE_ADDR`."
+         },
+         "HTTP_X_FORWARDED_FOR": {
+          "type": "string",
+          "description": "Visitor's IP address if your server is behind a proxy. A public address from these headers takes priority over `REMOTE_ADDR`."
          },
          "HTTP_USER_AGENT": {
-          "description": "The visitor's User-Agent, used to detect the browser, OS and device type. A request without it, or from a known bot, counts as a bot."
+          "type": "string",
+          "description": "Visitor's User-Agent. The tracker uses it to detect the browser, operating system and device type. A visit without it is treated as a bot."
          },
          "HTTP_HOST": {
-          "description": "The domain where the click happened, the `{host}` macro. If `HTTP_X_HOST` or `HTTP_X_FORWARDED_HOST` is present, the domain comes from it; `HTTP_X_HOST` is checked first."
+          "type": "string",
+          "description": "Domain of the visit."
          },
-         "REMOTE_ADDR": {
-          "description": "The visitor's IP is the first public address among `HTTP_CF_CONNECTING_IPV6`, `HTTP_CF_CONNECTING_IP`, `HTTP_CLIENT_IP`, `HTTP_X_REAL_IP` and `HTTP_X_FORWARDED_FOR`. From the list in `HTTP_X_FORWARDED_FOR`, the first public address is taken too. Private addresses in the headers are skipped; if there is no public one, `REMOTE_ADDR` is used."
+         "HTTP_X_HOST": {
+          "type": "string",
+          "description": "Domain of the visit if your server is behind a proxy. Used instead of `HTTP_HOST`."
          },
-         "HTTP_REFERER": {
-          "description": "The referrer. If it contains `toloka`, `adheart`, `yandex-team.ru`, `modadvert`, `syndication.exoclick` or `admin.exoclick`, the request counts as a bot."
+         "HTTP_X_FORWARDED_HOST": {
+          "type": "string",
+          "description": "Domain of the visit if your server is behind a proxy. Used instead of `HTTP_HOST`."
          },
-         "HTTP_X_PURPOSE": {
-          "description": "Signs of preview and translation robots. The request counts as a bot if they hold `preview`, `liger` or `translate.google.com` respectively."
-         },
-         "HTTP_X_FB_HTTP_ENGINE": {
-          "description": "Signs of preview and translation robots. The request counts as a bot if they hold `preview`, `liger` or `translate.google.com` respectively."
-         },
-         "HTTP_VIA": {
-          "description": "Signs of preview and translation robots. The request counts as a bot if they hold `preview`, `liger` or `translate.google.com` respectively."
-         },
-         "HTTP_ACCEPT_LANGUAGE": {
-          "description": "Browser languages. The language filter compares them with the allowed countries; without this header the check fails."
+         "QUERY_STRING": {
+          "type": "string",
+          "description": "The visitor's GET parameter string without the question mark, the parameters are described below."
          },
          "REQUEST_URI": {
-          "description": "The address of the visited page. The tracker checks it for the URL words a way can require or forbid."
+          "type": "string",
+          "description": "Address of the page the visitor opened. Needed to filter by words in the URL."
          },
          "HTTPS": {
-          "description": "The address of the visited page. The tracker checks it for the URL words a way can require or forbid."
+          "type": "string",
+          "description": "Address of the page the visitor opened. Needed to filter by words in the URL."
+         },
+         "HTTP_ACCEPT_LANGUAGE": {
+          "type": "string",
+          "description": "Browser languages. Needed to filter by language."
+         },
+         "HTTP_REFERER": {
+          "type": "string",
+          "description": "Headers that help detect bots."
+         },
+         "HTTP_VIA": {
+          "type": "string",
+          "description": "Headers that help detect bots."
+         },
+         "HTTP_X_PURPOSE": {
+          "type": "string",
+          "description": "Headers that help detect bots."
+         },
+         "HTTP_X_FB_HTTP_ENGINE": {
+          "type": "string",
+          "description": "Headers that help detect bots."
+         },
+         "cookie[<name>]": {
+          "type": "string",
+          "description": "Visitor's cookies. The tracker uses them to recognize a repeat visit and the way shown before."
          }
         }
        }
@@ -97,26 +137,25 @@
            "description": "`ok` on success, `error` on failure."
           },
           "error": {
-           "description": "Error code, only when `status` is `error`, see the list below."
+           "description": "Error code, only when `status` is `error`."
           },
           "uid": {
-           "description": "Flow code."
+           "description": "Flow character code."
           },
           "way": {
-           "type": "integer",
-           "description": "Numeric ID of the chosen way, `0` for the trafficback. If the rotor is on and the cookie already holds ways shown before, this is a comma-separated string of their IDs, the new one last. A successful second-step response has no such field."
+           "description": "Numeric ID of the selected way, `0` for the trafficback. If way rotation is on, a repeat visit returns a comma-separated string with the IDs of all the ways shown so far, the current one last."
           },
           "method": {
-           "description": "How to show the content, see Display methods."
+           "description": "Display method of the content."
           },
           "url": {
-           "description": "Address to redirect to or load the content from, macros already replaced. Empty if the way has no address; `method` is then `error`, unless the way's method is `blank`."
+           "description": "Address to redirect to or to load the content from. The macros in it are already replaced."
           },
           "nocookie": {
-           "description": "`true` means the client sets no cookies. Taken from the flow setting \"Additional headers and cookie\"."
+           "description": "`true` if cookies should not be set. Depends on the \"Additional headers and cookie\" setting of the flow."
           },
           "params": {
-           "description": "Object with the macros for the address and the content, see Macros."
+           "description": "Object with the macros to replace in the content."
           }
          }
         },
@@ -192,7 +231,7 @@
    "post": {
     "operationId": "trackDomPost",
     "summary": "Register a click by domain",
-    "description": "Works like `track-tds`, but takes the domain `{domain}` instead of the flow code and uses the flow this domain is linked to, see Domain parking and Link Domain to Flow. The domain must match the name in the list of parked domains; case does not matter. A name with `www.` or a port is a different name. The client of a parked domain calls this function when the visit address has no flow code.\n\nMethod: POST (`application/x-www-form-urlencoded`)\n\nReference: references/api-click.md#track-dom",
+    "description": "Registers a click in the flow that the domain `{domain}` is linked to. Use it when the visitor opens the home page of a parked domain and the address contains no flow character code. Specify the domain exactly as it appears in the list of parked domains.\n\nReference: references/api-click.md#track-dom",
     "security": [],
     "requestBody": {
      "content": {
@@ -200,41 +239,81 @@
        "schema": {
         "type": "object",
         "properties": {
-         "cookie": {
-          "description": "The visitor's cookies as an array: `cookie[name]=value`. The cookie named after the flow code holds the way shown before, the `x{flow}` cookie holds the previous click, see Cookies. If the visitor has either of them, the click is not counted as unique."
+         "REMOTE_ADDR": {
+          "type": "string",
+          "description": "Visitor's IP address."
          },
-         "QUERY_STRING": {
-          "description": "The GET parameters of the visitor's request, without `?`. The tracker takes labels, IDs and control parameters from it, see below."
+         "HTTP_CF_CONNECTING_IPV6": {
+          "type": "string",
+          "description": "Visitor's IP address if your server is behind a proxy. A public address from these headers takes priority over `REMOTE_ADDR`."
+         },
+         "HTTP_CF_CONNECTING_IP": {
+          "type": "string",
+          "description": "Visitor's IP address if your server is behind a proxy. A public address from these headers takes priority over `REMOTE_ADDR`."
+         },
+         "HTTP_CLIENT_IP": {
+          "type": "string",
+          "description": "Visitor's IP address if your server is behind a proxy. A public address from these headers takes priority over `REMOTE_ADDR`."
+         },
+         "HTTP_X_REAL_IP": {
+          "type": "string",
+          "description": "Visitor's IP address if your server is behind a proxy. A public address from these headers takes priority over `REMOTE_ADDR`."
+         },
+         "HTTP_X_FORWARDED_FOR": {
+          "type": "string",
+          "description": "Visitor's IP address if your server is behind a proxy. A public address from these headers takes priority over `REMOTE_ADDR`."
          },
          "HTTP_USER_AGENT": {
-          "description": "The visitor's User-Agent, used to detect the browser, OS and device type. A request without it, or from a known bot, counts as a bot."
+          "type": "string",
+          "description": "Visitor's User-Agent. The tracker uses it to detect the browser, operating system and device type. A visit without it is treated as a bot."
          },
          "HTTP_HOST": {
-          "description": "The domain where the click happened, the `{host}` macro. If `HTTP_X_HOST` or `HTTP_X_FORWARDED_HOST` is present, the domain comes from it; `HTTP_X_HOST` is checked first."
+          "type": "string",
+          "description": "Domain of the visit."
          },
-         "REMOTE_ADDR": {
-          "description": "The visitor's IP is the first public address among `HTTP_CF_CONNECTING_IPV6`, `HTTP_CF_CONNECTING_IP`, `HTTP_CLIENT_IP`, `HTTP_X_REAL_IP` and `HTTP_X_FORWARDED_FOR`. From the list in `HTTP_X_FORWARDED_FOR`, the first public address is taken too. Private addresses in the headers are skipped; if there is no public one, `REMOTE_ADDR` is used."
+         "HTTP_X_HOST": {
+          "type": "string",
+          "description": "Domain of the visit if your server is behind a proxy. Used instead of `HTTP_HOST`."
          },
-         "HTTP_REFERER": {
-          "description": "The referrer. If it contains `toloka`, `adheart`, `yandex-team.ru`, `modadvert`, `syndication.exoclick` or `admin.exoclick`, the request counts as a bot."
+         "HTTP_X_FORWARDED_HOST": {
+          "type": "string",
+          "description": "Domain of the visit if your server is behind a proxy. Used instead of `HTTP_HOST`."
          },
-         "HTTP_X_PURPOSE": {
-          "description": "Signs of preview and translation robots. The request counts as a bot if they hold `preview`, `liger` or `translate.google.com` respectively."
-         },
-         "HTTP_X_FB_HTTP_ENGINE": {
-          "description": "Signs of preview and translation robots. The request counts as a bot if they hold `preview`, `liger` or `translate.google.com` respectively."
-         },
-         "HTTP_VIA": {
-          "description": "Signs of preview and translation robots. The request counts as a bot if they hold `preview`, `liger` or `translate.google.com` respectively."
-         },
-         "HTTP_ACCEPT_LANGUAGE": {
-          "description": "Browser languages. The language filter compares them with the allowed countries; without this header the check fails."
-         },
-         "REQUEST_URI": {
-          "description": "The address of the visited page. The tracker checks it for the URL words a way can require or forbid."
+         "QUERY_STRING": {
+          "type": "string",
+          "description": "The visitor's GET parameter string without the question mark, the parameters are described below."
          },
          "HTTPS": {
-          "description": "The address of the visited page. The tracker checks it for the URL words a way can require or forbid."
+          "type": "string",
+          "description": "Address of the page the visitor opened. Needed to filter by words in the URL."
+         },
+         "HTTP_ACCEPT_LANGUAGE": {
+          "type": "string",
+          "description": "Browser languages. Needed to filter by language."
+         },
+         "HTTP_REFERER": {
+          "type": "string",
+          "description": "Headers that help detect bots."
+         },
+         "HTTP_VIA": {
+          "type": "string",
+          "description": "Headers that help detect bots."
+         },
+         "HTTP_X_PURPOSE": {
+          "type": "string",
+          "description": "Headers that help detect bots."
+         },
+         "HTTP_X_FB_HTTP_ENGINE": {
+          "type": "string",
+          "description": "Headers that help detect bots."
+         },
+         "cookie[<name>]": {
+          "type": "string",
+          "description": "Visitor's cookies. The tracker uses them to recognize a repeat visit and the way shown before."
+         },
+         "REQUEST_URI": {
+          "type": "string",
+          "description": "Page address: `/` to register a click, or a file name at the domain root to get a confirmation file."
          }
         }
        }
@@ -263,26 +342,31 @@
            "description": "`ok` on success, `error` on failure."
           },
           "error": {
-           "description": "Error code, only when `status` is `error`, see the list below."
-          },
-          "uid": {
-           "description": "Flow code."
-          },
-          "way": {
-           "type": "integer",
-           "description": "Numeric ID of the chosen way, `0` for the trafficback. If the rotor is on and the cookie already holds ways shown before, this is a comma-separated string of their IDs, the new one last. A successful second-step response has no such field."
+           "description": "Error code, only when `status` is `error`."
           },
           "method": {
-           "description": "How to show the content, see Display methods."
+           "description": "Display method: `raw` - output the file contents, `error` - show an error page."
+          },
+          "data": {
+           "description": "File contents."
+          },
+          "type": {
+           "description": "Content type for the `Content-type` header, determined by the file extension."
           },
           "url": {
-           "description": "Address to redirect to or load the content from, macros already replaced. Empty if the way has no address; `method` is then `error`, unless the way's method is `blank`."
+           "description": "HTTP error code."
+          },
+          "uid": {
+           "description": "Flow character code."
+          },
+          "way": {
+           "description": "Numeric ID of the selected way, `0` for the trafficback. If way rotation is on, a repeat visit returns a comma-separated string with the IDs of all the ways shown so far, the current one last."
           },
           "nocookie": {
-           "description": "`true` means the client sets no cookies. Taken from the flow setting \"Additional headers and cookie\"."
+           "description": "`true` if cookies should not be set. Depends on the \"Additional headers and cookie\" setting of the flow."
           },
           "params": {
-           "description": "Object with the macros for the address and the content, see Macros."
+           "description": "Object with the macros to replace in the content."
           }
          }
         },
@@ -296,7 +380,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `no-id`, `bad-id`, `bad-flow`, `no-ways`, `no-data`, `db`, `no-domain`, `bad-path`.",
+      "description": "An error. Error codes: `no-domain`, `bad-path`, `bad-id`, `bad-flow`, `no-ways`, `no-data`, `db`.",
       "content": {
        "application/json": {
         "schema": {
@@ -312,7 +396,7 @@
    "post": {
     "operationId": "trackPxlPost",
     "summary": "Register a lead by pixel",
-    "description": "These functions serve the pixels from Tracking via pixels. For requests to `/{flow}/pixel.gif`, `/{flow}/success.json` and the like, the client file calls one of them and then shows an image or JSON. The path `pixel` calls `track-pxl`, the paths `success` and `thanks` call `track-thx`. The extension `.gif`, `.png` or `.json` sets the response format; without one you get a GIF. `track-pxl` registers a lead for the visitor's click, and `track-thx` does the same with the `approve` status. The pixel must be enabled in the flow settings.\n\nMethod: POST (`application/x-www-form-urlencoded`)\n\nReference: references/api-click.md#track-pxl",
+    "description": "Creates or changes a lead for the click saved in the visitor's cookies. Tracking via pixels is based on this function: the client file calls it when the visitor opens the address `/{flow}/pixel.gif`, `/{flow}/pixel.png` or `/{flow}/pixel.json`. The pixel must be turned on in the flow settings.\n\nReference: references/api-click.md#track-pxl",
     "security": [],
     "requestBody": {
      "content": {
@@ -320,13 +404,18 @@
        "schema": {
         "type": "object",
         "properties": {
-         "cookie": {
-          "description": "The visitor's cookies. The tracker takes the click code from the `x{flow}` cookie."
+         "cookie[<name>]": {
+          "type": "string",
+          "description": "Visitor's cookies. The click ID is taken from the cookie named `x{flow}`."
          },
          "get": {
-          "description": "Query string of the pixel request, for example `status=approve&goal=dep`."
+          "type": "string",
+          "description": "The pixel's GET parameter string, for example: `status=approve&goal=dep`"
          }
-        }
+        },
+        "required": [
+         "cookie[<name>]"
+        ]
        }
       }
      }
@@ -343,13 +432,40 @@
     ],
     "responses": {
      "200": {
-      "description": "The response or the file the reference describes.",
+      "description": "Success.",
       "content": {
-       "*/*": {}
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "id": {
+           "description": "Numeric lead ID."
+          },
+          "create": {
+           "description": "`true` if a new lead was created, `false` if an existing one was changed."
+          },
+          "stage": {
+           "description": "Lead status."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "id": 1972,
+         "create": true,
+         "stage": "approve"
+        }
+       }
       }
      },
      "default": {
-      "description": "An error. Error codes: `no-id`, `bad-id`, `disabled`, `no-click`, `bad-click`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `disabled`, `no-click`, `bad-click`, `no-changes`.",
       "content": {
        "application/json": {
         "schema": {
@@ -364,8 +480,8 @@
   "/track-thx/{flow}": {
    "post": {
     "operationId": "trackThxPost",
-    "summary": "Register a lead by pixel",
-    "description": "These functions serve the pixels from Tracking via pixels. For requests to `/{flow}/pixel.gif`, `/{flow}/success.json` and the like, the client file calls one of them and then shows an image or JSON. The path `pixel` calls `track-pxl`, the paths `success` and `thanks` call `track-thx`. The extension `.gif`, `.png` or `.json` sets the response format; without one you get a GIF. `track-pxl` registers a lead for the visitor's click, and `track-thx` does the same with the `approve` status. The pixel must be enabled in the flow settings.\n\nMethod: POST (`application/x-www-form-urlencoded`)\n\nReference: references/api-click.md#track-pxl",
+    "summary": "Register an approved lead by pixel",
+    "description": "Works like Register a lead by pixel and takes the same parameters, but by default creates a lead in the `approve` status. The client file calls it for the addresses `/{flow}/success.gif` and `/{flow}/thanks.gif`, and for their `png` and `json` variants.\n\nReference: references/api-click.md#track-thx",
     "security": [],
     "requestBody": {
      "content": {
@@ -373,13 +489,18 @@
        "schema": {
         "type": "object",
         "properties": {
-         "cookie": {
-          "description": "The visitor's cookies. The tracker takes the click code from the `x{flow}` cookie."
+         "cookie[<name>]": {
+          "type": "string",
+          "description": "Visitor's cookies. The click ID is taken from the cookie named `x{flow}`."
          },
          "get": {
-          "description": "Query string of the pixel request, for example `status=approve&goal=dep`."
+          "type": "string",
+          "description": "The pixel's GET parameter string, for example: `status=approve&goal=dep`"
          }
-        }
+        },
+        "required": [
+         "cookie[<name>]"
+        ]
        }
       }
      }
@@ -396,13 +517,40 @@
     ],
     "responses": {
      "200": {
-      "description": "The response or the file the reference describes.",
+      "description": "Success.",
       "content": {
-       "*/*": {}
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "id": {
+           "description": "Numeric lead ID."
+          },
+          "create": {
+           "description": "`true` if a new lead was created, `false` if an existing one was changed."
+          },
+          "stage": {
+           "description": "Lead status."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "id": 1972,
+         "create": true,
+         "stage": "approve"
+        }
+       }
       }
      },
      "default": {
-      "description": "An error. Error codes: `no-id`, `bad-id`, `disabled`, `no-click`, `bad-click`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `disabled`, `no-click`, `bad-click`, `no-changes`.",
       "content": {
        "application/json": {
         "schema": {

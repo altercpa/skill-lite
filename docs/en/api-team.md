@@ -1,632 +1,463 @@
 # Team API
 
-The team API lets you create an affiliate team, join one, and manage its members and settings. It does what the "Team" section of your account does, see the [Teamwork](team.md) guide. The token, request format, errors and workspaces are described in [API interface](api.md).
+The team functions let you create an affiliate team, join one, and manage its members and settings. To learn how teams work, read [Teamwork](team.md).
 
-<a id="common"></a>
-## General rules
+The token, request format, errors and workspaces are described on the [API interface](api.md) page.
 
-The functions work with the team of the user whose token is in the request. Only [Join a team](#join) takes a team ID. These functions need no `scope` parameter.
+<a id="functions"></a>
+## Functions
 
-All team leads have the same rights: each can change the settings, appoint and remove team leads, and delete the team. Through the API, the main team lead (the `boss` field) can be neither removed from the team nor stripped of the role.
+| Function | What it does |
+| --- | --- |
+| [Get the team](#info) | Get the team settings, the member list and the join link |
+| [Create a team](#make) | Create your own team and become its team lead |
+| [Join a team](#join) | Join a team with its join key |
+| [Leave the team](#leave) | Stop being a member of the team |
+| [Change the settings](#edit) | Set the team's name, description, member access and list of team leads |
+| [Remove a member](#kick) | Remove a member from the team |
+| [New join key](#reset) | Replace the join link |
+| [Delete the team](#del) | Delete the team together with its sites and domains |
 
-The tracker administrator can hide a team. Then you cannot leave it or manage it: the functions return `hidden`.
+<a id="rules"></a>
+## Good to know
 
-Other functions of the `gangs` section handle the team's leads, clicks, statistics, spend and postback, see [Tracker statistics API](api-stats.md) and [Tracker integration API](api-tracker.md).
+- The functions always work with the team you are in. You need to specify a team ID only when you [join](#join) one.
+- All team leads have equal rights to manage the team, including the right to take the role away from other team leads. The main team lead is the exception: they cannot lose the role or be removed from the team.
+- From the moment a member joins the team, their clicks and leads are available to the team leads. All the traffic they sent while in the team remains available even after they leave.
+- The tracker administrator can hide a team. You cannot manage or leave such a team: the functions return the `hidden` error.
+- The team's leads, clicks and statistics are described on the [Traffic statistics API](api-stats.md) page, its postback on the [Postbacks API](api-tracker.md#postback) page, and its ad spend on the [Ad spend import API](api-adv.md#spend) page.
 
-| Function | Who calls it | What it does |
-| --- | --- | --- |
-| [info](#info) | any user | The card of your team. |
-| [make](#make) | a user without a team | Create a team. |
-| [join](#join) | a user without a team | Join a team with its join key. |
-| [leave](#leave) | a member, not a team lead | Leave the team. |
-| [edit](#edit) | team lead | Change the settings and the list of team leads. |
-| [kick](#kick) | team lead | Remove a member. |
-| [reset](#reset) | team lead | Issue a new join key. |
-| [del](#del) | team lead | Delete the team. |
+<a id="record"></a>
+## Team data
 
-<a id="card"></a>
-## Team card
-
-[Get the team](#info), [Create a team](#make), [Join a team](#join), [Change the settings](#edit) and [Remove a member](#kick) return the team card in `data`:
+The functions that get, create or join a team, change its settings or remove a member return the team card in the `data` field:
 
 | Field | Description |
 | --- | --- |
 | `id` | Team ID. |
-| `name` | Name. Quotes in it come as the HTML entities `&#34;` and `&#39;`. |
-| `boss` | ID of the main team lead. In a new team it is the creator. For a team the administrator created, it is one of the appointed team leads, or `0` if there are none. |
-| `admin` | `true` if you are a team lead. |
-| `hide` | `true` if the administrator hid the team. |
-| `home` | `true` if every member sees the team page with its description. |
-| `users` | `true` if every member sees the list of members. |
-| `stats` | `true` if every member sees the team statistics. |
-| `filter` | `true` if every member has access to the team blacklists. |
-| `descr` | Team description in HTML. Only when the team page is open to you. |
-| `members` | Members in alphabetical order. Only when the team page is open to you and you are a team lead or `users` is `true`. |
+| `name` | Team name. |
+| `boss` | ID of the main team lead, `0` if none is appointed. |
+| `admin` | `true` if you are a team lead, `false` if not. |
+| `hide` | `true` if the administrator has hidden the team, `false` if not. |
+| `home` | Show members the team main page. |
+| `users` | Show members the member list. |
+| `stats` | Give members shared access to the team statistics. |
+| `filter` | Give members shared access to the [team blacklists](team.md#blacklist). |
+| `descr` | Team description in HTML. |
+| `members` | Array of members, the fields are described below. |
 | `key` | Join key. Team leads only. |
-| `url` | Join link. A user opens it in a browser and clicks "Join now". Team leads only. |
+| `url` | Join link to send to a future member. Team leads only. |
 
-The team page is open to you if the team is not hidden and you are a team lead or `home` is `true`. Otherwise the card holds only the fields from `id` to `filter`.
+Team leads get the full card. Other members get the `descr` field if the `home` setting is on, and the `members` field if both `home` and `users` are on. The card of a hidden team contains only the fields from `id` to `filter`.
 
-Fields of a `members` item:
+Each member in the `members` field is an object with these fields:
 
 | Field | Description |
 | --- | --- |
 | `id` | User ID. |
-| `name` | Name. |
-| `mail` | E-mail. |
-| `admin` | `true` for a team lead. Only if you are a team lead. |
-| `boss` | `true` for the main team lead. Only if you are a team lead. |
-| `ban` | `true` if the account is banned. Only if you are a team lead. |
-| `inactive` | `true` if the account is inactive. Only if you are a team lead. |
+| `name` | User name. |
+| `mail` | User email. |
+| `admin` | Whether the member is a team lead. Team leads only. |
+| `boss` | Whether the member is the main team lead. Team leads only. |
+| `ban` | Whether the member's account is blocked. Team leads only. |
+| `inactive` | `true` if the member's account is not activated, `false` if it is. Team leads only. |
 
 <a id="info"></a>
-## Get the team
+## gangs/info - Get the team
+
+**Method**: GET, POST
 
 **URL**: `https://domain.com/api/gangs/info.json?id={token}`
 
-**Method**: GET or POST.
+Returns the card of your team. If you are not in a team, the function tells you whether you can create one.
 
-Returns the card of your team. It takes no parameters.
+<a id="info-request"></a>
+### Request
 
-The function returns:
+```bash
+curl 'https://domain.com/api/gangs/info.json?id={token}'
+```
+
+<a id="info-response"></a>
+### Response
+
+```json
+{
+  "status": "ok",
+  "data": {
+    "id": 3,
+    "name": "Night shift",
+    "boss": 7,
+    "admin": true,
+    "hide": false,
+    "home": true,
+    "users": true,
+    "stats": false,
+    "filter": true,
+    "descr": "<p>Our team</p>",
+    "members": [
+      {
+        "id": 7,
+        "name": "Anna",
+        "mail": "anna@example.com",
+        "admin": true,
+        "boss": true,
+        "ban": false,
+        "inactive": false
+      }
+    ],
+    "key": "3f9c1a7b5d2e48069b1c4a8e7f0d2c6a",
+    "url": "https://domain.com/gang-join/3/3f9c1a7b5d2e48069b1c4a8e7f0d2c6a"
+  }
+}
+```
+
+You are not in a team
+
+```json
+{
+  "status": "ok",
+  "data": {
+    "id": 0,
+    "make": true
+  }
+}
+```
 
 | Field | Description |
 | --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | [Team card](#card). If you have no team, it holds only `id`, which is `0`, and `make`: whether users may create teams themselves. |
+| `data` | [Team data](#record). If you are not in a team, it contains only the `id` and `make` fields. |
 
-**Request example:**
+If you are not in a team, the `data` field contains:
 
-```bash
-curl "https://domain.com/api/gangs/info.json?id={token}"
-```
-
-**Successful response example:**
-
-```json
-{
-    "status": "ok",
-    "data": {
-        "id": 3,
-        "name": "Night shift",
-        "boss": 7,
-        "admin": true,
-        "hide": false,
-        "home": true,
-        "users": true,
-        "stats": false,
-        "filter": true,
-        "descr": "<p>Our team</p>",
-        "members": [
-            {
-                "id": 7,
-                "name": "Anna",
-                "mail": "anna@example.com",
-                "admin": true,
-                "boss": true,
-                "ban": false,
-                "inactive": false
-            }
-        ],
-        "key": "3f9c1a7b5d2e48069b1c4a8e7f0d2c6a",
-        "url": "https://domain.com/gang-join/3/3f9c1a7b5d2e48069b1c4a8e7f0d2c6a"
-    }
-}
-```
-
-**Successful response example, you have no team:**
-
-```json
-{
-    "status": "ok",
-    "data": {
-        "id": 0,
-        "make": true
-    }
-}
-```
+| Field | Description |
+| --- | --- |
+| `id` | Always `0`. |
+| `make` | Whether users are allowed to create teams on this tracker. |
 
 <a id="make"></a>
-## Create a team
+## gangs/make - Create a team
+
+**Method**: GET, POST
 
 **URL**: `https://domain.com/api/gangs/make.json?id={token}`
 
-**Method**: GET or POST.
+Creates a new team and makes you its main team lead. Members of a new team can see the main page, the member list and the blacklists right away, but not the statistics. You can change this in the [settings](#edit).
 
-Creates a team. You become its main team lead and only member. The `home`, `users` and `filter` settings start on, `stats` starts off.
+<a id="make-params"></a>
+### Parameters
 
-Request parameters:
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `name` | string | yes | Team name, up to 100 characters. |
 
-| Field | Description |
-| --- | --- |
-| `name`* | Required. Team name, `1` to `100` characters. HTML tags and leading and trailing spaces are removed. Each quote becomes an HTML entity and counts as 5 characters. |
-
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | [Card](#card) of the new team. |
-
-Error codes:
-
-- `exists` - you already have a team.
-- `hidden` - users may not create teams on this tracker; [Get the team](#info) then returns `make` = `false`.
-- `bad-name` - the name is empty or longer than 100 characters.
-- `db` - a database error.
-
-**Request example:**
+<a id="make-request"></a>
+### Request
 
 ```bash
-curl -X POST "https://domain.com/api/gangs/make.json?id={token}" \
-  --data-urlencode "name=Night shift"
+curl 'https://domain.com/api/gangs/make.json?id={token}' \
+  --data-urlencode 'name=Night shift'
 ```
 
-**Successful response example:**
+<a id="make-response"></a>
+### Response
 
-```json
-{
-    "status": "ok",
-    "data": {
-        "id": 3,
-        "name": "Night shift",
-        "boss": 7,
-        "admin": true,
-        "hide": false,
-        "home": true,
-        "users": true,
-        "stats": false,
-        "filter": true,
-        "descr": "",
-        "members": [
-            {
-                "id": 7,
-                "name": "Anna",
-                "mail": "anna@example.com",
-                "admin": true,
-                "boss": true,
-                "ban": false,
-                "inactive": false
-            }
-        ],
-        "key": "3f9c1a7b5d2e48069b1c4a8e7f0d2c6a",
-        "url": "https://domain.com/gang-join/3/3f9c1a7b5d2e48069b1c4a8e7f0d2c6a"
-    }
-}
-```
+Returns the card of the new team in the same form as [Get the team](#info).
 
-**Error response example:**
+<a id="make-errors"></a>
+### Errors
 
-```json
-{
-    "status": "error",
-    "error": "exists"
-}
-```
+| Code | What happened | What to do |
+|---|---|---|
+| `exists` | You are already in a team. | Leave your current team first. |
+| `hidden` | Users are not allowed to create teams on this tracker. | Contact the tracker administrator. |
+| `bad-name` | The team name is missing or too long. |  |
 
 <a id="join"></a>
-## Join a team
+## gangs/join - Join a team
+
+**Method**: GET, POST
 
 **URL**: `https://domain.com/api/gangs/join.json?id={token}`
 
-**Method**: GET or POST.
-
-Adds you to a team by its ID and join key. The join link holds both values: it ends with `/gang-join/{gang}/{key}`. From then on the team leads see your clicks and leads, see [How to join a team?](team.md#join).
-
-Request parameters:
-
-| Field | Description |
-| --- | --- |
-| `gang`* | Required. Team ID. |
-| `key`* | Required. Join key, letter case does not matter. |
-
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | [Card](#card) of the team. If its page is closed to you, only the fields from `id` to `filter`. |
+Adds you to a team by its ID and join key. You can find both in the join link your team lead sent you: it ends with `/gang-join/{gang}/{key}`.
 
 > [!WARNING]
-> **Important!** Join only a team you trust: you cannot always leave it yourself, see [Leave the team](#leave).
+> **Important!** From the moment you join, all your clicks and leads are available to the team leads. You [cannot always](#leave) leave the team on your own.
 
-Error codes:
+<a id="join-params"></a>
+### Parameters
 
-- `exists` - you already have a team.
-- `no-gang` - there is no team with this ID.
-- `bad-key` - the key is empty or wrong.
-- `db` - a database error.
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `gang` | int | yes | Team ID. |
+| `key` | string | yes | Join key. |
 
-**Request example:**
+<a id="join-request"></a>
+### Request
 
 ```bash
-curl -X POST "https://domain.com/api/gangs/join.json?id={token}" \
-  -d "gang=3" \
-  -d "key=3f9c1a7b5d2e48069b1c4a8e7f0d2c6a"
+curl 'https://domain.com/api/gangs/join.json?id={token}' \
+  --data-urlencode 'gang=3' \
+  --data-urlencode 'key=3f9c1a7b5d2e48069b1c4a8e7f0d2c6a'
 ```
 
-**Successful response example:**
+<a id="join-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok",
-    "data": {
-        "id": 3,
-        "name": "Night shift",
-        "boss": 7,
-        "admin": false,
-        "hide": false,
-        "home": true,
-        "users": true,
-        "stats": false,
-        "filter": true,
-        "descr": "<p>Our team</p>",
-        "members": [
-            {
-                "id": 7,
-                "name": "Anna",
-                "mail": "anna@example.com"
-            },
-            {
-                "id": 12,
-                "name": "Boris",
-                "mail": "boris@example.com"
-            }
-        ]
-    }
+  "status": "ok",
+  "data": {
+    "id": 3,
+    "name": "Night shift",
+    "boss": 7,
+    "admin": false,
+    "hide": false,
+    "home": true,
+    "users": true,
+    "stats": false,
+    "filter": true,
+    "descr": "<p>Our team</p>",
+    "members": [
+      {
+        "id": 7,
+        "name": "Anna",
+        "mail": "anna@example.com"
+      },
+      {
+        "id": 12,
+        "name": "Boris",
+        "mail": "boris@example.com"
+      }
+    ]
+  }
 }
 ```
 
-**Error response example:**
+| Field | Description |
+| --- | --- |
+| `data` | [Team data](#record) available to a member. |
 
-```json
-{
-    "status": "error",
-    "error": "bad-key"
-}
-```
+<a id="join-errors"></a>
+### Errors
+
+| Code | What happened | What to do |
+|---|---|---|
+| `exists` | You are already in a team. | Leave your current team first. |
+| `no-gang` | No team with this ID was found. |  |
+| `bad-key` | The join key is missing or incorrect. | Ask your team lead for a new link. |
 
 <a id="leave"></a>
-## Leave the team
+## gangs/leave - Leave the team
+
+**Method**: GET, POST
 
 **URL**: `https://domain.com/api/gangs/leave.json?id={token}`
 
-**Method**: GET or POST.
+Removes you from the team. Only regular members can leave on their own, and only if the team's `home` setting is on. A team lead must first be [removed from the role](#edit) by another team lead, and the main team lead can only [delete the team](#del).
 
-Takes you out of the team. It takes no parameters. Clicks and leads you got while in the team stay available to its team leads, see [Creating an arbitration team](team.md#create).
-
-Only a member who is not a team lead can leave, and only while `home` is `true` and the team is not hidden. The main team lead can only [delete the team](#del). Other team leads must first lose the role, see [Change the settings](#edit).
-
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-
-Error codes:
-
-- `no-gang` - you have no team.
-- `hidden` - the team is hidden.
-- `access` - the team has `home` off and you are not a team lead.
-- `admin` - you are a team lead.
-- `db` - a database error.
-
-**Request example:**
+<a id="leave-request"></a>
+### Request
 
 ```bash
-curl -X POST "https://domain.com/api/gangs/leave.json?id={token}"
+curl 'https://domain.com/api/gangs/leave.json?id={token}'
 ```
 
-**Successful response example:**
+<a id="leave-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok"
+  "status": "ok"
 }
 ```
 
-**Error response example:**
+<a id="leave-errors"></a>
+### Errors
 
-```json
-{
-    "status": "error",
-    "error": "admin"
-}
-```
+| Code | What happened | What to do |
+|---|---|---|
+| `no-gang` | You are not in a team. |  |
+| `hidden` | The tracker administrator has hidden the team. | Contact the tracker administrator. |
+| `access` | The `home` setting is turned off in the team. | Ask a team lead to remove you from the team. |
+| `admin` | You are a team lead. | Ask another team lead to take the role away from you. |
 
 <a id="edit"></a>
-## Change the settings
+## gangs/edit - Change the settings
+
+**Method**: GET, POST
 
 **URL**: `https://domain.com/api/gangs/edit.json?id={token}`
 
-**Method**: GET or POST.
+Changes the team settings. Available to team leads only. Parameters you do not pass keep their values.
 
-Changes the team settings; team leads only. Only the parameters you send change, and at least one is required. If any of them fails validation, nothing changes.
+> [!WARNING]
+> **Important!** The `admin` parameter replaces the whole list of team leads. To appoint another one, list them together with all the current team leads, otherwise the current ones lose their rights.
 
-Request parameters:
+<a id="edit-params"></a>
+### Parameters
 
-| Field | Description |
-| --- | --- |
-| `name` | New name, under the same rules as in [Create a team](#make). |
-| `descr` | Team description, HTML. An empty string deletes it. Markup with no text, images, audio or video is also saved as empty. |
-| `home` | Open the team page with its description to every member. Without this, a member cannot [leave](#leave) either. |
-| `users` | Open the list of members to every member. |
-| `stats` | Open the team statistics in the account to every member. The team API functions stay available to team leads only. |
-| `filter` | Open the [team blacklists](team.md#blacklist) to every member. Ignored if filtering is switched off on the tracker. |
-| `admin` | New list of team leads: member IDs as an `admin[]` array or comma-separated. The main team lead and you always stay; others not listed lose the role. An empty value leaves only you and the main one. Non-numeric items are skipped. |
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `name` | string | — | Team name, up to 100 characters. |
+| `descr` | string | — | Team description in HTML. Text formatting, lists, tables, links, images and YouTube, Vimeo and Dailymotion videos are kept, everything else is removed. An empty value deletes the description. |
+| `home` | bool | — | Show members the team main page. If this is off, members cannot [leave the team](#leave) on their own. |
+| `users` | bool | — | Show members the member list. |
+| `stats` | bool | — | Let all members see the team statistics in their account. |
+| `filter` | bool | — | Let all members use the [team blacklists](team.md#blacklist). |
+| `admin` | list | — | List of team lead IDs, passed as an array or a comma-separated string, for example `12,15`. You and the main team lead always stay team leads. |
 
-The flags `home`, `users`, `stats` and `filter` are turned off by an empty string, `0`, `false`, `no` or `off`. Any other value turns a flag on.
-
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | Updated [team card](#card). |
-
-Error codes:
-
-- `no-gang` - you have no team.
-- `access` - you are not a team lead.
-- `hidden` - the team is hidden.
-- `bad-name` - the name is empty or longer than 100 characters.
-- `no-member` - `admin` names someone outside your team.
-- `too-many` - too many team leads: their comma-separated IDs take more than 250 characters.
-- `no-data` - there is nothing to change.
-- `db` - a database error.
-
-**Request example:**
+<a id="edit-request"></a>
+### Request
 
 ```bash
-curl -X POST "https://domain.com/api/gangs/edit.json?id={token}" \
-  -d "stats=1" \
-  -d "admin=12,15"
+curl 'https://domain.com/api/gangs/edit.json?id={token}' \
+  --data-urlencode 'stats=1' \
+  --data-urlencode 'admin=12,15'
 ```
 
-**Request example, JSON:**
+<a id="edit-response"></a>
+### Response
 
-```bash
-curl -X POST "https://domain.com/api/gangs/edit.json?id={token}" \
-  -H "Content-Type: application/json" \
-  -d '{"home":true,"users":false,"admin":[12]}'
-```
+Returns the updated team card in the same form as [Get the team](#info).
 
-**Successful response example:**
+<a id="edit-errors"></a>
+### Errors
 
-```json
-{
-    "status": "ok",
-    "data": {
-        "id": 3,
-        "name": "Night shift",
-        "boss": 7,
-        "admin": true,
-        "hide": false,
-        "home": true,
-        "users": true,
-        "stats": true,
-        "filter": true,
-        "descr": "<p>Our team</p>",
-        "members": [
-            {
-                "id": 7,
-                "name": "Anna",
-                "mail": "anna@example.com",
-                "admin": true,
-                "boss": true,
-                "ban": false,
-                "inactive": false
-            },
-            {
-                "id": 12,
-                "name": "Boris",
-                "mail": "boris@example.com",
-                "admin": true,
-                "boss": false,
-                "ban": false,
-                "inactive": false
-            }
-        ],
-        "key": "3f9c1a7b5d2e48069b1c4a8e7f0d2c6a",
-        "url": "https://domain.com/gang-join/3/3f9c1a7b5d2e48069b1c4a8e7f0d2c6a"
-    }
-}
-```
-
-**Error response example:**
-
-```json
-{
-    "status": "error",
-    "error": "no-member"
-}
-```
+| Code | What happened | What to do |
+|---|---|---|
+| `no-gang` | You are not in a team. |  |
+| `access` | You are not a team lead. |  |
+| `hidden` | The tracker administrator has hidden the team. | Contact the tracker administrator. |
+| `bad-name` | The team name is empty or too long. |  |
+| `no-member` | One of the users in the `admin` list is not in your team. |  |
+| `too-many` | Too many team leads are listed. | Shorten the `admin` list. |
+| `no-data` | No parameters to change were passed. |  |
 
 <a id="kick"></a>
-## Remove a member
+## gangs/kick - Remove a member
 
-**URL**: `https://domain.com/api/gangs/kick.json?id={token}&user={user_id}`
+**Method**: GET, POST
 
-**Method**: GET or POST.
+**URL**: `https://domain.com/api/gangs/kick.json?id={token}`
 
-Removes a member from the team; team leads only. A removed team lead loses the role. Clicks and leads the member got while in the team stay available to its team leads.
+Removes a member from the team. Available to team leads only. If the member was a team lead, they lose that role as well. The clicks and leads the member received while in the team remain available to the team leads.
 
-Request parameters:
+<a id="kick-params"></a>
+### Parameters
 
-| Field | Description |
-| --- | --- |
-| `user`* | Required. ID of a member of your team. |
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `user` | int | yes | ID of a team member. |
 
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | Updated [team card](#card). |
-
-Error codes:
-
-- `no-gang` - you have no team.
-- `access` - you are not a team lead.
-- `hidden` - the team is hidden.
-- `no-member` - `user` is missing or is not a member of your team.
-- `self` - you cannot remove yourself.
-- `boss` - the main team lead cannot be removed.
-- `db` - a database error.
-
-**Request example:**
+<a id="kick-request"></a>
+### Request
 
 ```bash
-curl -X POST "https://domain.com/api/gangs/kick.json?id={token}&user=12"
+curl 'https://domain.com/api/gangs/kick.json?id={token}' \
+  --data-urlencode 'user=12'
 ```
 
-**Successful response example:**
+<a id="kick-response"></a>
+### Response
 
-```json
-{
-    "status": "ok",
-    "data": {
-        "id": 3,
-        "name": "Night shift",
-        "boss": 7,
-        "admin": true,
-        "hide": false,
-        "home": true,
-        "users": true,
-        "stats": false,
-        "filter": true,
-        "descr": "<p>Our team</p>",
-        "members": [
-            {
-                "id": 7,
-                "name": "Anna",
-                "mail": "anna@example.com",
-                "admin": true,
-                "boss": true,
-                "ban": false,
-                "inactive": false
-            }
-        ],
-        "key": "3f9c1a7b5d2e48069b1c4a8e7f0d2c6a",
-        "url": "https://domain.com/gang-join/3/3f9c1a7b5d2e48069b1c4a8e7f0d2c6a"
-    }
-}
-```
+Returns the updated team card in the same form as [Get the team](#info).
 
-**Error response example:**
+<a id="kick-errors"></a>
+### Errors
 
-```json
-{
-    "status": "error",
-    "error": "boss"
-}
-```
+| Code | What happened | What to do |
+|---|---|---|
+| `no-gang` | You are not in a team. |  |
+| `access` | You are not a team lead. |  |
+| `hidden` | The tracker administrator has hidden the team. | Contact the tracker administrator. |
+| `no-member` | No member is specified, or the user is not in your team. |  |
+| `self` | You cannot remove yourself from the team. |  |
+| `boss` | You cannot remove the main team lead from the team. |  |
 
 <a id="reset"></a>
-## New join key
+## gangs/reset - New join key
+
+**Method**: GET, POST
 
 **URL**: `https://domain.com/api/gangs/reset.json?id={token}`
 
-**Method**: GET or POST.
+Creates a new join key. Available to team leads only. Links sent earlier stop working, but the members stay in the team. Use this function if the link has fallen into the wrong hands: any user of the tracker can join the team with it.
 
-Issues a new join key; team leads only. The old key and link stop working. The members stay in the team. It takes no parameters.
+<a id="reset-request"></a>
+### Request
 
-The function returns:
+```bash
+curl 'https://domain.com/api/gangs/reset.json?id={token}'
+```
+
+<a id="reset-response"></a>
+### Response
+
+```json
+{
+  "status": "ok",
+  "data": {
+    "key": "b7e2d9046a1f4c3e8d5a0f9c2b6e1a47",
+    "url": "https://domain.com/gang-join/3/b7e2d9046a1f4c3e8d5a0f9c2b6e1a47"
+  }
+}
+```
 
 | Field | Description |
 | --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | An object with the new `key` and `url`. |
+| `data` | New join key and link, the fields are described below. |
 
-> [!NOTE]
-> Anyone who has the link or the key can join the team. If they reached the wrong person, issue new ones.
+The `data` field is an object with these fields:
 
-Error codes:
+| Field | Description |
+| --- | --- |
+| `key` | New join key. |
+| `url` | New join link. |
 
-- `no-gang` - you have no team.
-- `access` - you are not a team lead.
-- `hidden` - the team is hidden.
-- `db` - a database error.
+<a id="reset-errors"></a>
+### Errors
 
-**Request example:**
-
-```bash
-curl -X POST "https://domain.com/api/gangs/reset.json?id={token}"
-```
-
-**Successful response example:**
-
-```json
-{
-    "status": "ok",
-    "data": {
-        "key": "b7e2d9046a1f4c3e8d5a0f9c2b6e1a47",
-        "url": "https://domain.com/gang-join/3/b7e2d9046a1f4c3e8d5a0f9c2b6e1a47"
-    }
-}
-```
-
-**Error response example:**
-
-```json
-{
-    "status": "error",
-    "error": "access"
-}
-```
+| Code | What happened | What to do |
+|---|---|---|
+| `no-gang` | You are not in a team. |  |
+| `access` | You are not a team lead. |  |
+| `hidden` | The tracker administrator has hidden the team. | Contact the tracker administrator. |
 
 <a id="del"></a>
-## Delete the team
+## gangs/del - Delete the team
+
+**Method**: GET, POST
 
 **URL**: `https://domain.com/api/gangs/del.json?id={token}`
 
-**Method**: GET or POST.
-
-Deletes the team; any team lead can do it. All members are left without a team. It takes no parameters.
+Deletes your team. Available to any of its team leads. All members are left without a team.
 
 > [!WARNING]
-> **Important!** A deleted team cannot be restored. The team's parked domains, team sites and team storage settings are deleted with it. Flows linked to those domains lose the link.
+> **Important!** A deleted team cannot be restored. Its shared parked domains, shared sites and team storage settings are deleted with it. Flows that used these domains are unlinked from them.
 
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-
-Error codes:
-
-- `no-gang` - you have no team.
-- `access` - you are not a team lead.
-- `hidden` - the team is hidden.
-- `db` - a database error.
-
-**Request example:**
+<a id="del-request"></a>
+### Request
 
 ```bash
-curl -X POST "https://domain.com/api/gangs/del.json?id={token}"
+curl 'https://domain.com/api/gangs/del.json?id={token}'
 ```
 
-**Successful response example:**
+<a id="del-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok"
+  "status": "ok"
 }
 ```
 
-**Error response example:**
+<a id="del-errors"></a>
+### Errors
 
-```json
-{
-    "status": "error",
-    "error": "access"
-}
-```
+| Code | What happened | What to do |
+|---|---|---|
+| `no-gang` | You are not in a team. |  |
+| `access` | You are not a team lead. |  |
+| `hidden` | The tracker administrator has hidden the team. | Contact the tracker administrator. |

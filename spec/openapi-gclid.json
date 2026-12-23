@@ -3,7 +3,7 @@
  "info": {
   "title": "AlterCPA Lite API: gclid",
   "version": "1.0.0",
-  "description": "Generated from the reference pages. A parameter without a type has none stated there; nested response fields are described only in the reference. Outside /api a failure may come with HTTP status 200: read `status` and `error`."
+  "description": "Generated from the reference pages. Nested response fields and the error codes common to all functions are described only in the references. Outside /api a failure may come with HTTP status 200: read `status` and `error`."
  },
  "servers": [
   {
@@ -26,56 +26,50 @@
    "get": {
     "operationId": "gclidListGet",
     "summary": "Export list",
-    "description": "Returns the exports of the selected owner, newest first.\n\nReference: references/api-gclid.md#list",
+    "description": "Returns the list of exports with their links. New exports come first.\n\nReference: references/api-gclid.md#list",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and permissions."
-     },
-     {
-      "name": "user",
-      "in": "query",
-      "description": "For `scope=admin`: ID of the owner user.",
-      "schema": {}
-     },
-     {
-      "name": "gang",
-      "in": "query",
-      "description": "For `scope=admin`: ID of the owner team.",
-      "schema": {}
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "search",
       "in": "query",
-      "description": "Search by name.",
-      "schema": {}
+      "description": "Words to search for in the export name.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "domain",
       "in": "query",
-      "description": "Domain ID. `0` does not filter, so exports on the system domain cannot be selected on their own.",
-      "schema": {}
+      "description": "ID of the link domain.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "item",
       "in": "query",
-      "description": "Code of the gclid field, see Fields with gclid.",
-      "schema": {}
+      "description": "Code of the gclid field.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "page",
       "in": "query",
-      "description": "Page number, starting from `1`. Default: `1`.",
+      "description": "Page number, default `1`.",
       "schema": {
        "type": "integer"
       }
@@ -83,8 +77,26 @@
      {
       "name": "show",
       "in": "query",
-      "description": "Exports per page, `0` for all at once. Default: `50`.",
-      "schema": {}
+      "description": "Exports per page, default `50`. Pass `0` to get all exports at once.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Administrator only: ID of the user who owns the export.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "Administrator only: ID of the team that owns the export.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -102,10 +114,10 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Exports keyed by export ID. An empty list `[]` if nothing is found."
+           "description": "The exports, keyed by numeric export ID. The fields are described in Export data."
           },
           "nav": {
-           "description": "Pagination: `total`, `page`, `pages`, `show`. Absent when `show=0`."
+           "description": "Pagination data, the fields are listed below. Not returned if `show` is `0`."
           }
          }
         },
@@ -136,7 +148,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -150,34 +162,40 @@
    "post": {
     "operationId": "gclidListPost",
     "summary": "Export list",
-    "description": "Returns the exports of the selected owner, newest first.\n\nReference: references/api-gclid.md#list",
+    "description": "Returns the list of exports with their links. New exports come first.\n\nReference: references/api-gclid.md#list",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
        "schema": {
         "type": "object",
         "properties": {
-         "user": {
-          "description": "For `scope=admin`: ID of the owner user."
-         },
-         "gang": {
-          "description": "For `scope=admin`: ID of the owner team."
-         },
          "search": {
-          "description": "Search by name."
+          "type": "string",
+          "description": "Words to search for in the export name."
          },
          "domain": {
-          "description": "Domain ID. `0` does not filter, so exports on the system domain cannot be selected on their own."
+          "type": "integer",
+          "description": "ID of the link domain."
          },
          "item": {
-          "description": "Code of the gclid field, see Fields with gclid."
+          "type": "string",
+          "description": "Code of the gclid field."
          },
          "page": {
           "type": "integer",
-          "description": "Page number, starting from `1`. Default: `1`."
+          "description": "Page number, default `1`."
          },
          "show": {
-          "description": "Exports per page, `0` for all at once. Default: `50`."
+          "type": "integer",
+          "description": "Exports per page, default `50`. Pass `0` to get all exports at once."
+         },
+         "user": {
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the export."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the export."
          }
         }
        }
@@ -186,27 +204,33 @@
        "schema": {
         "type": "object",
         "properties": {
-         "user": {
-          "description": "For `scope=admin`: ID of the owner user."
-         },
-         "gang": {
-          "description": "For `scope=admin`: ID of the owner team."
-         },
          "search": {
-          "description": "Search by name."
+          "type": "string",
+          "description": "Words to search for in the export name."
          },
          "domain": {
-          "description": "Domain ID. `0` does not filter, so exports on the system domain cannot be selected on their own."
+          "type": "integer",
+          "description": "ID of the link domain."
          },
          "item": {
-          "description": "Code of the gclid field, see Fields with gclid."
+          "type": "string",
+          "description": "Code of the gclid field."
          },
          "page": {
           "type": "integer",
-          "description": "Page number, starting from `1`. Default: `1`."
+          "description": "Page number, default `1`."
          },
          "show": {
-          "description": "Exports per page, `0` for all at once. Default: `50`."
+          "type": "integer",
+          "description": "Exports per page, default `50`. Pass `0` to get all exports at once."
+         },
+         "user": {
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the export."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the export."
          }
         }
        }
@@ -217,16 +241,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -244,10 +268,10 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Exports keyed by export ID. An empty list `[]` if nothing is found."
+           "description": "The exports, keyed by numeric export ID. The fields are described in Export data."
           },
           "nav": {
-           "description": "Pagination: `total`, `page`, `pages`, `show`. Absent when `show=0`."
+           "description": "Pagination data, the fields are listed below. Not returned if `show` is `0`."
           }
          }
         },
@@ -278,7 +302,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -299,35 +323,41 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "doc",
       "in": "query",
       "required": true,
-      "description": "Required. Export ID.",
-      "schema": {}
+      "description": "Numeric export ID.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "user",
       "in": "query",
-      "description": "For `scope=admin`: ID of the owner user.",
-      "schema": {}
+      "description": "Administrator only: ID of the user who owns the export.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "gang",
       "in": "query",
-      "description": "For `scope=admin`: ID of the owner team.",
-      "schema": {}
+      "description": "Administrator only: ID of the team that owns the export.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -345,7 +375,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The full export record: all fields of the list and the fields below."
+           "description": "Export data."
           }
          }
         },
@@ -364,7 +394,6 @@
           "url": "https://shop.example.com/google-conversions-3f1c8a06e2b74d59.csv",
           "user": 13,
           "gang": 0,
-          "offers": [],
           "flows": [
            41
           ],
@@ -386,7 +415,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`.",
+      "description": "An error. Error codes: `no-id`, `not-found`, `access`.",
       "content": {
        "application/json": {
         "schema": {
@@ -408,13 +437,16 @@
         "type": "object",
         "properties": {
          "doc": {
-          "description": "Required. Export ID."
+          "type": "integer",
+          "description": "Numeric export ID."
          },
          "user": {
-          "description": "For `scope=admin`: ID of the owner user."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the export."
          },
          "gang": {
-          "description": "For `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the export."
          }
         },
         "required": [
@@ -427,13 +459,16 @@
         "type": "object",
         "properties": {
          "doc": {
-          "description": "Required. Export ID."
+          "type": "integer",
+          "description": "Numeric export ID."
          },
          "user": {
-          "description": "For `scope=admin`: ID of the owner user."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the export."
          },
          "gang": {
-          "description": "For `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the export."
          }
         },
         "required": [
@@ -447,16 +482,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -474,7 +509,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The full export record: all fields of the list and the fields below."
+           "description": "Export data."
           }
          }
         },
@@ -493,7 +528,6 @@
           "url": "https://shop.example.com/google-conversions-3f1c8a06e2b74d59.csv",
           "user": 13,
           "gang": 0,
-          "offers": [],
           "flows": [
            41
           ],
@@ -515,7 +549,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`.",
+      "description": "An error. Error codes: `no-id`, `not-found`, `access`.",
       "content": {
        "application/json": {
         "schema": {
@@ -531,137 +565,181 @@
    "get": {
     "operationId": "gclidAddGet",
     "summary": "Create an export",
-    "description": "Creates an export. The owner comes from the selected workspace.\n\nReference: references/api-gclid.md#add",
+    "description": "Creates a new export and returns it with the file link. Enter this link in Google Ads as the source for scheduled conversion uploads.\n\nReference: references/api-gclid.md#add",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "name",
       "in": "query",
       "required": true,
-      "description": "Required. Name, up to 50 characters, the rest is cut off.",
-      "schema": {}
+      "description": "Export name, up to 50 characters.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "item",
       "in": "query",
       "required": true,
-      "description": "Required. A code from the Fields with gclid function, case does not matter.",
-      "schema": {}
+      "description": "Code of the gclid field, usually `lead_adid`.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "domain",
       "in": "query",
-      "description": "An ID from the Link domains function. The value is not checked: for an unavailable domain the link uses the system one. Default: `0`, the system domain.",
-      "schema": {}
-     },
-     {
-      "name": "flows",
-      "in": "query",
-      "description": "Flow IDs: an array or a comma-separated string. Empty for any.",
-      "schema": {}
-     },
-     {
-      "name": "geo",
-      "in": "query",
-      "description": "Country codes: an array or a comma-separated string. Empty for any.",
-      "schema": {}
-     },
-     {
-      "name": "offers",
-      "in": "query",
-      "description": "Offer IDs: an array or a comma-separated string. They are saved but do not affect the export.",
-      "schema": {}
-     },
-     {
-      "name": "utms",
-      "in": "query",
-      "description": "Filter by the `utm_source` tag, exact match.",
-      "schema": {}
-     },
-     {
-      "name": "utmc",
-      "in": "query",
-      "description": "Filter by the `utm_campaign` tag.",
-      "schema": {}
-     },
-     {
-      "name": "utmn",
-      "in": "query",
-      "description": "Filter by the `utm_content` tag.",
-      "schema": {}
-     },
-     {
-      "name": "utmt",
-      "in": "query",
-      "description": "Filter by the `utm_term` tag.",
-      "schema": {}
-     },
-     {
-      "name": "utmm",
-      "in": "query",
-      "description": "Filter by the `utm_medium` tag.",
-      "schema": {}
-     },
-     {
-      "name": "utmd",
-      "in": "query",
-      "description": "Filter by the `domain` tag.",
-      "schema": {}
-     },
-     {
-      "name": "trash",
-      "in": "query",
-      "description": "`1` - do not export trash, `0` - export it. Default: `1`.",
-      "schema": {}
-     },
-     {
-      "name": "cancel",
-      "in": "query",
-      "description": "`1` - do not export declined leads, `0` - export them. Default: `0`.",
-      "schema": {}
+      "description": "ID of the link domain, default `0` - the system domain.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "mode",
       "in": "query",
-      "description": "`1` - setup mode, any other value - production. Default: `0`.",
-      "schema": {}
+      "description": "File mode: `0` - production (default), `1` - setup.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "login",
       "in": "query",
-      "description": "Login for the HTTP authorization of the file. With a colon inside, authorization fails.",
-      "schema": {}
+      "description": "Login for downloading the file, up to 50 characters without quotes, colons or `<`. Takes effect only together with the password.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "pass",
       "in": "query",
-      "description": "Password for the HTTP authorization of the file.",
-      "schema": {}
+      "description": "Password for downloading the file, up to 50 characters without quotes or `<`.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "flows",
+      "in": "query",
+      "description": "List of flow IDs. Any flow by default.",
+      "schema": {
+       "type": "array",
+       "items": {}
+      },
+      "style": "form",
+      "explode": false
+     },
+     {
+      "name": "geo",
+      "in": "query",
+      "description": "List of two-letter ISO country codes. Any country by default.",
+      "schema": {
+       "type": "array",
+       "items": {}
+      },
+      "style": "form",
+      "explode": false
+     },
+     {
+      "name": "utms",
+      "in": "query",
+      "description": "Value of the UTM Source tag, must match exactly.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "utmc",
+      "in": "query",
+      "description": "Value of the UTM Campaign tag.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "utmn",
+      "in": "query",
+      "description": "Value of the UTM Content tag.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "utmt",
+      "in": "query",
+      "description": "Value of the UTM Term tag.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "utmm",
+      "in": "query",
+      "description": "Value of the UTM Medium tag.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "utmd",
+      "in": "query",
+      "description": "Domain that the lead was sent from.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "trash",
+      "in": "query",
+      "description": "Do not export leads in trash, default `1`.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "cancel",
+      "in": "query",
+      "description": "Do not export cancelled leads, default `0`.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
      },
      {
       "name": "user",
       "in": "query",
-      "description": "For `scope=admin`: ID of the owner user.",
-      "schema": {}
+      "description": "Administrator only: ID of the user to create the export for.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "gang",
       "in": "query",
-      "description": "For `scope=admin`: ID of the owner team.",
-      "schema": {}
+      "description": "Administrator only: ID of the team to create the export for.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -679,15 +757,47 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Full record of the new export."
+           "description": "Export data."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12,
+          "name": "Google Ads RU",
+          "item": "lead_adid",
+          "domain": 7,
+          "geo": [
+           "ru",
+           "kz"
+          ],
+          "last": 0,
+          "url": "https://shop.example.com/google-conversions-3f1c8a06e2b74d59.csv",
+          "user": 13,
+          "gang": 0,
+          "flows": [
+           41
+          ],
+          "utms": "google",
+          "utmc": "",
+          "utmn": "",
+          "utmt": "",
+          "utmm": "",
+          "utmd": "",
+          "trash": 1,
+          "cancel": 0,
+          "mode": 0,
+          "login": "",
+          "pass": "",
+          "lead": 0
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-name`, `no-item`, `bad-item`, `db`.",
+      "description": "An error. Error codes: `no-name`, `no-item`, `bad-item`, `bad-login`, `bad-pass`.",
       "content": {
        "application/json": {
         "schema": {
@@ -701,7 +811,7 @@
    "post": {
     "operationId": "gclidAddPost",
     "summary": "Create an export",
-    "description": "Creates an export. The owner comes from the selected workspace.\n\nReference: references/api-gclid.md#add",
+    "description": "Creates a new export and returns it with the file link. Enter this link in Google Ads as the source for scheduled conversion uploads.\n\nReference: references/api-gclid.md#add",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -709,67 +819,102 @@
         "type": "object",
         "properties": {
          "name": {
-          "description": "Required. Name, up to 50 characters, the rest is cut off."
+          "type": "string",
+          "description": "Export name, up to 50 characters."
          },
          "item": {
-          "description": "Required. A code from the Fields with gclid function, case does not matter."
+          "type": "string",
+          "description": "Code of the gclid field, usually `lead_adid`."
          },
          "domain": {
-          "description": "An ID from the Link domains function. The value is not checked: for an unavailable domain the link uses the system one. Default: `0`, the system domain."
-         },
-         "flows": {
-          "description": "Flow IDs: an array or a comma-separated string. Empty for any."
-         },
-         "geo": {
-          "description": "Country codes: an array or a comma-separated string. Empty for any."
-         },
-         "offers": {
-          "description": "Offer IDs: an array or a comma-separated string. They are saved but do not affect the export."
-         },
-         "utms": {
-          "description": "Filter by the `utm_source` tag, exact match."
-         },
-         "utmc": {
-          "description": "Filter by the `utm_campaign` tag."
-         },
-         "utmn": {
-          "description": "Filter by the `utm_content` tag."
-         },
-         "utmt": {
-          "description": "Filter by the `utm_term` tag."
-         },
-         "utmm": {
-          "description": "Filter by the `utm_medium` tag."
-         },
-         "utmd": {
-          "description": "Filter by the `domain` tag."
-         },
-         "trash": {
-          "description": "`1` - do not export trash, `0` - export it. Default: `1`."
-         },
-         "cancel": {
-          "description": "`1` - do not export declined leads, `0` - export them. Default: `0`."
+          "type": "integer",
+          "description": "ID of the link domain, default `0` - the system domain."
          },
          "mode": {
-          "description": "`1` - setup mode, any other value - production. Default: `0`."
+          "type": "integer",
+          "description": "File mode: `0` - production (default), `1` - setup."
          },
          "login": {
-          "description": "Login for the HTTP authorization of the file. With a colon inside, authorization fails."
+          "type": "string",
+          "description": "Login for downloading the file, up to 50 characters without quotes, colons or `<`. Takes effect only together with the password."
          },
          "pass": {
-          "description": "Password for the HTTP authorization of the file."
+          "type": "string",
+          "description": "Password for downloading the file, up to 50 characters without quotes or `<`."
+         },
+         "flows": {
+          "type": "array",
+          "items": {},
+          "description": "List of flow IDs. Any flow by default."
+         },
+         "geo": {
+          "type": "array",
+          "items": {},
+          "description": "List of two-letter ISO country codes. Any country by default."
+         },
+         "utms": {
+          "type": "string",
+          "description": "Value of the UTM Source tag, must match exactly."
+         },
+         "utmc": {
+          "type": "string",
+          "description": "Value of the UTM Campaign tag."
+         },
+         "utmn": {
+          "type": "string",
+          "description": "Value of the UTM Content tag."
+         },
+         "utmt": {
+          "type": "string",
+          "description": "Value of the UTM Term tag."
+         },
+         "utmm": {
+          "type": "string",
+          "description": "Value of the UTM Medium tag."
+         },
+         "utmd": {
+          "type": "string",
+          "description": "Domain that the lead was sent from."
+         },
+         "trash": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Do not export leads in trash, default `1`."
+         },
+         "cancel": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Do not export cancelled leads, default `0`."
          },
          "user": {
-          "description": "For `scope=admin`: ID of the owner user."
+          "type": "integer",
+          "description": "Administrator only: ID of the user to create the export for."
          },
          "gang": {
-          "description": "For `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the team to create the export for."
          }
         },
         "required": [
          "name",
          "item"
         ]
+       },
+       "encoding": {
+        "flows": {
+         "style": "form",
+         "explode": false
+        },
+        "geo": {
+         "style": "form",
+         "explode": false
+        }
        }
       },
       "application/json": {
@@ -777,61 +922,86 @@
         "type": "object",
         "properties": {
          "name": {
-          "description": "Required. Name, up to 50 characters, the rest is cut off."
+          "type": "string",
+          "description": "Export name, up to 50 characters."
          },
          "item": {
-          "description": "Required. A code from the Fields with gclid function, case does not matter."
+          "type": "string",
+          "description": "Code of the gclid field, usually `lead_adid`."
          },
          "domain": {
-          "description": "An ID from the Link domains function. The value is not checked: for an unavailable domain the link uses the system one. Default: `0`, the system domain."
-         },
-         "flows": {
-          "description": "Flow IDs: an array or a comma-separated string. Empty for any."
-         },
-         "geo": {
-          "description": "Country codes: an array or a comma-separated string. Empty for any."
-         },
-         "offers": {
-          "description": "Offer IDs: an array or a comma-separated string. They are saved but do not affect the export."
-         },
-         "utms": {
-          "description": "Filter by the `utm_source` tag, exact match."
-         },
-         "utmc": {
-          "description": "Filter by the `utm_campaign` tag."
-         },
-         "utmn": {
-          "description": "Filter by the `utm_content` tag."
-         },
-         "utmt": {
-          "description": "Filter by the `utm_term` tag."
-         },
-         "utmm": {
-          "description": "Filter by the `utm_medium` tag."
-         },
-         "utmd": {
-          "description": "Filter by the `domain` tag."
-         },
-         "trash": {
-          "description": "`1` - do not export trash, `0` - export it. Default: `1`."
-         },
-         "cancel": {
-          "description": "`1` - do not export declined leads, `0` - export them. Default: `0`."
+          "type": "integer",
+          "description": "ID of the link domain, default `0` - the system domain."
          },
          "mode": {
-          "description": "`1` - setup mode, any other value - production. Default: `0`."
+          "type": "integer",
+          "description": "File mode: `0` - production (default), `1` - setup."
          },
          "login": {
-          "description": "Login for the HTTP authorization of the file. With a colon inside, authorization fails."
+          "type": "string",
+          "description": "Login for downloading the file, up to 50 characters without quotes, colons or `<`. Takes effect only together with the password."
          },
          "pass": {
-          "description": "Password for the HTTP authorization of the file."
+          "type": "string",
+          "description": "Password for downloading the file, up to 50 characters without quotes or `<`."
+         },
+         "flows": {
+          "type": "array",
+          "items": {},
+          "description": "List of flow IDs. Any flow by default."
+         },
+         "geo": {
+          "type": "array",
+          "items": {},
+          "description": "List of two-letter ISO country codes. Any country by default."
+         },
+         "utms": {
+          "type": "string",
+          "description": "Value of the UTM Source tag, must match exactly."
+         },
+         "utmc": {
+          "type": "string",
+          "description": "Value of the UTM Campaign tag."
+         },
+         "utmn": {
+          "type": "string",
+          "description": "Value of the UTM Content tag."
+         },
+         "utmt": {
+          "type": "string",
+          "description": "Value of the UTM Term tag."
+         },
+         "utmm": {
+          "type": "string",
+          "description": "Value of the UTM Medium tag."
+         },
+         "utmd": {
+          "type": "string",
+          "description": "Domain that the lead was sent from."
+         },
+         "trash": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Do not export leads in trash, default `1`."
+         },
+         "cancel": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Do not export cancelled leads, default `0`."
          },
          "user": {
-          "description": "For `scope=admin`: ID of the owner user."
+          "type": "integer",
+          "description": "Administrator only: ID of the user to create the export for."
          },
          "gang": {
-          "description": "For `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the team to create the export for."
          }
         },
         "required": [
@@ -846,16 +1016,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -873,15 +1043,47 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Full record of the new export."
+           "description": "Export data."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12,
+          "name": "Google Ads RU",
+          "item": "lead_adid",
+          "domain": 7,
+          "geo": [
+           "ru",
+           "kz"
+          ],
+          "last": 0,
+          "url": "https://shop.example.com/google-conversions-3f1c8a06e2b74d59.csv",
+          "user": 13,
+          "gang": 0,
+          "flows": [
+           41
+          ],
+          "utms": "google",
+          "utmc": "",
+          "utmn": "",
+          "utmt": "",
+          "utmm": "",
+          "utmd": "",
+          "trash": 1,
+          "cancel": 0,
+          "mode": 0,
+          "login": "",
+          "pass": "",
+          "lead": 0
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-name`, `no-item`, `bad-item`, `db`.",
+      "description": "An error. Error codes: `no-name`, `no-item`, `bad-item`, `bad-login`, `bad-pass`.",
       "content": {
        "application/json": {
         "schema": {
@@ -897,142 +1099,188 @@
    "get": {
     "operationId": "gclidEditGet",
     "summary": "Edit an export",
-    "description": "Changes only the fields you pass, and without any returns the export as it is. The owner, `last` and `lead` cannot be changed, and new filters do not bring already served leads back into the file.\n\nReference: references/api-gclid.md#edit",
+    "description": "Changes the export settings. Pass only the parameters you want to change: the others keep their values. To remove a selection condition, the login or the password, pass an empty string.\n\nReference: references/api-gclid.md#edit",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "doc",
       "in": "query",
       "required": true,
-      "description": "Required. Export ID.",
-      "schema": {}
+      "description": "Numeric export ID.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "name",
       "in": "query",
-      "description": "As in Create an export. An empty `name` is saved too.",
-      "schema": {}
+      "description": "Export name, up to 50 characters.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "item",
       "in": "query",
-      "description": "As in Create an export. An empty `name` is saved too.",
-      "schema": {}
+      "description": "Code of the gclid field.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "domain",
       "in": "query",
-      "description": "As in Create an export. An empty `name` is saved too.",
-      "schema": {}
-     },
-     {
-      "name": "flows",
-      "in": "query",
-      "description": "As in Create an export. An empty string clears the filter.",
-      "schema": {}
-     },
-     {
-      "name": "geo",
-      "in": "query",
-      "description": "As in Create an export. An empty string clears the filter.",
-      "schema": {}
-     },
-     {
-      "name": "offers",
-      "in": "query",
-      "description": "As in Create an export. An empty string clears the filter.",
-      "schema": {}
-     },
-     {
-      "name": "utms",
-      "in": "query",
-      "description": "Tag filters. An empty string clears the filter.",
-      "schema": {}
-     },
-     {
-      "name": "utmc",
-      "in": "query",
-      "description": "Tag filters. An empty string clears the filter.",
-      "schema": {}
-     },
-     {
-      "name": "utmn",
-      "in": "query",
-      "description": "Tag filters. An empty string clears the filter.",
-      "schema": {}
-     },
-     {
-      "name": "utmt",
-      "in": "query",
-      "description": "Tag filters. An empty string clears the filter.",
-      "schema": {}
-     },
-     {
-      "name": "utmm",
-      "in": "query",
-      "description": "Tag filters. An empty string clears the filter.",
-      "schema": {}
-     },
-     {
-      "name": "utmd",
-      "in": "query",
-      "description": "Tag filters. An empty string clears the filter.",
-      "schema": {}
-     },
-     {
-      "name": "trash",
-      "in": "query",
-      "description": "As in Create an export.",
-      "schema": {}
-     },
-     {
-      "name": "cancel",
-      "in": "query",
-      "description": "As in Create an export.",
-      "schema": {}
+      "description": "ID of the link domain, `0` - the system domain.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "mode",
       "in": "query",
-      "description": "As in Create an export.",
-      "schema": {}
+      "description": "File mode: `0` - production, `1` - setup.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "login",
       "in": "query",
-      "description": "As in Create an export. An empty string clears the value.",
-      "schema": {}
+      "description": "Login for downloading the file, with the same requirements as in Create an export.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "pass",
       "in": "query",
-      "description": "As in Create an export. An empty string clears the value.",
-      "schema": {}
+      "description": "Password for downloading the file, with the same requirements as in Create an export.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "flows",
+      "in": "query",
+      "description": "List of flow IDs.",
+      "schema": {
+       "type": "array",
+       "items": {}
+      },
+      "style": "form",
+      "explode": false
+     },
+     {
+      "name": "geo",
+      "in": "query",
+      "description": "List of two-letter ISO country codes.",
+      "schema": {
+       "type": "array",
+       "items": {}
+      },
+      "style": "form",
+      "explode": false
+     },
+     {
+      "name": "utms",
+      "in": "query",
+      "description": "Value of the UTM Source tag.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "utmc",
+      "in": "query",
+      "description": "Value of the UTM Campaign tag.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "utmn",
+      "in": "query",
+      "description": "Value of the UTM Content tag.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "utmt",
+      "in": "query",
+      "description": "Value of the UTM Term tag.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "utmm",
+      "in": "query",
+      "description": "Value of the UTM Medium tag.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "utmd",
+      "in": "query",
+      "description": "Domain that the lead was sent from.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "trash",
+      "in": "query",
+      "description": "Do not export leads in trash.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "cancel",
+      "in": "query",
+      "description": "Do not export cancelled leads.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
      },
      {
       "name": "user",
       "in": "query",
-      "description": "For `scope=admin`: ID of the owner user.",
-      "schema": {}
+      "description": "Administrator only: ID of the user who owns the export.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "gang",
       "in": "query",
-      "description": "For `scope=admin`: ID of the owner team.",
-      "schema": {}
+      "description": "Administrator only: ID of the team that owns the export.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -1050,15 +1298,47 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Full record of the export after the change."
+           "description": "Export data."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12,
+          "name": "Google Ads RU",
+          "item": "lead_adid",
+          "domain": 7,
+          "geo": [
+           "ru",
+           "kz"
+          ],
+          "last": 0,
+          "url": "https://shop.example.com/google-conversions-3f1c8a06e2b74d59.csv",
+          "user": 13,
+          "gang": 0,
+          "flows": [
+           41
+          ],
+          "utms": "google",
+          "utmc": "",
+          "utmn": "",
+          "utmt": "",
+          "utmm": "",
+          "utmd": "",
+          "trash": 1,
+          "cancel": 0,
+          "mode": 0,
+          "login": "",
+          "pass": "",
+          "lead": 0
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `bad-item`, `db`.",
+      "description": "An error. Error codes: `no-id`, `not-found`, `access`, `bad-item`, `bad-login`, `bad-pass`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1072,7 +1352,7 @@
    "post": {
     "operationId": "gclidEditPost",
     "summary": "Edit an export",
-    "description": "Changes only the fields you pass, and without any returns the export as it is. The owner, `last` and `lead` cannot be changed, and new filters do not bring already served leads back into the file.\n\nReference: references/api-gclid.md#edit",
+    "description": "Changes the export settings. Pass only the parameters you want to change: the others keep their values. To remove a selection condition, the login or the password, pass an empty string.\n\nReference: references/api-gclid.md#edit",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -1080,69 +1360,105 @@
         "type": "object",
         "properties": {
          "doc": {
-          "description": "Required. Export ID."
+          "type": "integer",
+          "description": "Numeric export ID."
          },
          "name": {
-          "description": "As in Create an export. An empty `name` is saved too."
+          "type": "string",
+          "description": "Export name, up to 50 characters."
          },
          "item": {
-          "description": "As in Create an export. An empty `name` is saved too."
+          "type": "string",
+          "description": "Code of the gclid field."
          },
          "domain": {
-          "description": "As in Create an export. An empty `name` is saved too."
-         },
-         "flows": {
-          "description": "As in Create an export. An empty string clears the filter."
-         },
-         "geo": {
-          "description": "As in Create an export. An empty string clears the filter."
-         },
-         "offers": {
-          "description": "As in Create an export. An empty string clears the filter."
-         },
-         "utms": {
-          "description": "Tag filters. An empty string clears the filter."
-         },
-         "utmc": {
-          "description": "Tag filters. An empty string clears the filter."
-         },
-         "utmn": {
-          "description": "Tag filters. An empty string clears the filter."
-         },
-         "utmt": {
-          "description": "Tag filters. An empty string clears the filter."
-         },
-         "utmm": {
-          "description": "Tag filters. An empty string clears the filter."
-         },
-         "utmd": {
-          "description": "Tag filters. An empty string clears the filter."
-         },
-         "trash": {
-          "description": "As in Create an export."
-         },
-         "cancel": {
-          "description": "As in Create an export."
+          "type": "integer",
+          "description": "ID of the link domain, `0` - the system domain."
          },
          "mode": {
-          "description": "As in Create an export."
+          "type": "integer",
+          "description": "File mode: `0` - production, `1` - setup."
          },
          "login": {
-          "description": "As in Create an export. An empty string clears the value."
+          "type": "string",
+          "description": "Login for downloading the file, with the same requirements as in Create an export."
          },
          "pass": {
-          "description": "As in Create an export. An empty string clears the value."
+          "type": "string",
+          "description": "Password for downloading the file, with the same requirements as in Create an export."
+         },
+         "flows": {
+          "type": "array",
+          "items": {},
+          "description": "List of flow IDs."
+         },
+         "geo": {
+          "type": "array",
+          "items": {},
+          "description": "List of two-letter ISO country codes."
+         },
+         "utms": {
+          "type": "string",
+          "description": "Value of the UTM Source tag."
+         },
+         "utmc": {
+          "type": "string",
+          "description": "Value of the UTM Campaign tag."
+         },
+         "utmn": {
+          "type": "string",
+          "description": "Value of the UTM Content tag."
+         },
+         "utmt": {
+          "type": "string",
+          "description": "Value of the UTM Term tag."
+         },
+         "utmm": {
+          "type": "string",
+          "description": "Value of the UTM Medium tag."
+         },
+         "utmd": {
+          "type": "string",
+          "description": "Domain that the lead was sent from."
+         },
+         "trash": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Do not export leads in trash."
+         },
+         "cancel": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Do not export cancelled leads."
          },
          "user": {
-          "description": "For `scope=admin`: ID of the owner user."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the export."
          },
          "gang": {
-          "description": "For `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the export."
          }
         },
         "required": [
          "doc"
         ]
+       },
+       "encoding": {
+        "flows": {
+         "style": "form",
+         "explode": false
+        },
+        "geo": {
+         "style": "form",
+         "explode": false
+        }
        }
       },
       "application/json": {
@@ -1150,64 +1466,90 @@
         "type": "object",
         "properties": {
          "doc": {
-          "description": "Required. Export ID."
+          "type": "integer",
+          "description": "Numeric export ID."
          },
          "name": {
-          "description": "As in Create an export. An empty `name` is saved too."
+          "type": "string",
+          "description": "Export name, up to 50 characters."
          },
          "item": {
-          "description": "As in Create an export. An empty `name` is saved too."
+          "type": "string",
+          "description": "Code of the gclid field."
          },
          "domain": {
-          "description": "As in Create an export. An empty `name` is saved too."
-         },
-         "flows": {
-          "description": "As in Create an export. An empty string clears the filter."
-         },
-         "geo": {
-          "description": "As in Create an export. An empty string clears the filter."
-         },
-         "offers": {
-          "description": "As in Create an export. An empty string clears the filter."
-         },
-         "utms": {
-          "description": "Tag filters. An empty string clears the filter."
-         },
-         "utmc": {
-          "description": "Tag filters. An empty string clears the filter."
-         },
-         "utmn": {
-          "description": "Tag filters. An empty string clears the filter."
-         },
-         "utmt": {
-          "description": "Tag filters. An empty string clears the filter."
-         },
-         "utmm": {
-          "description": "Tag filters. An empty string clears the filter."
-         },
-         "utmd": {
-          "description": "Tag filters. An empty string clears the filter."
-         },
-         "trash": {
-          "description": "As in Create an export."
-         },
-         "cancel": {
-          "description": "As in Create an export."
+          "type": "integer",
+          "description": "ID of the link domain, `0` - the system domain."
          },
          "mode": {
-          "description": "As in Create an export."
+          "type": "integer",
+          "description": "File mode: `0` - production, `1` - setup."
          },
          "login": {
-          "description": "As in Create an export. An empty string clears the value."
+          "type": "string",
+          "description": "Login for downloading the file, with the same requirements as in Create an export."
          },
          "pass": {
-          "description": "As in Create an export. An empty string clears the value."
+          "type": "string",
+          "description": "Password for downloading the file, with the same requirements as in Create an export."
+         },
+         "flows": {
+          "type": "array",
+          "items": {},
+          "description": "List of flow IDs."
+         },
+         "geo": {
+          "type": "array",
+          "items": {},
+          "description": "List of two-letter ISO country codes."
+         },
+         "utms": {
+          "type": "string",
+          "description": "Value of the UTM Source tag."
+         },
+         "utmc": {
+          "type": "string",
+          "description": "Value of the UTM Campaign tag."
+         },
+         "utmn": {
+          "type": "string",
+          "description": "Value of the UTM Content tag."
+         },
+         "utmt": {
+          "type": "string",
+          "description": "Value of the UTM Term tag."
+         },
+         "utmm": {
+          "type": "string",
+          "description": "Value of the UTM Medium tag."
+         },
+         "utmd": {
+          "type": "string",
+          "description": "Domain that the lead was sent from."
+         },
+         "trash": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Do not export leads in trash."
+         },
+         "cancel": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Do not export cancelled leads."
          },
          "user": {
-          "description": "For `scope=admin`: ID of the owner user."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the export."
          },
          "gang": {
-          "description": "For `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the export."
          }
         },
         "required": [
@@ -1221,16 +1563,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1248,15 +1590,47 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Full record of the export after the change."
+           "description": "Export data."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12,
+          "name": "Google Ads RU",
+          "item": "lead_adid",
+          "domain": 7,
+          "geo": [
+           "ru",
+           "kz"
+          ],
+          "last": 0,
+          "url": "https://shop.example.com/google-conversions-3f1c8a06e2b74d59.csv",
+          "user": 13,
+          "gang": 0,
+          "flows": [
+           41
+          ],
+          "utms": "google",
+          "utmc": "",
+          "utmn": "",
+          "utmt": "",
+          "utmm": "",
+          "utmd": "",
+          "trash": 1,
+          "cancel": 0,
+          "mode": 0,
+          "login": "",
+          "pass": "",
+          "lead": 0
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `bad-item`, `db`.",
+      "description": "An error. Error codes: `no-id`, `not-found`, `access`, `bad-item`, `bad-login`, `bad-pass`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1272,47 +1646,55 @@
    "get": {
     "operationId": "gclidCloneGet",
     "summary": "Clone an export",
-    "description": "Creates a copy of an export with all its settings, including `mode`, `login` and `pass`. The copy has its own link, and its export mark is reset: `last` and `lead` are `0`.\n\nReference: references/api-gclid.md#clone",
+    "description": "Creates a copy of an export with all its settings, including the mode, login and password. The copy gets a new link and exports leads from scratch, including those already exported through the original link.\n\nReference: references/api-gclid.md#clone",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "doc",
       "in": "query",
       "required": true,
-      "description": "Required. ID of the source export.",
-      "schema": {}
+      "description": "Numeric ID of the original export.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "name",
       "in": "query",
       "required": true,
-      "description": "Required. Name of the copy.",
-      "schema": {}
+      "description": "Name of the copy, up to 50 characters.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "user",
       "in": "query",
-      "description": "For `scope=admin`: ID of the owner user.",
-      "schema": {}
+      "description": "Administrator only: ID of the user who owns the export.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "gang",
       "in": "query",
-      "description": "For `scope=admin`: ID of the owner team.",
-      "schema": {}
+      "description": "Administrator only: ID of the team that owns the export.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -1330,15 +1712,47 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Full record of the copy."
+           "description": "Export data."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12,
+          "name": "Google Ads RU",
+          "item": "lead_adid",
+          "domain": 7,
+          "geo": [
+           "ru",
+           "kz"
+          ],
+          "last": 0,
+          "url": "https://shop.example.com/google-conversions-3f1c8a06e2b74d59.csv",
+          "user": 13,
+          "gang": 0,
+          "flows": [
+           41
+          ],
+          "utms": "google",
+          "utmc": "",
+          "utmn": "",
+          "utmt": "",
+          "utmm": "",
+          "utmd": "",
+          "trash": 1,
+          "cancel": 0,
+          "mode": 0,
+          "login": "",
+          "pass": "",
+          "lead": 0
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `no-name`, `db`.",
+      "description": "An error. Error codes: `no-id`, `not-found`, `access`, `no-name`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1352,7 +1766,7 @@
    "post": {
     "operationId": "gclidClonePost",
     "summary": "Clone an export",
-    "description": "Creates a copy of an export with all its settings, including `mode`, `login` and `pass`. The copy has its own link, and its export mark is reset: `last` and `lead` are `0`.\n\nReference: references/api-gclid.md#clone",
+    "description": "Creates a copy of an export with all its settings, including the mode, login and password. The copy gets a new link and exports leads from scratch, including those already exported through the original link.\n\nReference: references/api-gclid.md#clone",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -1360,16 +1774,20 @@
         "type": "object",
         "properties": {
          "doc": {
-          "description": "Required. ID of the source export."
+          "type": "integer",
+          "description": "Numeric ID of the original export."
          },
          "name": {
-          "description": "Required. Name of the copy."
+          "type": "string",
+          "description": "Name of the copy, up to 50 characters."
          },
          "user": {
-          "description": "For `scope=admin`: ID of the owner user."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the export."
          },
          "gang": {
-          "description": "For `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the export."
          }
         },
         "required": [
@@ -1383,16 +1801,20 @@
         "type": "object",
         "properties": {
          "doc": {
-          "description": "Required. ID of the source export."
+          "type": "integer",
+          "description": "Numeric ID of the original export."
          },
          "name": {
-          "description": "Required. Name of the copy."
+          "type": "string",
+          "description": "Name of the copy, up to 50 characters."
          },
          "user": {
-          "description": "For `scope=admin`: ID of the owner user."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the export."
          },
          "gang": {
-          "description": "For `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the export."
          }
         },
         "required": [
@@ -1407,16 +1829,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1434,15 +1856,47 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Full record of the copy."
+           "description": "Export data."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12,
+          "name": "Google Ads RU",
+          "item": "lead_adid",
+          "domain": 7,
+          "geo": [
+           "ru",
+           "kz"
+          ],
+          "last": 0,
+          "url": "https://shop.example.com/google-conversions-3f1c8a06e2b74d59.csv",
+          "user": 13,
+          "gang": 0,
+          "flows": [
+           41
+          ],
+          "utms": "google",
+          "utmc": "",
+          "utmn": "",
+          "utmt": "",
+          "utmm": "",
+          "utmd": "",
+          "trash": 1,
+          "cancel": 0,
+          "mode": 0,
+          "login": "",
+          "pass": "",
+          "lead": 0
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `no-name`, `db`.",
+      "description": "An error. Error codes: `no-id`, `not-found`, `access`, `no-name`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1458,40 +1912,46 @@
    "get": {
     "operationId": "gclidDelGet",
     "summary": "Delete an export",
-    "description": "Deletes an export. Its link stops serving the file.\n\nReference: references/api-gclid.md#del",
+    "description": "Deletes an export. A deleted export cannot be restored, and the file at its link is no longer available.\n\nReference: references/api-gclid.md#del",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "doc",
       "in": "query",
       "required": true,
-      "description": "Required. Export ID.",
-      "schema": {}
+      "description": "Numeric export ID.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "user",
       "in": "query",
-      "description": "For `scope=admin`: ID of the owner user.",
-      "schema": {}
+      "description": "Administrator only: ID of the user who owns the export.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "gang",
       "in": "query",
-      "description": "For `scope=admin`: ID of the owner team.",
-      "schema": {}
+      "description": "Administrator only: ID of the team that owns the export.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -1509,7 +1969,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Object with the `id` of the deleted export."
+           "description": "An object where `id` is the ID of the deleted export."
           }
          }
         },
@@ -1523,7 +1983,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `db`.",
+      "description": "An error. Error codes: `no-id`, `not-found`, `access`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1537,7 +1997,7 @@
    "post": {
     "operationId": "gclidDelPost",
     "summary": "Delete an export",
-    "description": "Deletes an export. Its link stops serving the file.\n\nReference: references/api-gclid.md#del",
+    "description": "Deletes an export. A deleted export cannot be restored, and the file at its link is no longer available.\n\nReference: references/api-gclid.md#del",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -1545,13 +2005,16 @@
         "type": "object",
         "properties": {
          "doc": {
-          "description": "Required. Export ID."
+          "type": "integer",
+          "description": "Numeric export ID."
          },
          "user": {
-          "description": "For `scope=admin`: ID of the owner user."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the export."
          },
          "gang": {
-          "description": "For `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the export."
          }
         },
         "required": [
@@ -1564,13 +2027,16 @@
         "type": "object",
         "properties": {
          "doc": {
-          "description": "Required. Export ID."
+          "type": "integer",
+          "description": "Numeric export ID."
          },
          "user": {
-          "description": "For `scope=admin`: ID of the owner user."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the export."
          },
          "gang": {
-          "description": "For `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the export."
          }
         },
         "required": [
@@ -1584,16 +2050,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1611,7 +2077,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Object with the `id` of the deleted export."
+           "description": "An object where `id` is the ID of the deleted export."
           }
          }
         },
@@ -1625,7 +2091,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `db`.",
+      "description": "An error. Error codes: `no-id`, `not-found`, `access`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1641,7 +2107,7 @@
    "get": {
     "operationId": "gclidTagsGet",
     "summary": "Fields with gclid",
-    "description": "Returns the codes for the `item` parameter: the lead fields that can hold the Google Click ID. Usually it is `lead_adid`: the ad click ID goes there, `gclid` included.\n\nReference: references/api-gclid.md#tags",
+    "description": "Returns the lead fields that can contain the Google Click ID. Pass the field code in the `item` parameter. Usually `lead_adid` is the right one: the tracker saves the ad click ID, including `gclid`, in this field.\n\nReference: references/api-gclid.md#tags",
     "responses": {
      "200": {
       "description": "Success.",
@@ -1651,10 +2117,13 @@
          "type": "object",
          "properties": {
           "status": {
-           "description": "`ok`."
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Object: field code and its name."
+           "description": "List of fields: the key is the field code, the value is the parameter name in the link."
           }
          }
         },
@@ -1690,7 +2159,7 @@
    "post": {
     "operationId": "gclidTagsPost",
     "summary": "Fields with gclid",
-    "description": "Returns the codes for the `item` parameter: the lead fields that can hold the Google Click ID. Usually it is `lead_adid`: the ad click ID goes there, `gclid` included.\n\nReference: references/api-gclid.md#tags",
+    "description": "Returns the lead fields that can contain the Google Click ID. Pass the field code in the `item` parameter. Usually `lead_adid` is the right one: the tracker saves the ad click ID, including `gclid`, in this field.\n\nReference: references/api-gclid.md#tags",
     "responses": {
      "200": {
       "description": "Success.",
@@ -1700,10 +2169,13 @@
          "type": "object",
          "properties": {
           "status": {
-           "description": "`ok`."
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Object: field code and its name."
+           "description": "List of fields: the key is the field code, the value is the parameter name in the link."
           }
          }
         },
@@ -1741,33 +2213,29 @@
    "get": {
     "operationId": "gclidDomainsGet",
     "summary": "Link domains",
-    "description": "Returns the domains for the `domain` parameter. First comes `0`, the system domain, then your parked domains and your team's domains. In the team workspace, and for an administrator without `user`, there is only the system one.\n\nReference: references/api-gclid.md#domains",
+    "description": "Returns the domains that can be used for the file link: the system domain, the user's parked domains and the team's domains. Pass the domain ID in the `domain` parameter. Team exports can use only the system domain.\n\nReference: references/api-gclid.md#domains",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "user",
       "in": "query",
-      "description": "For `scope=admin`: ID of the owner user.",
-      "schema": {}
-     },
-     {
-      "name": "gang",
-      "in": "query",
-      "description": "For `scope=admin`: ID of the owner team.",
-      "schema": {}
+      "description": "Administrator only: ID of the user whose domains you need.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -1785,7 +2253,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Object: domain ID and its name."
+           "description": "The domains, keyed by domain ID. `0` is the system domain."
           }
          }
         },
@@ -1800,7 +2268,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -1814,7 +2282,7 @@
    "post": {
     "operationId": "gclidDomainsPost",
     "summary": "Link domains",
-    "description": "Returns the domains for the `domain` parameter. First comes `0`, the system domain, then your parked domains and your team's domains. In the team workspace, and for an administrator without `user`, there is only the system one.\n\nReference: references/api-gclid.md#domains",
+    "description": "Returns the domains that can be used for the file link: the system domain, the user's parked domains and the team's domains. Pass the domain ID in the `domain` parameter. Team exports can use only the system domain.\n\nReference: references/api-gclid.md#domains",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -1822,10 +2290,8 @@
         "type": "object",
         "properties": {
          "user": {
-          "description": "For `scope=admin`: ID of the owner user."
-         },
-         "gang": {
-          "description": "For `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the user whose domains you need."
          }
         }
        }
@@ -1835,10 +2301,8 @@
         "type": "object",
         "properties": {
          "user": {
-          "description": "For `scope=admin`: ID of the owner user."
-         },
-         "gang": {
-          "description": "For `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the user whose domains you need."
          }
         }
        }
@@ -1849,16 +2313,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1876,7 +2340,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Object: domain ID and its name."
+           "description": "The domains, keyed by domain ID. `0` is the system domain."
           }
          }
         },
@@ -1891,167 +2355,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/gclid/offers.json": {
-   "get": {
-    "operationId": "gclidOffersGet",
-    "summary": "Offers",
-    "description": "Offers play no part in selecting leads, so the function always returns an empty list.\n\nReference: references/api-gclid.md#offers",
-    "parameters": [
-     {
-      "name": "scope",
-      "in": "query",
-      "schema": {
-       "type": "string",
-       "default": "user",
-       "examples": [
-        "user",
-        "gang",
-        "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
-     },
-     {
-      "name": "user",
-      "in": "query",
-      "description": "With `scope=admin`: ID of the owner user.",
-      "schema": {}
-     },
-     {
-      "name": "gang",
-      "in": "query",
-      "description": "With `scope=admin`: ID of the owner team.",
-      "schema": {}
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Success.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "status": {
-           "description": "`ok` on success, `error` on failure."
-          },
-          "error": {
-           "description": "Error code, only when `status` is `error`."
-          },
-          "data": {
-           "description": "An empty list."
-          }
-         }
-        },
-        "example": {
-         "status": "ok",
-         "data": []
-        }
-       }
-      }
-     },
-     "default": {
-      "description": "An error. Error codes: `scope`.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     }
-    }
-   },
-   "post": {
-    "operationId": "gclidOffersPost",
-    "summary": "Offers",
-    "description": "Offers play no part in selecting leads, so the function always returns an empty list.\n\nReference: references/api-gclid.md#offers",
-    "requestBody": {
-     "content": {
-      "application/x-www-form-urlencoded": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "user": {
-          "description": "With `scope=admin`: ID of the owner user."
-         },
-         "gang": {
-          "description": "With `scope=admin`: ID of the owner team."
-         }
-        }
-       }
-      },
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "user": {
-          "description": "With `scope=admin`: ID of the owner user."
-         },
-         "gang": {
-          "description": "With `scope=admin`: ID of the owner team."
-         }
-        }
-       }
-      }
-     }
-    },
-    "parameters": [
-     {
-      "name": "scope",
-      "in": "query",
-      "schema": {
-       "type": "string",
-       "default": "user",
-       "examples": [
-        "user",
-        "gang",
-        "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Success.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "status": {
-           "description": "`ok` on success, `error` on failure."
-          },
-          "error": {
-           "description": "Error code, only when `status` is `error`."
-          },
-          "data": {
-           "description": "An empty list."
-          }
-         }
-        },
-        "example": {
-         "status": "ok",
-         "data": []
-        }
-       }
-      }
-     },
-     "default": {
-      "description": "An error. Error codes: `scope`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -2067,33 +2371,29 @@
    "get": {
     "operationId": "gclidFlowsGet",
     "summary": "Flows",
-    "description": "Returns the owner's flows for the `flows` parameter. The flows are sorted by name. In the team workspace, and for an administrator without `user`, the list is empty.\n\nReference: references/api-gclid.md#flows",
+    "description": "Returns the user's flows sorted by name. Pass the flow ID in the `flows` parameter. For a team, the list is empty: to get the IDs of its members' flows, use the flow list.\n\nReference: references/api-gclid.md#flows",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "user",
       "in": "query",
-      "description": "With `scope=admin`: ID of the owner user.",
-      "schema": {}
-     },
-     {
-      "name": "gang",
-      "in": "query",
-      "description": "With `scope=admin`: ID of the owner team.",
-      "schema": {}
+      "description": "Administrator only: ID of the user whose flows you need.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -2111,7 +2411,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Object: flow ID and its name."
+           "description": "List of flows: the key is the numeric flow ID, the value is its name."
           }
          }
         },
@@ -2126,7 +2426,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -2140,7 +2440,7 @@
    "post": {
     "operationId": "gclidFlowsPost",
     "summary": "Flows",
-    "description": "Returns the owner's flows for the `flows` parameter. The flows are sorted by name. In the team workspace, and for an administrator without `user`, the list is empty.\n\nReference: references/api-gclid.md#flows",
+    "description": "Returns the user's flows sorted by name. Pass the flow ID in the `flows` parameter. For a team, the list is empty: to get the IDs of its members' flows, use the flow list.\n\nReference: references/api-gclid.md#flows",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -2148,10 +2448,8 @@
         "type": "object",
         "properties": {
          "user": {
-          "description": "With `scope=admin`: ID of the owner user."
-         },
-         "gang": {
-          "description": "With `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the user whose flows you need."
          }
         }
        }
@@ -2161,10 +2459,8 @@
         "type": "object",
         "properties": {
          "user": {
-          "description": "With `scope=admin`: ID of the owner user."
-         },
-         "gang": {
-          "description": "With `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the user whose flows you need."
          }
         }
        }
@@ -2175,16 +2471,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -2202,7 +2498,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Object: flow ID and its name."
+           "description": "List of flows: the key is the numeric flow ID, the value is its name."
           }
          }
         },
@@ -2217,7 +2513,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -2233,7 +2529,7 @@
    "get": {
     "operationId": "gclidGeoGet",
     "summary": "Country codes",
-    "description": "Returns the country codes for the `geo` parameter: about 250 pairs of code and name. The names come in your interface language.\n\nReference: references/api-gclid.md#geo",
+    "description": "Returns the countries with names in your interface language. Pass the country code in the `geo` parameter. The example shows part of the list.\n\nReference: references/api-gclid.md#geo",
     "responses": {
      "200": {
       "description": "Success.",
@@ -2243,10 +2539,13 @@
          "type": "object",
          "properties": {
           "status": {
-           "description": "`ok`."
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Object: country code and its name."
+           "description": "List of countries: the key is the two-letter ISO code, the value is the country name."
           }
          }
         },
@@ -2275,7 +2574,7 @@
    "post": {
     "operationId": "gclidGeoPost",
     "summary": "Country codes",
-    "description": "Returns the country codes for the `geo` parameter: about 250 pairs of code and name. The names come in your interface language.\n\nReference: references/api-gclid.md#geo",
+    "description": "Returns the countries with names in your interface language. Pass the country code in the `geo` parameter. The example shows part of the list.\n\nReference: references/api-gclid.md#geo",
     "responses": {
      "200": {
       "description": "Success.",
@@ -2285,10 +2584,13 @@
          "type": "object",
          "properties": {
           "status": {
-           "description": "`ok`."
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Object: country code and its name."
+           "description": "List of countries: the key is the two-letter ISO code, the value is the country name."
           }
          }
         },
@@ -2319,33 +2621,29 @@
    "get": {
     "operationId": "gclidGoalsGet",
     "summary": "Goals",
-    "description": "Returns the owner's enabled goals. An export has no goal filter. The goal code of a lead goes into the `Conversion Name` column, so give the conversion action in Google Ads the same name.\n\nReference: references/api-gclid.md#goals",
+    "description": "Returns the user's enabled goals. The goal code is used in the `Conversion Name` column of the conversion file, so create a conversion action with the same name in Google Ads for each goal. For a team, the list is empty because each member sets their own goals.\n\nReference: references/api-gclid.md#goals",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "user",
       "in": "query",
-      "description": "With `scope=admin`: ID of the owner user.",
-      "schema": {}
-     },
-     {
-      "name": "gang",
-      "in": "query",
-      "description": "With `scope=admin`: ID of the owner team.",
-      "schema": {}
+      "description": "Administrator only: ID of the user whose goals you need.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -2363,7 +2661,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Object: goal number and its code."
+           "description": "List of goals: the key is the goal number, the value is the goal code."
           }
          }
         },
@@ -2378,7 +2676,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -2392,7 +2690,7 @@
    "post": {
     "operationId": "gclidGoalsPost",
     "summary": "Goals",
-    "description": "Returns the owner's enabled goals. An export has no goal filter. The goal code of a lead goes into the `Conversion Name` column, so give the conversion action in Google Ads the same name.\n\nReference: references/api-gclid.md#goals",
+    "description": "Returns the user's enabled goals. The goal code is used in the `Conversion Name` column of the conversion file, so create a conversion action with the same name in Google Ads for each goal. For a team, the list is empty because each member sets their own goals.\n\nReference: references/api-gclid.md#goals",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -2400,10 +2698,8 @@
         "type": "object",
         "properties": {
          "user": {
-          "description": "With `scope=admin`: ID of the owner user."
-         },
-         "gang": {
-          "description": "With `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the user whose goals you need."
          }
         }
        }
@@ -2413,10 +2709,8 @@
         "type": "object",
         "properties": {
          "user": {
-          "description": "With `scope=admin`: ID of the owner user."
-         },
-         "gang": {
-          "description": "With `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the user whose goals you need."
          }
         }
        }
@@ -2427,16 +2721,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -2454,7 +2748,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Object: goal number and its code."
+           "description": "List of goals: the key is the goal number, the value is the goal code."
           }
          }
         },
@@ -2469,7 +2763,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {

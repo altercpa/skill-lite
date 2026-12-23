@@ -3,7 +3,7 @@
  "info": {
   "title": "AlterCPA Lite API: blacklist",
   "version": "1.0.0",
-  "description": "Generated from the reference pages. A parameter without a type has none stated there; nested response fields are described only in the reference. Outside /api a failure may come with HTTP status 200: read `status` and `error`."
+  "description": "Generated from the reference pages. Nested response fields and the error codes common to all functions are described only in the references. Outside /api a failure may come with HTTP status 200: read `status` and `error`."
  },
  "servers": [
   {
@@ -26,39 +26,45 @@
    "get": {
     "operationId": "blacklistAvailGet",
     "summary": "Available lists",
-    "description": "Returns the lists that the owner of a filter campaign can attach to it. System lists come first, then the owner's personal lists, then the lists of the owner's team, each group sorted by name. Only active lists are returned. For each list you see whether it is a default list and, if a campaign is passed, whether it is selected in that campaign. This is what the \"Filters set\" selector on the campaign screen shows.\n\nReference: references/api-blacklist.md#avail",
+    "description": "Returns the active lists you can attach to a filter campaign: system lists, personal lists of the campaign owner and lists of the owner's team. Pass the IDs of the lists you need in the `list` field of Campaign setup.\n\nReference: references/api-blacklist.md#avail",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "uid",
       "in": "query",
-      "description": "Filter campaign ID, see Campaign setup. The campaign must be in the current workspace, otherwise `no-site` is returned. The campaign owner becomes the list owner, and `selected` shows the campaign's selection. Without `uid` the owner is set as described for `user`, and `selected` is always `false`.",
-      "schema": {}
-     },
-     {
-      "name": "gang",
-      "in": "query",
-      "description": "`admin` workspace only: ID of a team that must exist, otherwise `bad-gang`. The campaign is looked up only among the campaigns of this team's members.",
-      "schema": {}
+      "description": "Filter campaign ID. The response marks the lists selected in it.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "user",
       "in": "query",
-      "description": "Admin workspace: ID of an existing user, otherwise `bad-user`. Team workspace: ID of a team member. Without `uid` it sets the list owner and is required in the team and admin workspaces, otherwise `no-user`; in the personal workspace the owner is the token owner. With `uid` the campaign is looked up only among this user's campaigns.",
-      "schema": {}
+      "description": "Team and administrator only: ID of the user whose lists you need. Required if no campaign is passed in the `uid` field.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "Administrator only: ID of the team whose campaigns are searched for `uid`.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -76,10 +82,10 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The offered lists, keyed by list ID. Fields are described below."
+           "description": "Available lists keyed by list ID. The fields are listed below."
           },
           "dataset": {
-           "description": "The `types` reference: kind code → kind name in the interface language, see List kinds."
+           "description": "Reference data: the `types` field contains the names of the list kinds in your interface language."
           }
          }
         },
@@ -116,7 +122,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `bad-gang`, `bad-user`, `no-site`, `no-user`.",
+      "description": "An error. Error codes: `no-site`, `no-user`, `bad-user`, `bad-gang`.",
       "content": {
        "application/json": {
         "schema": {
@@ -130,7 +136,7 @@
    "post": {
     "operationId": "blacklistAvailPost",
     "summary": "Available lists",
-    "description": "Returns the lists that the owner of a filter campaign can attach to it. System lists come first, then the owner's personal lists, then the lists of the owner's team, each group sorted by name. Only active lists are returned. For each list you see whether it is a default list and, if a campaign is passed, whether it is selected in that campaign. This is what the \"Filters set\" selector on the campaign screen shows.\n\nReference: references/api-blacklist.md#avail",
+    "description": "Returns the active lists you can attach to a filter campaign: system lists, personal lists of the campaign owner and lists of the owner's team. Pass the IDs of the lists you need in the `list` field of Campaign setup.\n\nReference: references/api-blacklist.md#avail",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -138,13 +144,16 @@
         "type": "object",
         "properties": {
          "uid": {
-          "description": "Filter campaign ID, see Campaign setup. The campaign must be in the current workspace, otherwise `no-site` is returned. The campaign owner becomes the list owner, and `selected` shows the campaign's selection. Without `uid` the owner is set as described for `user`, and `selected` is always `false`."
-         },
-         "gang": {
-          "description": "`admin` workspace only: ID of a team that must exist, otherwise `bad-gang`. The campaign is looked up only among the campaigns of this team's members."
+          "type": "integer",
+          "description": "Filter campaign ID. The response marks the lists selected in it."
          },
          "user": {
-          "description": "Admin workspace: ID of an existing user, otherwise `bad-user`. Team workspace: ID of a team member. Without `uid` it sets the list owner and is required in the team and admin workspaces, otherwise `no-user`; in the personal workspace the owner is the token owner. With `uid` the campaign is looked up only among this user's campaigns."
+          "type": "integer",
+          "description": "Team and administrator only: ID of the user whose lists you need. Required if no campaign is passed in the `uid` field."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team whose campaigns are searched for `uid`."
          }
         }
        }
@@ -154,13 +163,16 @@
         "type": "object",
         "properties": {
          "uid": {
-          "description": "Filter campaign ID, see Campaign setup. The campaign must be in the current workspace, otherwise `no-site` is returned. The campaign owner becomes the list owner, and `selected` shows the campaign's selection. Without `uid` the owner is set as described for `user`, and `selected` is always `false`."
-         },
-         "gang": {
-          "description": "`admin` workspace only: ID of a team that must exist, otherwise `bad-gang`. The campaign is looked up only among the campaigns of this team's members."
+          "type": "integer",
+          "description": "Filter campaign ID. The response marks the lists selected in it."
          },
          "user": {
-          "description": "Admin workspace: ID of an existing user, otherwise `bad-user`. Team workspace: ID of a team member. Without `uid` it sets the list owner and is required in the team and admin workspaces, otherwise `no-user`; in the personal workspace the owner is the token owner. With `uid` the campaign is looked up only among this user's campaigns."
+          "type": "integer",
+          "description": "Team and administrator only: ID of the user whose lists you need. Required if no campaign is passed in the `uid` field."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team whose campaigns are searched for `uid`."
          }
         }
        }
@@ -171,16 +183,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -198,10 +210,10 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The offered lists, keyed by list ID. Fields are described below."
+           "description": "Available lists keyed by list ID. The fields are listed below."
           },
           "dataset": {
-           "description": "The `types` reference: kind code → kind name in the interface language, see List kinds."
+           "description": "Reference data: the `types` field contains the names of the list kinds in your interface language."
           }
          }
         },
@@ -238,7 +250,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `bad-gang`, `bad-user`, `no-site`, `no-user`.",
+      "description": "An error. Error codes: `no-site`, `no-user`, `bad-user`, `bad-gang`.",
       "content": {
        "application/json": {
         "schema": {
@@ -254,59 +266,69 @@
    "get": {
     "operationId": "blacklistListGet",
     "summary": "List of blacklists",
-    "description": "Returns the blacklists of the current workspace with their settings: active lists first, each group sorted by name. In the admin workspace without `gang` and `user` these are the global lists, including supplier lists, see Workspaces and list owners.\n\nReference: references/api-blacklist.md#list",
+    "description": "Returns blacklists with their settings. Active lists come first, then hidden ones, each group sorted by name. To get the entries themselves, use List entries.\n\nReference: references/api-blacklist.md#list",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "type",
       "in": "query",
-      "description": "Only lists of this kind, 1 to 4, see List kinds. Without it, lists of all kinds are returned. Any other value returns `bad-type`.",
-      "schema": {}
-     },
-     {
-      "name": "search",
-      "in": "query",
-      "description": "Search by list name. The text is split into words by spaces and commas; words shorter than 2 characters are dropped. A list is returned only if its name contains all the words, case-insensitive. If no words remain, no search is applied.",
-      "schema": {}
-     },
-     {
-      "name": "page",
-      "in": "query",
-      "description": "Page number, starting from 1. Default: 1.",
+      "description": "Kind of lists to get, 1 to 4.",
       "schema": {
        "type": "integer"
       }
      },
      {
-      "name": "show",
+      "name": "search",
       "in": "query",
-      "description": "Lists per page, 0 to 1000. Default: 0, meaning all lists at once, with no paging and no `nav` field. A page past the last one returns an empty `data`.",
-      "schema": {}
+      "description": "Words to search for in the list name.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
-      "name": "gang",
+      "name": "show",
       "in": "query",
-      "description": "`admin` workspace only: return the lists of this team.",
-      "schema": {}
+      "description": "Lists per page, up to 1000. Turns pagination on. By default, all lists are returned.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "description": "Page number, default `1`. Works together with `show`.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "user",
       "in": "query",
-      "description": "`admin` workspace only: return the personal lists of this user.",
-      "schema": {}
+      "description": "Administrator only: ID of the user whose personal lists you need.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "Administrator only: ID of the team whose lists you need.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -324,13 +346,13 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The lists, keyed by list ID. Fields are described below. No lists means an empty array."
+           "description": "Lists keyed by list ID. The fields are described in List data."
           },
           "nav": {
-           "description": "Paging, only when `show` is greater than 0: `total` - number of matching lists, `page` - current page, `pages` - number of pages, `show` - page size."
+           "description": "Pagination data, the fields are listed below. Returned only if the request has the `show` parameter."
           },
           "dataset": {
-           "description": "References in the interface language: `types` - kind code → kind name, `periods` - all supported update periods, seconds → name."
+           "description": "Reference data in your interface language: `types` - names of the list kinds, `periods` - names of the update periods."
           }
          }
         },
@@ -398,7 +420,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `bad-gang`, `bad-user`, `bad-type`.",
+      "description": "An error. Error codes: `bad-type`, `bad-user`, `bad-gang`.",
       "content": {
        "application/json": {
         "schema": {
@@ -412,7 +434,7 @@
    "post": {
     "operationId": "blacklistListPost",
     "summary": "List of blacklists",
-    "description": "Returns the blacklists of the current workspace with their settings: active lists first, each group sorted by name. In the admin workspace without `gang` and `user` these are the global lists, including supplier lists, see Workspaces and list owners.\n\nReference: references/api-blacklist.md#list",
+    "description": "Returns blacklists with their settings. Active lists come first, then hidden ones, each group sorted by name. To get the entries themselves, use List entries.\n\nReference: references/api-blacklist.md#list",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -420,23 +442,28 @@
         "type": "object",
         "properties": {
          "type": {
-          "description": "Only lists of this kind, 1 to 4, see List kinds. Without it, lists of all kinds are returned. Any other value returns `bad-type`."
+          "type": "integer",
+          "description": "Kind of lists to get, 1 to 4."
          },
          "search": {
-          "description": "Search by list name. The text is split into words by spaces and commas; words shorter than 2 characters are dropped. A list is returned only if its name contains all the words, case-insensitive. If no words remain, no search is applied."
+          "type": "string",
+          "description": "Words to search for in the list name."
+         },
+         "show": {
+          "type": "integer",
+          "description": "Lists per page, up to 1000. Turns pagination on. By default, all lists are returned."
          },
          "page": {
           "type": "integer",
-          "description": "Page number, starting from 1. Default: 1."
-         },
-         "show": {
-          "description": "Lists per page, 0 to 1000. Default: 0, meaning all lists at once, with no paging and no `nav` field. A page past the last one returns an empty `data`."
-         },
-         "gang": {
-          "description": "`admin` workspace only: return the lists of this team."
+          "description": "Page number, default `1`. Works together with `show`."
          },
          "user": {
-          "description": "`admin` workspace only: return the personal lists of this user."
+          "type": "integer",
+          "description": "Administrator only: ID of the user whose personal lists you need."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team whose lists you need."
          }
         }
        }
@@ -446,23 +473,28 @@
         "type": "object",
         "properties": {
          "type": {
-          "description": "Only lists of this kind, 1 to 4, see List kinds. Without it, lists of all kinds are returned. Any other value returns `bad-type`."
+          "type": "integer",
+          "description": "Kind of lists to get, 1 to 4."
          },
          "search": {
-          "description": "Search by list name. The text is split into words by spaces and commas; words shorter than 2 characters are dropped. A list is returned only if its name contains all the words, case-insensitive. If no words remain, no search is applied."
+          "type": "string",
+          "description": "Words to search for in the list name."
+         },
+         "show": {
+          "type": "integer",
+          "description": "Lists per page, up to 1000. Turns pagination on. By default, all lists are returned."
          },
          "page": {
           "type": "integer",
-          "description": "Page number, starting from 1. Default: 1."
-         },
-         "show": {
-          "description": "Lists per page, 0 to 1000. Default: 0, meaning all lists at once, with no paging and no `nav` field. A page past the last one returns an empty `data`."
-         },
-         "gang": {
-          "description": "`admin` workspace only: return the lists of this team."
+          "description": "Page number, default `1`. Works together with `show`."
          },
          "user": {
-          "description": "`admin` workspace only: return the personal lists of this user."
+          "type": "integer",
+          "description": "Administrator only: ID of the user whose personal lists you need."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team whose lists you need."
          }
         }
        }
@@ -473,16 +505,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -500,13 +532,13 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The lists, keyed by list ID. Fields are described below. No lists means an empty array."
+           "description": "Lists keyed by list ID. The fields are described in List data."
           },
           "nav": {
-           "description": "Paging, only when `show` is greater than 0: `total` - number of matching lists, `page` - current page, `pages` - number of pages, `show` - page size."
+           "description": "Pagination data, the fields are listed below. Returned only if the request has the `show` parameter."
           },
           "dataset": {
-           "description": "References in the interface language: `types` - kind code → kind name, `periods` - all supported update periods, seconds → name."
+           "description": "Reference data in your interface language: `types` - names of the list kinds, `periods` - names of the update periods."
           }
          }
         },
@@ -574,7 +606,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `bad-gang`, `bad-user`, `bad-type`.",
+      "description": "An error. Error codes: `bad-type`, `bad-user`, `bad-gang`.",
       "content": {
        "application/json": {
         "schema": {
@@ -590,51 +622,59 @@
    "get": {
     "operationId": "blacklistShowGet",
     "summary": "List entries",
-    "description": "Returns the entries of one list, page by page, with search and filters. Works with any list of the current workspace, including those locked for manual editing: supplier lists and mirrors. Entries are sorted by address, or by value in header lists.\n\nReference: references/api-blacklist.md#show",
+    "description": "Returns the entries of one list page by page. Use the search to find out whether an address is in the list and which subnet blocks it.\n\nReference: references/api-blacklist.md#show",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "list",
       "in": "query",
       "required": true,
-      "description": "Required. ID of a list in the current workspace.",
-      "schema": {}
+      "description": "Numeric list ID.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "search",
       "in": "query",
-      "description": "Search in the entries; what it matches depends on the list kind, see below. An empty string disables the search.",
-      "schema": {}
+      "description": "Address or text to search for, depending on the list kind.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "comment",
       "in": "query",
-      "description": "Only entries with this reason code: digits, 0 to 255, see Reason codes. `0` or omitted: no filter. A non-number or a value above 255 returns `bad-comment`.",
-      "schema": {}
+      "description": "Reason code of the entries to get.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "type",
       "in": "query",
-      "description": "Header lists only: entries with this header ID, 0 to 255, see Header IDs. `0` or omitted: no filter. A non-number or an out-of-range value returns `bad-type`. Ignored for other list kinds.",
-      "schema": {}
+      "description": "Header ID of the entries to get. Header lists only.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "page",
       "in": "query",
-      "description": "Page number, starting from 1. Default: 1.",
+      "description": "Page number, default `1`.",
       "schema": {
        "type": "integer"
       }
@@ -642,20 +682,26 @@
      {
       "name": "show",
       "in": "query",
-      "description": "Entries per page, 1 to 1000. Default: 50; a larger value is reduced to 1000.",
-      "schema": {}
-     },
-     {
-      "name": "gang",
-      "in": "query",
-      "description": "`admin` workspace only: ID of the team that owns the list, see Workspaces and list owners.",
-      "schema": {}
+      "description": "Entries per page, up to 1000, default `50`.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "user",
       "in": "query",
-      "description": "`admin` workspace only: ID of the user who owns the list.",
-      "schema": {}
+      "description": "Administrator only: ID of the user who owns the list.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "Administrator only: ID of the team that owns the list.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -673,13 +719,13 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The entries, keyed by entry ID. Fields are described below. A page past the last one returns an empty array."
+           "description": "Entries keyed by entry ID. The fields are described in Entry data."
           },
           "nav": {
-           "description": "Paging: `total` - number of matching entries, `page` - current page, `pages` - number of pages, `show` - page size."
+           "description": "Pagination data: total number of entries `total`, page number `page`, number of pages `pages` and entries per page `show`."
           },
           "dataset": {
-           "description": "References: `list` - the list object, see List of blacklists; `comments` - reason code → name in the interface language; `headers` - header ID → header name, header lists only."
+           "description": "List data and reference data, the fields are listed below."
           }
          }
         },
@@ -693,18 +739,10 @@
            "to": "12.34.56.255",
            "comment": 3,
            "ttl": 0
-          },
-          "502": {
-           "id": 502,
-           "ip": "78.90.0.0",
-           "size": 16,
-           "to": "78.90.255.255",
-           "comment": 2,
-           "ttl": 1893456000
           }
          },
          "nav": {
-          "total": 2,
+          "total": 1,
           "page": 1,
           "pages": 1,
           "show": 50
@@ -714,42 +752,12 @@
            "id": 12,
            "name": "My proxies",
            "type": 2,
-           "role": "user",
-           "user": 123,
-           "gang": 0,
-           "status": true,
-           "default": true,
-           "size": 2,
-           "update": 0,
-           "locked": false,
-           "mirror": false,
-           "auto": false,
-           "url": "",
-           "period": 0,
-           "periods": [
-            10800,
-            21600,
-            43200,
-            86400,
-            259200,
-            604800
-           ],
-           "check": 0,
-           "fail": 0,
-           "feed": "",
-           "private": false,
-           "key": ""
+           "size": 150
           },
           "comments": {
            "1": "Public list",
            "2": "Suspicious",
-           "3": "Corporate",
-           "4": "Different User-Agent",
-           "5": "GEO error",
-           "6": "Header error",
-           "7": "Multiple errors",
-           "8": "Bad request",
-           "9": "Bot"
+           "3": "Corporate"
           }
          }
         }
@@ -757,7 +765,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `bad-gang`, `bad-user`, `no-list`, `bad-list`, `bad-search`, `bad-comment`, `bad-type`.",
+      "description": "An error. Error codes: `no-list`, `bad-list`, `bad-search`, `bad-comment`, `bad-type`, `bad-user`, `bad-gang`.",
       "content": {
        "application/json": {
         "schema": {
@@ -771,7 +779,7 @@
    "post": {
     "operationId": "blacklistShowPost",
     "summary": "List entries",
-    "description": "Returns the entries of one list, page by page, with search and filters. Works with any list of the current workspace, including those locked for manual editing: supplier lists and mirrors. Entries are sorted by address, or by value in header lists.\n\nReference: references/api-blacklist.md#show",
+    "description": "Returns the entries of one list page by page. Use the search to find out whether an address is in the list and which subnet blocks it.\n\nReference: references/api-blacklist.md#show",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -779,29 +787,36 @@
         "type": "object",
         "properties": {
          "list": {
-          "description": "Required. ID of a list in the current workspace."
+          "type": "integer",
+          "description": "Numeric list ID."
          },
          "search": {
-          "description": "Search in the entries; what it matches depends on the list kind, see below. An empty string disables the search."
+          "type": "string",
+          "description": "Address or text to search for, depending on the list kind."
          },
          "comment": {
-          "description": "Only entries with this reason code: digits, 0 to 255, see Reason codes. `0` or omitted: no filter. A non-number or a value above 255 returns `bad-comment`."
+          "type": "integer",
+          "description": "Reason code of the entries to get."
          },
          "type": {
-          "description": "Header lists only: entries with this header ID, 0 to 255, see Header IDs. `0` or omitted: no filter. A non-number or an out-of-range value returns `bad-type`. Ignored for other list kinds."
+          "type": "integer",
+          "description": "Header ID of the entries to get. Header lists only."
          },
          "page": {
           "type": "integer",
-          "description": "Page number, starting from 1. Default: 1."
+          "description": "Page number, default `1`."
          },
          "show": {
-          "description": "Entries per page, 1 to 1000. Default: 50; a larger value is reduced to 1000."
-         },
-         "gang": {
-          "description": "`admin` workspace only: ID of the team that owns the list, see Workspaces and list owners."
+          "type": "integer",
+          "description": "Entries per page, up to 1000, default `50`."
          },
          "user": {
-          "description": "`admin` workspace only: ID of the user who owns the list."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the list."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the list."
          }
         },
         "required": [
@@ -814,29 +829,36 @@
         "type": "object",
         "properties": {
          "list": {
-          "description": "Required. ID of a list in the current workspace."
+          "type": "integer",
+          "description": "Numeric list ID."
          },
          "search": {
-          "description": "Search in the entries; what it matches depends on the list kind, see below. An empty string disables the search."
+          "type": "string",
+          "description": "Address or text to search for, depending on the list kind."
          },
          "comment": {
-          "description": "Only entries with this reason code: digits, 0 to 255, see Reason codes. `0` or omitted: no filter. A non-number or a value above 255 returns `bad-comment`."
+          "type": "integer",
+          "description": "Reason code of the entries to get."
          },
          "type": {
-          "description": "Header lists only: entries with this header ID, 0 to 255, see Header IDs. `0` or omitted: no filter. A non-number or an out-of-range value returns `bad-type`. Ignored for other list kinds."
+          "type": "integer",
+          "description": "Header ID of the entries to get. Header lists only."
          },
          "page": {
           "type": "integer",
-          "description": "Page number, starting from 1. Default: 1."
+          "description": "Page number, default `1`."
          },
          "show": {
-          "description": "Entries per page, 1 to 1000. Default: 50; a larger value is reduced to 1000."
-         },
-         "gang": {
-          "description": "`admin` workspace only: ID of the team that owns the list, see Workspaces and list owners."
+          "type": "integer",
+          "description": "Entries per page, up to 1000, default `50`."
          },
          "user": {
-          "description": "`admin` workspace only: ID of the user who owns the list."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the list."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the list."
          }
         },
         "required": [
@@ -850,16 +872,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -877,13 +899,13 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The entries, keyed by entry ID. Fields are described below. A page past the last one returns an empty array."
+           "description": "Entries keyed by entry ID. The fields are described in Entry data."
           },
           "nav": {
-           "description": "Paging: `total` - number of matching entries, `page` - current page, `pages` - number of pages, `show` - page size."
+           "description": "Pagination data: total number of entries `total`, page number `page`, number of pages `pages` and entries per page `show`."
           },
           "dataset": {
-           "description": "References: `list` - the list object, see List of blacklists; `comments` - reason code → name in the interface language; `headers` - header ID → header name, header lists only."
+           "description": "List data and reference data, the fields are listed below."
           }
          }
         },
@@ -897,18 +919,10 @@
            "to": "12.34.56.255",
            "comment": 3,
            "ttl": 0
-          },
-          "502": {
-           "id": 502,
-           "ip": "78.90.0.0",
-           "size": 16,
-           "to": "78.90.255.255",
-           "comment": 2,
-           "ttl": 1893456000
           }
          },
          "nav": {
-          "total": 2,
+          "total": 1,
           "page": 1,
           "pages": 1,
           "show": 50
@@ -918,42 +932,12 @@
            "id": 12,
            "name": "My proxies",
            "type": 2,
-           "role": "user",
-           "user": 123,
-           "gang": 0,
-           "status": true,
-           "default": true,
-           "size": 2,
-           "update": 0,
-           "locked": false,
-           "mirror": false,
-           "auto": false,
-           "url": "",
-           "period": 0,
-           "periods": [
-            10800,
-            21600,
-            43200,
-            86400,
-            259200,
-            604800
-           ],
-           "check": 0,
-           "fail": 0,
-           "feed": "",
-           "private": false,
-           "key": ""
+           "size": 150
           },
           "comments": {
            "1": "Public list",
            "2": "Suspicious",
-           "3": "Corporate",
-           "4": "Different User-Agent",
-           "5": "GEO error",
-           "6": "Header error",
-           "7": "Multiple errors",
-           "8": "Bad request",
-           "9": "Bot"
+           "3": "Corporate"
           }
          }
         }
@@ -961,7 +945,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `bad-gang`, `bad-user`, `no-list`, `bad-list`, `bad-search`, `bad-comment`, `bad-type`.",
+      "description": "An error. Error codes: `no-list`, `bad-list`, `bad-search`, `bad-comment`, `bad-type`, `bad-user`, `bad-gang`.",
       "content": {
        "application/json": {
         "schema": {
@@ -974,74 +958,58 @@
    }
   },
   "/api/blacklist/add.json": {
-   "post": {
-    "operationId": "blacklistAddPost",
+   "get": {
+    "operationId": "blacklistAddGet",
     "summary": "Create a list",
-    "description": "Creates an empty list with the given name and kind in the current workspace. The kind cannot be changed later. A new list is never a default list. Personal and team lists are created active, while a global list (admin workspace without `gang` and `user`) is created inactive: to have campaigns offer it, activate it in Edit a list. Automatic update and the supplier fields are also set in Edit a list.\n\nReference: references/api-blacklist.md#add",
-    "requestBody": {
-     "content": {
-      "application/x-www-form-urlencoded": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "name": {
-          "description": "Required. List name, up to 100 characters; a longer name is cut to 100. HTML tags are removed, quotes become HTML entities, and leading and trailing spaces are trimmed. An empty name returns `no-name`."
-         },
-         "type": {
-          "description": "Required. List kind, 1 to 4, see List kinds. Any other value returns `bad-type`."
-         },
-         "gang": {
-          "description": "`admin` workspace only: ID of an existing team; the list is created as that team's list."
-         },
-         "user": {
-          "description": "`admin` workspace only: ID of an existing user; the list is created as that user's personal list. Ignored if `gang` is set."
-         }
-        },
-        "required": [
-         "name",
-         "type"
-        ]
-       }
-      },
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "name": {
-          "description": "Required. List name, up to 100 characters; a longer name is cut to 100. HTML tags are removed, quotes become HTML entities, and leading and trailing spaces are trimmed. An empty name returns `no-name`."
-         },
-         "type": {
-          "description": "Required. List kind, 1 to 4, see List kinds. Any other value returns `bad-type`."
-         },
-         "gang": {
-          "description": "`admin` workspace only: ID of an existing team; the list is created as that team's list."
-         },
-         "user": {
-          "description": "`admin` workspace only: ID of an existing user; the list is created as that user's personal list. Ignored if `gang` is set."
-         }
-        },
-        "required": [
-         "name",
-         "type"
-        ]
-       }
-      }
-     }
-    },
+    "description": "Creates an empty blacklist. A personal or team list is active right away but is not used by default. To make it work in all campaigns with no lists selected, turn on the `default` parameter in Edit a list.\n\nReference: references/api-blacklist.md#add",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
+     },
+     {
+      "name": "name",
+      "in": "query",
+      "required": true,
+      "description": "List name, up to 100 characters.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "type",
+      "in": "query",
+      "required": true,
+      "description": "List kind, 1 to 4.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Administrator only: ID of the user who will own the list.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "Administrator only: ID of the team that will own the list. In the administrator workspace without `user` and `gang`, a system list is created.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -1059,7 +1027,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The created list, with the fields of List of blacklists."
+           "description": "The created list. The example shows the main fields. All of them are described in List data."
           }
          }
         },
@@ -1074,33 +1042,14 @@
           "gang": 0,
           "status": true,
           "default": false,
-          "size": 0,
-          "update": 0,
-          "locked": false,
-          "mirror": false,
-          "auto": false,
-          "url": "",
-          "period": 0,
-          "periods": [
-           10800,
-           21600,
-           43200,
-           86400,
-           259200,
-           604800
-          ],
-          "check": 0,
-          "fail": 0,
-          "feed": "",
-          "private": false,
-          "key": ""
+          "size": 0
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-name`, `bad-type`, `bad-gang`, `bad-user`, `db`.",
+      "description": "An error. Error codes: `no-name`, `bad-type`, `bad-user`, `bad-gang`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1110,52 +1059,37 @@
       }
      }
     }
-   }
-  },
-  "/api/blacklist/edit.json": {
+   },
    "post": {
-    "operationId": "blacklistEditPost",
-    "summary": "Edit a list",
-    "description": "Changes the settings of a list. Only the parameters you pass are changed; if you pass none, the list is returned as is. The kind of a list cannot be changed.\n\nReference: references/api-blacklist.md#edit",
+    "operationId": "blacklistAddPost",
+    "summary": "Create a list",
+    "description": "Creates an empty blacklist. A personal or team list is active right away but is not used by default. To make it work in all campaigns with no lists selected, turn on the `default` parameter in Edit a list.\n\nReference: references/api-blacklist.md#add",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
        "schema": {
         "type": "object",
         "properties": {
-         "list": {
-          "description": "Required. ID of the list in the current workspace."
-         },
          "name": {
-          "description": "New name. It is cleaned the same way as in Create a list; an empty name returns `bad-name`."
+          "type": "string",
+          "description": "List name, up to 100 characters."
          },
-         "status": {
-          "description": "Whether the list is active: `1` or `0`. Campaigns can select active lists only."
-         },
-         "default": {
-          "description": "Default list: `1` or `0`. Campaigns with no lists selected use the default lists."
-         },
-         "key": {
-          "description": "Supplier lists only: the access key for updates. Ignored for other lists. A supplier list with `private` set to `true` appears with updates off: pass `key` and `auto=1`."
-         },
-         "auto": {
-          "description": "`1` or `0`. On a supplier list it turns automatic updates on or off, on other lists it turns file mirroring on or off (see below)."
-         },
-         "url": {
-          "description": "All lists except supplier lists. Address of the CSV file to mirror; an empty string clears it."
-         },
-         "period": {
-          "description": "All lists except supplier lists. Mirror update period in seconds (see below)."
-         },
-         "gang": {
-          "description": "`admin` workspace only: ID of the team that owns the list."
+         "type": {
+          "type": "integer",
+          "description": "List kind, 1 to 4."
          },
          "user": {
-          "description": "`admin` workspace only: ID of the user who owns the list."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who will own the list."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team that will own the list. In the administrator workspace without `user` and `gang`, a system list is created."
          }
         },
         "required": [
-         "list"
+         "name",
+         "type"
         ]
        }
       },
@@ -1163,39 +1097,26 @@
        "schema": {
         "type": "object",
         "properties": {
-         "list": {
-          "description": "Required. ID of the list in the current workspace."
-         },
          "name": {
-          "description": "New name. It is cleaned the same way as in Create a list; an empty name returns `bad-name`."
+          "type": "string",
+          "description": "List name, up to 100 characters."
          },
-         "status": {
-          "description": "Whether the list is active: `1` or `0`. Campaigns can select active lists only."
-         },
-         "default": {
-          "description": "Default list: `1` or `0`. Campaigns with no lists selected use the default lists."
-         },
-         "key": {
-          "description": "Supplier lists only: the access key for updates. Ignored for other lists. A supplier list with `private` set to `true` appears with updates off: pass `key` and `auto=1`."
-         },
-         "auto": {
-          "description": "`1` or `0`. On a supplier list it turns automatic updates on or off, on other lists it turns file mirroring on or off (see below)."
-         },
-         "url": {
-          "description": "All lists except supplier lists. Address of the CSV file to mirror; an empty string clears it."
-         },
-         "period": {
-          "description": "All lists except supplier lists. Mirror update period in seconds (see below)."
-         },
-         "gang": {
-          "description": "`admin` workspace only: ID of the team that owns the list."
+         "type": {
+          "type": "integer",
+          "description": "List kind, 1 to 4."
          },
          "user": {
-          "description": "`admin` workspace only: ID of the user who owns the list."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who will own the list."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team that will own the list. In the administrator workspace without `user` and `gang`, a system list is created."
          }
         },
         "required": [
-         "list"
+         "name",
+         "type"
         ]
        }
       }
@@ -1205,16 +1126,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1231,11 +1152,174 @@
           "error": {
            "description": "Error code, only when `status` is `error`."
           },
-          "message": {
-           "description": "Localized explanation for the `bad-url`, `bad-period`, `target` and `limit` errors."
+          "data": {
+           "description": "The created list. The example shows the main fields. All of them are described in List data."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 13,
+          "name": "Corporate networks",
+          "type": 2,
+          "role": "user",
+          "user": 123,
+          "gang": 0,
+          "status": true,
+          "default": false,
+          "size": 0
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `no-name`, `bad-type`, `bad-user`, `bad-gang`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/blacklist/edit.json": {
+   "get": {
+    "operationId": "blacklistEditGet",
+    "summary": "Edit a list",
+    "description": "Changes the settings of a list. Pass only the parameters you want to change: the others keep their values. The new settings take effect immediately.\n\nReference: references/api-blacklist.md#edit",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "user",
+        "gang",
+        "admin"
+       ],
+       "default": "user"
+      }
+     },
+     {
+      "name": "list",
+      "in": "query",
+      "required": true,
+      "description": "Numeric list ID.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "name",
+      "in": "query",
+      "description": "List name, up to 100 characters.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "description": "Activate the list. A hidden list cannot be selected in a campaign.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "default",
+      "in": "query",
+      "description": "Use the list by default in all campaigns with no lists selected.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "auto",
+      "in": "query",
+      "description": "Update the list automatically from the file at `url`. For a supplier list, this turns its updates on.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "url",
+      "in": "query",
+      "description": "URL of a CSV file with entries, up to 500 characters.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "period",
+      "in": "query",
+      "description": "Update period in seconds. Required when you turn on `auto`.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "key",
+      "in": "query",
+      "description": "Access key of the supplier list. If the `private` field is `true`, pass the key together with `auto=1` to update the list.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Administrator only: ID of the user who owns the list.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "Administrator only: ID of the team that owns the list.",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The updated list, as in List of blacklists."
+           "description": "The updated list. The example shows the main fields. All of them are described in List data."
+          },
+          "message": {
+           "description": "Explanation in your interface language. Returned only with the `bad-url`, `bad-period`, `target` and `limit` errors."
           }
          }
         },
@@ -1250,33 +1334,14 @@
           "gang": 0,
           "status": true,
           "default": true,
-          "size": 0,
-          "update": 0,
-          "locked": true,
-          "mirror": true,
-          "auto": true,
-          "url": "https://example.com/corp-nets.csv",
-          "period": 86400,
-          "periods": [
-           10800,
-           21600,
-           43200,
-           86400,
-           259200,
-           604800
-          ],
-          "check": 0,
-          "fail": 0,
-          "feed": "",
-          "private": false,
-          "key": ""
+          "size": 0
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `bad-gang`, `bad-user`, `no-list`, `bad-list`, `bad-name`, `bad-url`, `bad-period`, `target`, `limit`, `db`.",
+      "description": "An error. Error codes: `no-list`, `bad-list`, `bad-name`, `bad-url`, `bad-period`, `target`, `limit`, `bad-user`, `bad-gang`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1286,13 +1351,11 @@
       }
      }
     }
-   }
-  },
-  "/api/blacklist/del.json": {
+   },
    "post": {
-    "operationId": "blacklistDelPost",
-    "summary": "Delete a list",
-    "description": "Deletes a list with all its entries; this cannot be undone. Locked lists can be deleted too. But a supplier list comes back, inactive, with the next update of supplier lists. Campaigns and settings that selected the list keep its ID but no longer use it.\n\nReference: references/api-blacklist.md#del",
+    "operationId": "blacklistEditPost",
+    "summary": "Edit a list",
+    "description": "Changes the settings of a list. Pass only the parameters you want to change: the others keep their values. The new settings take effect immediately.\n\nReference: references/api-blacklist.md#edit",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -1300,13 +1363,56 @@
         "type": "object",
         "properties": {
          "list": {
-          "description": "Required. ID of the list in the current workspace."
+          "type": "integer",
+          "description": "Numeric list ID."
          },
-         "gang": {
-          "description": "`admin` workspace only: ID of the team that owns the list."
+         "name": {
+          "type": "string",
+          "description": "List name, up to 100 characters."
+         },
+         "status": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Activate the list. A hidden list cannot be selected in a campaign."
+         },
+         "default": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Use the list by default in all campaigns with no lists selected."
+         },
+         "auto": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Update the list automatically from the file at `url`. For a supplier list, this turns its updates on."
+         },
+         "url": {
+          "type": "string",
+          "description": "URL of a CSV file with entries, up to 500 characters."
+         },
+         "period": {
+          "type": "integer",
+          "description": "Update period in seconds. Required when you turn on `auto`."
+         },
+         "key": {
+          "type": "string",
+          "description": "Access key of the supplier list. If the `private` field is `true`, pass the key together with `auto=1` to update the list."
          },
          "user": {
-          "description": "`admin` workspace only: ID of the user who owns the list."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the list."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the list."
          }
         },
         "required": [
@@ -1319,13 +1425,56 @@
         "type": "object",
         "properties": {
          "list": {
-          "description": "Required. ID of the list in the current workspace."
+          "type": "integer",
+          "description": "Numeric list ID."
          },
-         "gang": {
-          "description": "`admin` workspace only: ID of the team that owns the list."
+         "name": {
+          "type": "string",
+          "description": "List name, up to 100 characters."
+         },
+         "status": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Activate the list. A hidden list cannot be selected in a campaign."
+         },
+         "default": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Use the list by default in all campaigns with no lists selected."
+         },
+         "auto": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Update the list automatically from the file at `url`. For a supplier list, this turns its updates on."
+         },
+         "url": {
+          "type": "string",
+          "description": "URL of a CSV file with entries, up to 500 characters."
+         },
+         "period": {
+          "type": "integer",
+          "description": "Update period in seconds. Required when you turn on `auto`."
+         },
+         "key": {
+          "type": "string",
+          "description": "Access key of the supplier list. If the `private` field is `true`, pass the key together with `auto=1` to update the list."
          },
          "user": {
-          "description": "`admin` workspace only: ID of the user who owns the list."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the list."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the list."
          }
         },
         "required": [
@@ -1339,16 +1488,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1366,7 +1515,105 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Object with the `id` field: the ID of the deleted list."
+           "description": "The updated list. The example shows the main fields. All of them are described in List data."
+          },
+          "message": {
+           "description": "Explanation in your interface language. Returned only with the `bad-url`, `bad-period`, `target` and `limit` errors."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 13,
+          "name": "Corporate networks",
+          "type": 2,
+          "role": "user",
+          "user": 123,
+          "gang": 0,
+          "status": true,
+          "default": true,
+          "size": 0
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `no-list`, `bad-list`, `bad-name`, `bad-url`, `bad-period`, `target`, `limit`, `bad-user`, `bad-gang`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/blacklist/del.json": {
+   "get": {
+    "operationId": "blacklistDelGet",
+    "summary": "Delete a list",
+    "description": "Deletes a list with all its entries. A deleted list cannot be restored. Campaigns that had it selected stop using it.\n\nReference: references/api-blacklist.md#del",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "user",
+        "gang",
+        "admin"
+       ],
+       "default": "user"
+      }
+     },
+     {
+      "name": "list",
+      "in": "query",
+      "required": true,
+      "description": "Numeric list ID.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Administrator only: ID of the user who owns the list.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "Administrator only: ID of the team that owns the list.",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "An object where `id` is the ID of the deleted list."
           }
          }
         },
@@ -1380,7 +1627,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `bad-gang`, `bad-user`, `no-list`, `bad-list`, `db`.",
+      "description": "An error. Error codes: `no-list`, `bad-list`, `bad-user`, `bad-gang`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1390,13 +1637,11 @@
       }
      }
     }
-   }
-  },
-  "/api/blacklist/block.json": {
+   },
    "post": {
-    "operationId": "blacklistBlockPost",
-    "summary": "Add an entry",
-    "description": "Adds one entry to a list. If the list already has the same entry, the function updates it instead of adding a duplicate; the `added` field of the response tells which happened. A locked list (a supplier list or a mirror) does not take new entries: `locked` is returned.\n\nReference: references/api-blacklist.md#block",
+    "operationId": "blacklistDelPost",
+    "summary": "Delete a list",
+    "description": "Deletes a list with all its entries. A deleted list cannot be restored. Campaigns that had it selected stop using it.\n\nReference: references/api-blacklist.md#del",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -1404,37 +1649,16 @@
         "type": "object",
         "properties": {
          "list": {
-          "description": "Required. ID of the list in the current workspace."
-         },
-         "ip": {
-          "description": "Required for IP addresses, IP networks and IPv6 addresses. An IPv4 address for IP addresses and IP networks, an IPv6 address for IPv6 addresses. For a network, any of its addresses will do: it is rounded down to the first address of the network. A missing value returns `no-ip`. An invalid, private or reserved address, such as `10.0.0.1`, `192.168.1.1`, `127.0.0.1`, `0.0.0.0`, returns `bad-ip`."
-         },
-         "size": {
-          "description": "Required for IP networks and IPv6 addresses. Prefix length: 8 to 31 for IP networks, 32 to 128 for IPv6 addresses. A single IPv6 address is 128. A missing or out-of-range value returns `bad-size`."
-         },
-         "value": {
-          "description": "Required for headers. Header text or a regular expression in UTF-8, up to 250 characters. Spaces at both ends are trimmed. A missing value returns `no-value`. An empty value, invalid UTF-8 or text over 250 characters returns `bad-value`."
-         },
-         "type": {
-          "description": "Required for headers. Header ID, 1 to 255, see Header IDs. A missing or out-of-range value returns `bad-type`."
-         },
-         "regexp": {
-          "description": "Headers only. `1` - `value` is a regular expression with delimiters, for example `/bot\\d+/i`. `0` - `value` is matched as a case-insensitive substring. Default: 0. Pass `1` or `0`: any other value, even the string `false`, turns the flag on. The expression is not checked when saved, and a broken expression is skipped during filtering."
-         },
-         "white": {
-          "description": "Headers only. `1` - a white rule: the visit is blocked if the header does not match or is missing. `0` - a black rule: the visit is blocked if the header matches. Default: 0. Pass `1` or `0`: any other value, even the string `false`, turns the flag on."
-         },
-         "comment": {
-          "description": "Reason code, 0 to 255, see Reason codes. A non-numeric value counts as 0, a value above 255 becomes 255. Default: 0."
-         },
-         "ttl": {
-          "description": "Unix time when the entry expires. A value above 4 294 967 295 becomes 4 294 967 295. Default: 0, the entry never expires."
-         },
-         "gang": {
-          "description": "`admin` workspace only: team ID. A non-numeric value returns `bad-gang`; Available lists and Create a list also check that the team exists."
+          "type": "integer",
+          "description": "Numeric list ID."
          },
          "user": {
-          "description": "Admin workspace: user ID. A non-numeric value returns `bad-user`; Available lists and Create a list also check that the user exists. Team workspace: see above."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the list."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the list."
          }
         },
         "required": [
@@ -1447,37 +1671,16 @@
         "type": "object",
         "properties": {
          "list": {
-          "description": "Required. ID of the list in the current workspace."
-         },
-         "ip": {
-          "description": "Required for IP addresses, IP networks and IPv6 addresses. An IPv4 address for IP addresses and IP networks, an IPv6 address for IPv6 addresses. For a network, any of its addresses will do: it is rounded down to the first address of the network. A missing value returns `no-ip`. An invalid, private or reserved address, such as `10.0.0.1`, `192.168.1.1`, `127.0.0.1`, `0.0.0.0`, returns `bad-ip`."
-         },
-         "size": {
-          "description": "Required for IP networks and IPv6 addresses. Prefix length: 8 to 31 for IP networks, 32 to 128 for IPv6 addresses. A single IPv6 address is 128. A missing or out-of-range value returns `bad-size`."
-         },
-         "value": {
-          "description": "Required for headers. Header text or a regular expression in UTF-8, up to 250 characters. Spaces at both ends are trimmed. A missing value returns `no-value`. An empty value, invalid UTF-8 or text over 250 characters returns `bad-value`."
-         },
-         "type": {
-          "description": "Required for headers. Header ID, 1 to 255, see Header IDs. A missing or out-of-range value returns `bad-type`."
-         },
-         "regexp": {
-          "description": "Headers only. `1` - `value` is a regular expression with delimiters, for example `/bot\\d+/i`. `0` - `value` is matched as a case-insensitive substring. Default: 0. Pass `1` or `0`: any other value, even the string `false`, turns the flag on. The expression is not checked when saved, and a broken expression is skipped during filtering."
-         },
-         "white": {
-          "description": "Headers only. `1` - a white rule: the visit is blocked if the header does not match or is missing. `0` - a black rule: the visit is blocked if the header matches. Default: 0. Pass `1` or `0`: any other value, even the string `false`, turns the flag on."
-         },
-         "comment": {
-          "description": "Reason code, 0 to 255, see Reason codes. A non-numeric value counts as 0, a value above 255 becomes 255. Default: 0."
-         },
-         "ttl": {
-          "description": "Unix time when the entry expires. A value above 4 294 967 295 becomes 4 294 967 295. Default: 0, the entry never expires."
-         },
-         "gang": {
-          "description": "`admin` workspace only: team ID. A non-numeric value returns `bad-gang`; Available lists and Create a list also check that the team exists."
+          "type": "integer",
+          "description": "Numeric list ID."
          },
          "user": {
-          "description": "Admin workspace: user ID. A non-numeric value returns `bad-user`; Available lists and Create a list also check that the user exists. Team workspace: see above."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the list."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the list."
          }
         },
         "required": [
@@ -1491,16 +1694,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1518,7 +1721,166 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The entry, as in List entries, plus the `added` field: `true` if the entry was added, `false` if an existing one was updated."
+           "description": "An object where `id` is the ID of the deleted list."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 13
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `no-list`, `bad-list`, `bad-user`, `bad-gang`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/blacklist/block.json": {
+   "get": {
+    "operationId": "blacklistBlockGet",
+    "summary": "Add an entry",
+    "description": "Adds one entry to a blacklist. Depending on the list kind, it can block IP addresses and subnets or headers.\n\nReference: references/api-blacklist.md#block",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "user",
+        "gang",
+        "admin"
+       ],
+       "default": "user"
+      }
+     },
+     {
+      "name": "list",
+      "in": "query",
+      "required": true,
+      "description": "Numeric list ID.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "comment",
+      "in": "query",
+      "description": "Comment on the entry (see reason codes), default `0`.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "ttl",
+      "in": "query",
+      "description": "Expiry time of the entry as a Unix timestamp, default `0` - never expires. After this time, the entry is deleted.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "ip",
+      "in": "query",
+      "description": "IP address or any address of the subnet to block. Required for lists of addresses and subnets.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "size",
+      "in": "query",
+      "description": "Subnet size: 8 to 31 for IPv4 and 32 to 128 for IPv6 (we recommend 24 for IPv4 and 64 for IPv6). Required for lists of IPv4 subnets and IPv6 addresses.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "value",
+      "in": "query",
+      "description": "Header content or regular expression, up to 250 characters. Required for header lists.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "type",
+      "in": "query",
+      "description": "Header ID to check. Required for header lists.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "regexp",
+      "in": "query",
+      "description": "Match by regular expression instead of by substring. Write the expression with delimiters, for example `/bot\\d+/i`.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "white",
+      "in": "query",
+      "description": "Create a whitelist rule: block the visit if the header is missing or does not match the given content.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Administrator only: ID of the user who owns the list.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "Administrator only: ID of the team that owns the list.",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The added or updated entry. The fields are described in Entry data."
           }
          }
         },
@@ -1538,7 +1900,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `bad-gang`, `bad-user`, `no-list`, `bad-list`, `locked`, `no-ip`, `no-value`, `bad-size`, `bad-type`, `bad-ip`, `bad-value`, `db`.",
+      "description": "An error. Error codes: `no-list`, `bad-list`, `locked`, `no-ip`, `no-value`, `bad-ip`, `bad-size`, `bad-value`, `bad-type`, `bad-user`, `bad-gang`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1548,13 +1910,11 @@
       }
      }
     }
-   }
-  },
-  "/api/blacklist/remove.json": {
+   },
    "post": {
-    "operationId": "blacklistRemovePost",
-    "summary": "Remove an entry",
-    "description": "Removes one entry. Entries of a locked list (a supplier list or a mirror) cannot be removed. To remove all entries at once, use Clean a list; to remove the list itself, use Delete a list.\n\nReference: references/api-blacklist.md#remove",
+    "operationId": "blacklistBlockPost",
+    "summary": "Add an entry",
+    "description": "Adds one entry to a blacklist. Depending on the list kind, it can block IP addresses and subnets or headers.\n\nReference: references/api-blacklist.md#block",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -1562,21 +1922,60 @@
         "type": "object",
         "properties": {
          "list": {
-          "description": "Required. ID of the list in the current workspace."
+          "type": "integer",
+          "description": "Numeric list ID."
          },
-         "item": {
-          "description": "Required. Entry ID, the `id` field in List entries."
+         "comment": {
+          "type": "integer",
+          "description": "Comment on the entry (see reason codes), default `0`."
          },
-         "gang": {
-          "description": "`admin` workspace only: ID of the team that owns the list."
+         "ttl": {
+          "type": "integer",
+          "description": "Expiry time of the entry as a Unix timestamp, default `0` - never expires. After this time, the entry is deleted."
+         },
+         "ip": {
+          "type": "string",
+          "description": "IP address or any address of the subnet to block. Required for lists of addresses and subnets."
+         },
+         "size": {
+          "type": "integer",
+          "description": "Subnet size: 8 to 31 for IPv4 and 32 to 128 for IPv6 (we recommend 24 for IPv4 and 64 for IPv6). Required for lists of IPv4 subnets and IPv6 addresses."
+         },
+         "value": {
+          "type": "string",
+          "description": "Header content or regular expression, up to 250 characters. Required for header lists."
+         },
+         "type": {
+          "type": "integer",
+          "description": "Header ID to check. Required for header lists."
+         },
+         "regexp": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Match by regular expression instead of by substring. Write the expression with delimiters, for example `/bot\\d+/i`."
+         },
+         "white": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Create a whitelist rule: block the visit if the header is missing or does not match the given content."
          },
          "user": {
-          "description": "`admin` workspace only: ID of the user who owns the list."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the list."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the list."
          }
         },
         "required": [
-         "list",
-         "item"
+         "list"
         ]
        }
       },
@@ -1585,21 +1984,60 @@
         "type": "object",
         "properties": {
          "list": {
-          "description": "Required. ID of the list in the current workspace."
+          "type": "integer",
+          "description": "Numeric list ID."
          },
-         "item": {
-          "description": "Required. Entry ID, the `id` field in List entries."
+         "comment": {
+          "type": "integer",
+          "description": "Comment on the entry (see reason codes), default `0`."
          },
-         "gang": {
-          "description": "`admin` workspace only: ID of the team that owns the list."
+         "ttl": {
+          "type": "integer",
+          "description": "Expiry time of the entry as a Unix timestamp, default `0` - never expires. After this time, the entry is deleted."
+         },
+         "ip": {
+          "type": "string",
+          "description": "IP address or any address of the subnet to block. Required for lists of addresses and subnets."
+         },
+         "size": {
+          "type": "integer",
+          "description": "Subnet size: 8 to 31 for IPv4 and 32 to 128 for IPv6 (we recommend 24 for IPv4 and 64 for IPv6). Required for lists of IPv4 subnets and IPv6 addresses."
+         },
+         "value": {
+          "type": "string",
+          "description": "Header content or regular expression, up to 250 characters. Required for header lists."
+         },
+         "type": {
+          "type": "integer",
+          "description": "Header ID to check. Required for header lists."
+         },
+         "regexp": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Match by regular expression instead of by substring. Write the expression with delimiters, for example `/bot\\d+/i`."
+         },
+         "white": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Create a whitelist rule: block the visit if the header is missing or does not match the given content."
          },
          "user": {
-          "description": "`admin` workspace only: ID of the user who owns the list."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the list."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the list."
          }
         },
         "required": [
-         "list",
-         "item"
+         "list"
         ]
        }
       }
@@ -1609,16 +2047,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1636,7 +2074,109 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Object with the `id` field: the ID of the removed entry."
+           "description": "The added or updated entry. The fields are described in Entry data."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 503,
+          "ip": "12.34.56.0",
+          "size": 24,
+          "to": "12.34.56.255",
+          "comment": 3,
+          "ttl": 0,
+          "added": true
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `no-list`, `bad-list`, `locked`, `no-ip`, `no-value`, `bad-ip`, `bad-size`, `bad-value`, `bad-type`, `bad-user`, `bad-gang`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/blacklist/remove.json": {
+   "get": {
+    "operationId": "blacklistRemoveGet",
+    "summary": "Remove an entry",
+    "description": "Removes one entry from a list by its ID. To find the ID, use the search in List entries.\n\nReference: references/api-blacklist.md#remove",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "user",
+        "gang",
+        "admin"
+       ],
+       "default": "user"
+      }
+     },
+     {
+      "name": "list",
+      "in": "query",
+      "required": true,
+      "description": "Numeric list ID.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "item",
+      "in": "query",
+      "required": true,
+      "description": "Numeric entry ID.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Administrator only: ID of the user who owns the list.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "Administrator only: ID of the team that owns the list.",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "An object where `id` is the ID of the removed entry."
           }
          }
         },
@@ -1650,7 +2190,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `bad-gang`, `bad-user`, `no-list`, `bad-list`, `locked`, `no-item`, `bad-item`, `db`.",
+      "description": "An error. Error codes: `no-list`, `bad-list`, `locked`, `no-item`, `bad-item`, `bad-user`, `bad-gang`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1660,13 +2200,11 @@
       }
      }
     }
-   }
-  },
-  "/api/blacklist/change.json": {
+   },
    "post": {
-    "operationId": "blacklistChangePost",
-    "summary": "Change an entry",
-    "description": "Changes one entry: only the fields you pass change, the rest keep their values. New values are checked the same way as in Add an entry. If you pass none of the entry fields, the entry is returned as is. If the change would make the entry equal to another entry of the list, `duplicate` is returned. Entries of a locked list (a supplier list or a mirror) cannot be changed.\n\nReference: references/api-blacklist.md#change",
+    "operationId": "blacklistRemovePost",
+    "summary": "Remove an entry",
+    "description": "Removes one entry from a list by its ID. To find the ID, use the search in List entries.\n\nReference: references/api-blacklist.md#remove",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -1674,40 +2212,20 @@
         "type": "object",
         "properties": {
          "list": {
-          "description": "Required. ID of the list in the current workspace."
+          "type": "integer",
+          "description": "Numeric list ID."
          },
          "item": {
-          "description": "Required. Entry ID, the `id` field in List entries."
-         },
-         "ip": {
-          "description": "IP addresses, IP networks and IPv6 addresses: the new address or network start, as in Add an entry."
-         },
-         "size": {
-          "description": "IP networks and IPv6 addresses: the new prefix length."
-         },
-         "value": {
-          "description": "Headers: the new header text or regular expression."
-         },
-         "type": {
-          "description": "Headers: the new header ID, see Header IDs."
-         },
-         "regexp": {
-          "description": "Headers: `1` or `0`, as in Add an entry."
-         },
-         "white": {
-          "description": "Headers: `1` or `0`, as in Add an entry."
-         },
-         "comment": {
-          "description": "Reason code, 0 to 255."
-         },
-         "ttl": {
-          "description": "Unix time when the entry expires, or 0 for an entry that never expires."
-         },
-         "gang": {
-          "description": "`admin` workspace only: ID of the team that owns the list."
+          "type": "integer",
+          "description": "Numeric entry ID."
          },
          "user": {
-          "description": "`admin` workspace only: ID of the user who owns the list."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the list."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the list."
          }
         },
         "required": [
@@ -1721,40 +2239,20 @@
         "type": "object",
         "properties": {
          "list": {
-          "description": "Required. ID of the list in the current workspace."
+          "type": "integer",
+          "description": "Numeric list ID."
          },
          "item": {
-          "description": "Required. Entry ID, the `id` field in List entries."
-         },
-         "ip": {
-          "description": "IP addresses, IP networks and IPv6 addresses: the new address or network start, as in Add an entry."
-         },
-         "size": {
-          "description": "IP networks and IPv6 addresses: the new prefix length."
-         },
-         "value": {
-          "description": "Headers: the new header text or regular expression."
-         },
-         "type": {
-          "description": "Headers: the new header ID, see Header IDs."
-         },
-         "regexp": {
-          "description": "Headers: `1` or `0`, as in Add an entry."
-         },
-         "white": {
-          "description": "Headers: `1` or `0`, as in Add an entry."
-         },
-         "comment": {
-          "description": "Reason code, 0 to 255."
-         },
-         "ttl": {
-          "description": "Unix time when the entry expires, or 0 for an entry that never expires."
-         },
-         "gang": {
-          "description": "`admin` workspace only: ID of the team that owns the list."
+          "type": "integer",
+          "description": "Numeric entry ID."
          },
          "user": {
-          "description": "`admin` workspace only: ID of the user who owns the list."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the list."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the list."
          }
         },
         "required": [
@@ -1769,16 +2267,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1796,7 +2294,175 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The updated entry, as in List entries. Unlike Add an entry, there is no `added` field."
+           "description": "An object where `id` is the ID of the removed entry."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 503
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `no-list`, `bad-list`, `locked`, `no-item`, `bad-item`, `bad-user`, `bad-gang`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/blacklist/change.json": {
+   "get": {
+    "operationId": "blacklistChangeGet",
+    "summary": "Change an entry",
+    "description": "Changes one entry of a list by its ID. Pass only the fields you want to change: the others keep their values. The values must meet the same requirements as in Add an entry.\n\nReference: references/api-blacklist.md#change",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "user",
+        "gang",
+        "admin"
+       ],
+       "default": "user"
+      }
+     },
+     {
+      "name": "list",
+      "in": "query",
+      "required": true,
+      "description": "Numeric list ID.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "item",
+      "in": "query",
+      "required": true,
+      "description": "Numeric entry ID.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "comment",
+      "in": "query",
+      "description": "Comment on the entry (see reason codes).",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "ttl",
+      "in": "query",
+      "description": "Expiry time of the entry as a Unix timestamp, `0` - never expires.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "ip",
+      "in": "query",
+      "description": "IP address or any address of the subnet.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "size",
+      "in": "query",
+      "description": "Subnet size.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "value",
+      "in": "query",
+      "description": "Header content or regular expression.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "type",
+      "in": "query",
+      "description": "Header ID to check.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "regexp",
+      "in": "query",
+      "description": "Match by regular expression instead of by substring.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "white",
+      "in": "query",
+      "description": "Make this a whitelist rule: block the visit if the header is missing or does not match the given content.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Administrator only: ID of the user who owns the list.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "Administrator only: ID of the team that owns the list.",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "The updated entry. The fields are described in Entry data."
           }
          }
         },
@@ -1815,7 +2481,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `bad-gang`, `bad-user`, `no-list`, `bad-list`, `locked`, `no-item`, `bad-item`, `bad-size`, `bad-type`, `bad-ip`, `bad-value`, `duplicate`, `db`.",
+      "description": "An error. Error codes: `no-list`, `bad-list`, `locked`, `no-item`, `bad-item`, `bad-ip`, `bad-size`, `bad-value`, `bad-type`, `duplicate`, `bad-user`, `bad-gang`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1825,13 +2491,11 @@
       }
      }
     }
-   }
-  },
-  "/api/blacklist/clean.json": {
+   },
    "post": {
-    "operationId": "blacklistCleanPost",
-    "summary": "Clean a list",
-    "description": "Removes all entries of a list; this cannot be undone. The list itself stays, with its name and settings. A locked list (a supplier list or a mirror) cannot be cleaned: `locked` is returned. To remove the list with its entries, use Delete a list; to remove one entry, use Remove an entry.\n\nReference: references/api-blacklist.md#clean",
+    "operationId": "blacklistChangePost",
+    "summary": "Change an entry",
+    "description": "Changes one entry of a list by its ID. Pass only the fields you want to change: the others keep their values. The values must meet the same requirements as in Add an entry.\n\nReference: references/api-blacklist.md#change",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -1839,17 +2503,65 @@
         "type": "object",
         "properties": {
          "list": {
-          "description": "Required. ID of the list in the current workspace."
+          "type": "integer",
+          "description": "Numeric list ID."
          },
-         "gang": {
-          "description": "`admin` workspace only: ID of the team that owns the list."
+         "item": {
+          "type": "integer",
+          "description": "Numeric entry ID."
+         },
+         "comment": {
+          "type": "integer",
+          "description": "Comment on the entry (see reason codes)."
+         },
+         "ttl": {
+          "type": "integer",
+          "description": "Expiry time of the entry as a Unix timestamp, `0` - never expires."
+         },
+         "ip": {
+          "type": "string",
+          "description": "IP address or any address of the subnet."
+         },
+         "size": {
+          "type": "integer",
+          "description": "Subnet size."
+         },
+         "value": {
+          "type": "string",
+          "description": "Header content or regular expression."
+         },
+         "type": {
+          "type": "integer",
+          "description": "Header ID to check."
+         },
+         "regexp": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Match by regular expression instead of by substring."
+         },
+         "white": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Make this a whitelist rule: block the visit if the header is missing or does not match the given content."
          },
          "user": {
-          "description": "`admin` workspace only: ID of the user who owns the list."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the list."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the list."
          }
         },
         "required": [
-         "list"
+         "list",
+         "item"
         ]
        }
       },
@@ -1858,17 +2570,65 @@
         "type": "object",
         "properties": {
          "list": {
-          "description": "Required. ID of the list in the current workspace."
+          "type": "integer",
+          "description": "Numeric list ID."
          },
-         "gang": {
-          "description": "`admin` workspace only: ID of the team that owns the list."
+         "item": {
+          "type": "integer",
+          "description": "Numeric entry ID."
+         },
+         "comment": {
+          "type": "integer",
+          "description": "Comment on the entry (see reason codes)."
+         },
+         "ttl": {
+          "type": "integer",
+          "description": "Expiry time of the entry as a Unix timestamp, `0` - never expires."
+         },
+         "ip": {
+          "type": "string",
+          "description": "IP address or any address of the subnet."
+         },
+         "size": {
+          "type": "integer",
+          "description": "Subnet size."
+         },
+         "value": {
+          "type": "string",
+          "description": "Header content or regular expression."
+         },
+         "type": {
+          "type": "integer",
+          "description": "Header ID to check."
+         },
+         "regexp": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Match by regular expression instead of by substring."
+         },
+         "white": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Make this a whitelist rule: block the visit if the header is missing or does not match the given content."
          },
          "user": {
-          "description": "`admin` workspace only: ID of the user who owns the list."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the list."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the list."
          }
         },
         "required": [
-         "list"
+         "list",
+         "item"
         ]
        }
       }
@@ -1878,16 +2638,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1905,7 +2665,99 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Object with the fields `id`, the list ID, and `del`, the number of removed entries, 0 for an empty list."
+           "description": "The updated entry. The fields are described in Entry data."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 503,
+          "ip": "12.34.56.0",
+          "size": 24,
+          "to": "12.34.56.255",
+          "comment": 7,
+          "ttl": 1893456000
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `no-list`, `bad-list`, `locked`, `no-item`, `bad-item`, `bad-ip`, `bad-size`, `bad-value`, `bad-type`, `duplicate`, `bad-user`, `bad-gang`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/blacklist/clean.json": {
+   "get": {
+    "operationId": "blacklistCleanGet",
+    "summary": "Clear a list",
+    "description": "Deletes all entries of a list but keeps the list and its settings. Deleted entries cannot be restored, so we recommend saving them with export first.\n\nReference: references/api-blacklist.md#clean",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "user",
+        "gang",
+        "admin"
+       ],
+       "default": "user"
+      }
+     },
+     {
+      "name": "list",
+      "in": "query",
+      "required": true,
+      "description": "Numeric list ID.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Administrator only: ID of the user who owns the list.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "Administrator only: ID of the team that owns the list.",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "An object where `id` is the list ID and `del` is the number of deleted entries."
           }
          }
         },
@@ -1920,7 +2772,116 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `bad-gang`, `bad-user`, `no-list`, `bad-list`, `locked`, `db`.",
+      "description": "An error. Error codes: `no-list`, `bad-list`, `locked`, `bad-user`, `bad-gang`.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "blacklistCleanPost",
+    "summary": "Clear a list",
+    "description": "Deletes all entries of a list but keeps the list and its settings. Deleted entries cannot be restored, so we recommend saving them with export first.\n\nReference: references/api-blacklist.md#clean",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "list": {
+          "type": "integer",
+          "description": "Numeric list ID."
+         },
+         "user": {
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the list."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the list."
+         }
+        },
+        "required": [
+         "list"
+        ]
+       }
+      },
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "list": {
+          "type": "integer",
+          "description": "Numeric list ID."
+         },
+         "user": {
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the list."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the list."
+         }
+        },
+        "required": [
+         "list"
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "user",
+        "gang",
+        "admin"
+       ],
+       "default": "user"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
+          },
+          "data": {
+           "description": "An object where `id` is the list ID and `del` is the number of deleted entries."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 13,
+          "del": 150
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error. Error codes: `no-list`, `bad-list`, `locked`, `bad-user`, `bad-gang`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1936,7 +2897,7 @@
    "post": {
     "operationId": "blacklistImportPost",
     "summary": "Import entries",
-    "description": "Merges the entries of a CSV file into a list. Import never deletes entries: entries from the file are updated or added, and the other entries of the list stay as they are. A locked list (a supplier list or a mirror) cannot be imported into. To replace the whole content of a list, empty it first with Clean a list, or set up a file mirror in Edit a list.\n\nMethod: POST with `Content-Type: multipart/form-data`. Send the CSV file in the `import` field, and `list` in the query string or in the form.\n\nReference: references/api-blacklist.md#import",
+    "description": "Adds entries from a CSV file to a list. Matching entries are updated, and the other entries in the list are kept. To replace the contents of the list completely, clear it first.\n\nReference: references/api-blacklist.md#import",
     "requestBody": {
      "content": {
       "multipart/form-data": {
@@ -1944,16 +2905,21 @@
         "type": "object",
         "properties": {
          "list": {
-          "description": "Required. ID of the list in the current workspace."
+          "type": "integer",
+          "description": "Numeric list ID."
          },
          "import": {
-          "description": "Required. The CSV file, format below."
-         },
-         "gang": {
-          "description": "`admin` workspace only: ID of the team that owns the list."
+          "type": "string",
+          "format": "binary",
+          "description": "CSV file with entries."
          },
          "user": {
-          "description": "`admin` workspace only: ID of the user who owns the list."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the list."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the list."
          }
         },
         "required": [
@@ -1968,16 +2934,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1995,7 +2961,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Import totals, fields below."
+           "description": "Import results, the fields are listed below."
           }
          }
         },
@@ -2013,7 +2979,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `bad-gang`, `bad-user`, `no-list`, `bad-list`, `locked`, `limit`, `no-file`, `bad-file`, `db`.",
+      "description": "An error. Error codes: `no-list`, `bad-list`, `locked`, `no-file`, `bad-file`, `limit`, `bad-user`, `bad-gang`.",
       "content": {
        "application/json": {
         "schema": {
@@ -2029,51 +2995,57 @@
    "get": {
     "operationId": "blacklistExportGet",
     "summary": "Export entries",
-    "description": "Downloads all entries of a list as a CSV file. The extension in the address does not change the response: it is always a file, not JSON. Any list of the current workspace can be exported, locked ones included. The file has no line of column headers and no paging, and the order of lines is not guaranteed. The format is the one Import entries reads and a mirrored file must have.\n\nReference: references/api-blacklist.md#export",
+    "description": "Downloads all entries of a list as a CSV file. You can load this file into another list of the same kind with import.\n\nReference: references/api-blacklist.md#export",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "list",
       "in": "query",
       "required": true,
-      "description": "Required. ID of the list in the current workspace.",
-      "schema": {}
-     },
-     {
-      "name": "gang",
-      "in": "query",
-      "description": "`admin` workspace only: ID of the team that owns the list.",
-      "schema": {}
+      "description": "Numeric list ID.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "user",
       "in": "query",
-      "description": "`admin` workspace only: ID of the user who owns the list.",
-      "schema": {}
+      "description": "Administrator only: ID of the user who owns the list.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "Administrator only: ID of the team that owns the list.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
      "200": {
-      "description": "The response or the file the reference describes.",
+      "description": "The file `filter-net-13.csv`; a failure answers with the JSON error.",
       "content": {
        "*/*": {}
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `bad-gang`, `bad-user`, `no-list`, `bad-list`.",
+      "description": "An error. Error codes: `no-list`, `bad-list`, `bad-user`, `bad-gang`.",
       "content": {
        "application/json": {
         "schema": {
@@ -2087,7 +3059,7 @@
    "post": {
     "operationId": "blacklistExportPost",
     "summary": "Export entries",
-    "description": "Downloads all entries of a list as a CSV file. The extension in the address does not change the response: it is always a file, not JSON. Any list of the current workspace can be exported, locked ones included. The file has no line of column headers and no paging, and the order of lines is not guaranteed. The format is the one Import entries reads and a mirrored file must have.\n\nReference: references/api-blacklist.md#export",
+    "description": "Downloads all entries of a list as a CSV file. You can load this file into another list of the same kind with import.\n\nReference: references/api-blacklist.md#export",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -2095,13 +3067,16 @@
         "type": "object",
         "properties": {
          "list": {
-          "description": "Required. ID of the list in the current workspace."
-         },
-         "gang": {
-          "description": "`admin` workspace only: ID of the team that owns the list."
+          "type": "integer",
+          "description": "Numeric list ID."
          },
          "user": {
-          "description": "`admin` workspace only: ID of the user who owns the list."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the list."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the list."
          }
         },
         "required": [
@@ -2114,13 +3089,16 @@
         "type": "object",
         "properties": {
          "list": {
-          "description": "Required. ID of the list in the current workspace."
-         },
-         "gang": {
-          "description": "`admin` workspace only: ID of the team that owns the list."
+          "type": "integer",
+          "description": "Numeric list ID."
          },
          "user": {
-          "description": "`admin` workspace only: ID of the user who owns the list."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the list."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the list."
          }
         },
         "required": [
@@ -2134,27 +3112,27 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
      "200": {
-      "description": "The response or the file the reference describes.",
+      "description": "The file `filter-net-13.csv`; a failure answers with the JSON error.",
       "content": {
        "*/*": {}
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `bad-gang`, `bad-user`, `no-list`, `bad-list`.",
+      "description": "An error. Error codes: `no-list`, `bad-list`, `bad-user`, `bad-gang`.",
       "content": {
        "application/json": {
         "schema": {

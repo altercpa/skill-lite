@@ -3,7 +3,7 @@
  "info": {
   "title": "AlterCPA Lite API: adv",
   "version": "1.0.0",
-  "description": "Generated from the reference pages. A parameter without a type has none stated there; nested response fields are described only in the reference. Outside /api a failure may come with HTTP status 200: read `status` and `error`."
+  "description": "Generated from the reference pages. Nested response fields and the error codes common to all functions are described only in the references. Outside /api a failure may come with HTTP status 200: read `status` and `error`."
  },
  "servers": [
   {
@@ -26,21 +26,21 @@
    "get": {
     "operationId": "advTypesGet",
     "summary": "Connector types",
-    "description": "Returns the connectors the tracker imports expenses through: the type code and the name. The other functions take the type code in the `type` parameter. The list is the same for everyone; the names come in the interface language of the token's owner, sorted by name. Here `scope` only checks that you have access to the workspace.\n\nReference: references/api-adv.md#types",
+    "description": "The function returns the list of ad networks and analytics systems that the ad spend import works with. Pass the character code of a network in the `type` parameter of other functions. The keys and settings of each network are described in the connector reference.\n\nReference: references/api-adv.md#types",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -58,7 +58,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Connector names keyed by type code, see the list below."
+           "description": "Array of names, the key is the character code of the connector type."
           }
          }
         },
@@ -82,7 +82,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -96,21 +96,21 @@
    "post": {
     "operationId": "advTypesPost",
     "summary": "Connector types",
-    "description": "Returns the connectors the tracker imports expenses through: the type code and the name. The other functions take the type code in the `type` parameter. The list is the same for everyone; the names come in the interface language of the token's owner, sorted by name. Here `scope` only checks that you have access to the workspace.\n\nReference: references/api-adv.md#types",
+    "description": "The function returns the list of ad networks and analytics systems that the ad spend import works with. Pass the character code of a network in the `type` parameter of other functions. The keys and settings of each network are described in the connector reference.\n\nReference: references/api-adv.md#types",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -128,7 +128,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Connector names keyed by type code, see the list below."
+           "description": "Array of names, the key is the character code of the connector type."
           }
          }
         },
@@ -152,7 +152,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -167,22 +167,22 @@
   "/api/adv/tags.json": {
    "get": {
     "operationId": "advTagsGet",
-    "summary": "Spend matching tags",
-    "description": "Returns the click fields that can hold the ad ID. These are the values of the integration's `field` setting.\n\nReference: references/api-adv.md#tags",
+    "summary": "Tags for matching ad spend",
+    "description": "The function returns the list of click tags that can hold the ad, ad set or campaign ID. Pass the number of a tag in this list, starting from `0`, in the `field` parameter when you edit an integration.\n\nReference: references/api-adv.md#tags",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -200,7 +200,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Field names. The position in the list is the `field` value, counting from `0`."
+           "description": "Array of tag names."
           }
          }
         },
@@ -223,7 +223,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -236,22 +236,22 @@
    },
    "post": {
     "operationId": "advTagsPost",
-    "summary": "Spend matching tags",
-    "description": "Returns the click fields that can hold the ad ID. These are the values of the integration's `field` setting.\n\nReference: references/api-adv.md#tags",
+    "summary": "Tags for matching ad spend",
+    "description": "The function returns the list of click tags that can hold the ad, ad set or campaign ID. Pass the number of a tag in this list, starting from `0`, in the `field` parameter when you edit an integration.\n\nReference: references/api-adv.md#tags",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -269,7 +269,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Field names. The position in the list is the `field` value, counting from `0`."
+           "description": "Array of tag names."
           }
          }
         },
@@ -292,7 +292,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -307,60 +307,70 @@
   "/api/adv/list.json": {
    "get": {
     "operationId": "advListGet",
-    "summary": "Integrations list",
-    "description": "Returns the integrations of the workspace, filtered and paginated. An integration must match every filter passed. Active integrations come first, then the rest, each group sorted by name.\n\nReference: references/api-adv.md#list",
+    "summary": "Integration list",
+    "description": "The function returns the list of integrations with the time of the last and the next check. Enabled integrations come first, then disabled ones, sorted by name within each group.\n\nReference: references/api-adv.md#list",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
-     },
-     {
-      "name": "user",
-      "in": "query",
-      "description": "For `scope=admin`: only this user's integrations.",
-      "schema": {}
-     },
-     {
-      "name": "gang",
-      "in": "query",
-      "description": "For `scope=admin`: only this team's integrations. With both `user` and `gang`, an integration must match both.",
-      "schema": {}
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "type",
       "in": "query",
-      "description": "Connector type code, case-insensitive. An unknown code is ignored and no filter is applied.",
-      "schema": {}
+      "description": "Character code of the connector type.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "search",
       "in": "query",
-      "description": "Search by integration name. Every word must be found, part of a word is enough. A query shorter than two characters is ignored.",
-      "schema": {}
-     },
-     {
-      "name": "page",
-      "in": "query",
-      "description": "Page number, starting from `1`. Default: `1`.",
+      "description": "Search by words in the integration name, at least two characters.",
       "schema": {
-       "type": "integer"
+       "type": "string"
       }
      },
      {
       "name": "show",
       "in": "query",
-      "description": "Page size. Default: `0`, all records at once; `page` then has no effect.",
-      "schema": {}
+      "description": "Number of integrations per page, all of them by default.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "description": "Page number, `1` by default. Works together with `show`.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Administrator only: ID of the user whose integrations you need.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "Administrator only: ID of the team whose integrations you need.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -378,16 +388,16 @@
            "description": "Error code, only when `status` is `error`."
           },
           "total": {
-           "description": "How many integrations match the filters, across all pages."
+           "description": "Total number of integrations that match the request."
           },
           "page": {
-           "description": "Current page."
+           "description": "Page number."
           },
           "show": {
-           "description": "Page size."
+           "description": "Number of integrations per page, `0` - all are shown."
           },
           "data": {
-           "description": "Integrations keyed by their IDs. An empty array if nothing is found."
+           "description": "Array of integrations, the key is the integration ID. The fields are described below."
           }
          }
         },
@@ -421,7 +431,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -434,32 +444,37 @@
    },
    "post": {
     "operationId": "advListPost",
-    "summary": "Integrations list",
-    "description": "Returns the integrations of the workspace, filtered and paginated. An integration must match every filter passed. Active integrations come first, then the rest, each group sorted by name.\n\nReference: references/api-adv.md#list",
+    "summary": "Integration list",
+    "description": "The function returns the list of integrations with the time of the last and the next check. Enabled integrations come first, then disabled ones, sorted by name within each group.\n\nReference: references/api-adv.md#list",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
        "schema": {
         "type": "object",
         "properties": {
-         "user": {
-          "description": "For `scope=admin`: only this user's integrations."
-         },
-         "gang": {
-          "description": "For `scope=admin`: only this team's integrations. With both `user` and `gang`, an integration must match both."
-         },
          "type": {
-          "description": "Connector type code, case-insensitive. An unknown code is ignored and no filter is applied."
+          "type": "string",
+          "description": "Character code of the connector type."
          },
          "search": {
-          "description": "Search by integration name. Every word must be found, part of a word is enough. A query shorter than two characters is ignored."
+          "type": "string",
+          "description": "Search by words in the integration name, at least two characters."
+         },
+         "show": {
+          "type": "integer",
+          "description": "Number of integrations per page, all of them by default."
          },
          "page": {
           "type": "integer",
-          "description": "Page number, starting from `1`. Default: `1`."
+          "description": "Page number, `1` by default. Works together with `show`."
          },
-         "show": {
-          "description": "Page size. Default: `0`, all records at once; `page` then has no effect."
+         "user": {
+          "type": "integer",
+          "description": "Administrator only: ID of the user whose integrations you need."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team whose integrations you need."
          }
         }
        }
@@ -468,24 +483,29 @@
        "schema": {
         "type": "object",
         "properties": {
-         "user": {
-          "description": "For `scope=admin`: only this user's integrations."
-         },
-         "gang": {
-          "description": "For `scope=admin`: only this team's integrations. With both `user` and `gang`, an integration must match both."
-         },
          "type": {
-          "description": "Connector type code, case-insensitive. An unknown code is ignored and no filter is applied."
+          "type": "string",
+          "description": "Character code of the connector type."
          },
          "search": {
-          "description": "Search by integration name. Every word must be found, part of a word is enough. A query shorter than two characters is ignored."
+          "type": "string",
+          "description": "Search by words in the integration name, at least two characters."
+         },
+         "show": {
+          "type": "integer",
+          "description": "Number of integrations per page, all of them by default."
          },
          "page": {
           "type": "integer",
-          "description": "Page number, starting from `1`. Default: `1`."
+          "description": "Page number, `1` by default. Works together with `show`."
          },
-         "show": {
-          "description": "Page size. Default: `0`, all records at once; `page` then has no effect."
+         "user": {
+          "type": "integer",
+          "description": "Administrator only: ID of the user whose integrations you need."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team whose integrations you need."
          }
         }
        }
@@ -496,16 +516,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -523,16 +543,16 @@
            "description": "Error code, only when `status` is `error`."
           },
           "total": {
-           "description": "How many integrations match the filters, across all pages."
+           "description": "Total number of integrations that match the request."
           },
           "page": {
-           "description": "Current page."
+           "description": "Page number."
           },
           "show": {
-           "description": "Page size."
+           "description": "Number of integrations per page, `0` - all are shown."
           },
           "data": {
-           "description": "Integrations keyed by their IDs. An empty array if nothing is found."
+           "description": "Array of integrations, the key is the integration ID. The fields are described below."
           }
          }
         },
@@ -566,7 +586,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -582,28 +602,30 @@
    "get": {
     "operationId": "advFormGet",
     "summary": "Integration form",
-    "description": "Returns in one call everything needed for the edit form of an integration: the saved fields, the connector settings and the reference lists for the drop-downs. Credentials come in clear text, as saved.\n\nReference: references/api-adv.md#form",
+    "description": "The function returns all settings of an integration together with the descriptions of the fields and the choices. This data is enough to build your own edit form.\n\nReference: references/api-adv.md#form",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "adv",
       "in": "query",
       "required": true,
-      "description": "Required. Integration ID.",
-      "schema": {}
+      "description": "Numeric integration ID.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -621,10 +643,10 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The integration and the descriptions of its connector settings, fields below."
+           "description": "Integration settings, the fields are described below."
           },
           "dataset": {
-           "description": "Reference lists for the form, fields below."
+           "description": "Choices for the form, the fields are described below."
           }
          }
         },
@@ -680,7 +702,7 @@
             "value": ""
            }
           ],
-          "desc": "To integrate with Facebook directly, provide your API token. Register on developers.facebook.com, create an application like Other - Business. After creation, go to the Marketing API, in the Tools section, check all the boxes and click Get Token. The recommended review period is yesterday and today. The recommended check frequency is three times a day."
+          "desc": "To integrate with Facebook directly, provide your API token. Register on developers.facebook.com, create an application like Other - Business. After creation, go to the Marketing API, in the Tools section, check all the boxes and click Get Token. The recommended review period is yesterday and today. The recommended check frequency is three times a day. You can specify a list of account IDs for which you want to display statistics. Accounts are separated by commas. If no accounts are specified, the statistics are downloaded for all accounts."
          },
          "dataset": {
           "auths": [
@@ -719,7 +741,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`.",
+      "description": "An error. Error codes: `no-id`, `not-found`, `access`.",
       "content": {
        "application/json": {
         "schema": {
@@ -733,7 +755,7 @@
    "post": {
     "operationId": "advFormPost",
     "summary": "Integration form",
-    "description": "Returns in one call everything needed for the edit form of an integration: the saved fields, the connector settings and the reference lists for the drop-downs. Credentials come in clear text, as saved.\n\nReference: references/api-adv.md#form",
+    "description": "The function returns all settings of an integration together with the descriptions of the fields and the choices. This data is enough to build your own edit form.\n\nReference: references/api-adv.md#form",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -741,7 +763,8 @@
         "type": "object",
         "properties": {
          "adv": {
-          "description": "Required. Integration ID."
+          "type": "integer",
+          "description": "Numeric integration ID."
          }
         },
         "required": [
@@ -754,7 +777,8 @@
         "type": "object",
         "properties": {
          "adv": {
-          "description": "Required. Integration ID."
+          "type": "integer",
+          "description": "Numeric integration ID."
          }
         },
         "required": [
@@ -768,16 +792,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -795,10 +819,10 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The integration and the descriptions of its connector settings, fields below."
+           "description": "Integration settings, the fields are described below."
           },
           "dataset": {
-           "description": "Reference lists for the form, fields below."
+           "description": "Choices for the form, the fields are described below."
           }
          }
         },
@@ -854,7 +878,7 @@
             "value": ""
            }
           ],
-          "desc": "To integrate with Facebook directly, provide your API token. Register on developers.facebook.com, create an application like Other - Business. After creation, go to the Marketing API, in the Tools section, check all the boxes and click Get Token. The recommended review period is yesterday and today. The recommended check frequency is three times a day."
+          "desc": "To integrate with Facebook directly, provide your API token. Register on developers.facebook.com, create an application like Other - Business. After creation, go to the Marketing API, in the Tools section, check all the boxes and click Get Token. The recommended review period is yesterday and today. The recommended check frequency is three times a day. You can specify a list of account IDs for which you want to display statistics. Accounts are separated by commas. If no accounts are specified, the statistics are downloaded for all accounts."
          },
          "dataset": {
           "auths": [
@@ -893,7 +917,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`.",
+      "description": "An error. Error codes: `no-id`, `not-found`, `access`.",
       "content": {
        "application/json": {
         "schema": {
@@ -908,47 +932,55 @@
   "/api/adv/add.json": {
    "get": {
     "operationId": "advAddGet",
-    "summary": "Create integration",
-    "description": "Creates an integration with just a connector type and a name. Pass the credentials, schedule and settings later to Edit integration; the form shows which of them the connector needs.\n\nReference: references/api-adv.md#add",
+    "summary": "Create an integration",
+    "description": "The function creates an integration with the chosen ad network. A new integration is turned off and has no access keys: set them and turn the integration on with the edit function. You cannot change the connector type after creation.\n\nReference: references/api-adv.md#add",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions. It decides the owner: the token's owner, the team lead's team or, for `admin`, the user or team given below."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "type",
       "in": "query",
       "required": true,
-      "description": "Required. Connector type code, see Connector types. Case-insensitive.",
-      "schema": {}
+      "description": "Character code of the connector type.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "name",
       "in": "query",
-      "description": "Integration name, up to 100 characters; longer names are cut. An empty name is saved too.",
-      "schema": {}
+      "description": "Integration name, up to 100 characters.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "user",
       "in": "query",
-      "description": "For `scope=admin`: the owner of the new integration.",
-      "schema": {}
+      "description": "Administrator only: ID of the user who will own the integration.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "gang",
       "in": "query",
-      "description": "For `scope=admin`: the team that owns the new integration. If both `user` and `gang` are passed, the team owns it.",
-      "schema": {}
+      "description": "Administrator only: ID of the team that will own the integration.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -966,7 +998,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The new integration, fields below."
+           "description": "The created integration, the fields are described below."
           }
          }
         },
@@ -982,7 +1014,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `bad-type`, `no-user`, `db`.",
+      "description": "An error. Error codes: `bad-type`, `no-user`, `db`.",
       "content": {
        "application/json": {
         "schema": {
@@ -995,8 +1027,8 @@
    },
    "post": {
     "operationId": "advAddPost",
-    "summary": "Create integration",
-    "description": "Creates an integration with just a connector type and a name. Pass the credentials, schedule and settings later to Edit integration; the form shows which of them the connector needs.\n\nReference: references/api-adv.md#add",
+    "summary": "Create an integration",
+    "description": "The function creates an integration with the chosen ad network. A new integration is turned off and has no access keys: set them and turn the integration on with the edit function. You cannot change the connector type after creation.\n\nReference: references/api-adv.md#add",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -1004,16 +1036,20 @@
         "type": "object",
         "properties": {
          "type": {
-          "description": "Required. Connector type code, see Connector types. Case-insensitive."
+          "type": "string",
+          "description": "Character code of the connector type."
          },
          "name": {
-          "description": "Integration name, up to 100 characters; longer names are cut. An empty name is saved too."
+          "type": "string",
+          "description": "Integration name, up to 100 characters."
          },
          "user": {
-          "description": "For `scope=admin`: the owner of the new integration."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who will own the integration."
          },
          "gang": {
-          "description": "For `scope=admin`: the team that owns the new integration. If both `user` and `gang` are passed, the team owns it."
+          "type": "integer",
+          "description": "Administrator only: ID of the team that will own the integration."
          }
         },
         "required": [
@@ -1026,16 +1062,20 @@
         "type": "object",
         "properties": {
          "type": {
-          "description": "Required. Connector type code, see Connector types. Case-insensitive."
+          "type": "string",
+          "description": "Character code of the connector type."
          },
          "name": {
-          "description": "Integration name, up to 100 characters; longer names are cut. An empty name is saved too."
+          "type": "string",
+          "description": "Integration name, up to 100 characters."
          },
          "user": {
-          "description": "For `scope=admin`: the owner of the new integration."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who will own the integration."
          },
          "gang": {
-          "description": "For `scope=admin`: the team that owns the new integration. If both `user` and `gang` are passed, the team owns it."
+          "type": "integer",
+          "description": "Administrator only: ID of the team that will own the integration."
          }
         },
         "required": [
@@ -1049,16 +1089,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions. It decides the owner: the token's owner, the team lead's team or, for `admin`, the user or team given below."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1076,7 +1116,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The new integration, fields below."
+           "description": "The created integration, the fields are described below."
           }
          }
         },
@@ -1092,7 +1132,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `bad-type`, `no-user`, `db`.",
+      "description": "An error. Error codes: `bad-type`, `no-user`, `db`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1107,113 +1147,307 @@
   "/api/adv/edit.json": {
    "get": {
     "operationId": "advEditGet",
-    "summary": "Edit integration",
-    "description": "Changes any part of an integration: the common fields, `status` included, and the connector settings. Every parameter except `adv` is optional, and only the ones you pass are saved. An explicit `0` or an empty string counts as passed. If the request has no known parameter, nothing changes and the function returns the integration as it is.\n\nAlso: connector settings: Names from `fields` in the form, for example `facebook_mode`. Pass the whole set, see above.\n\nReference: references/api-adv.md#edit",
+    "summary": "Edit an integration",
+    "description": "The function changes the settings of an integration and turns it on and off. Pass only the parameters you want to change, the others keep their values. The exception is the connector settings: they are always saved as a set.\n\nReference: references/api-adv.md#edit",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "adv",
       "in": "query",
       "required": true,
-      "description": "Required. Integration ID.",
-      "schema": {}
+      "description": "Numeric integration ID.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "status",
       "in": "query",
-      "description": "`0` or an empty value disables the integration; `1` or any other value enables it, even the text `false`.",
-      "schema": {}
+      "description": "Turn the integration on.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
      },
      {
       "name": "name",
       "in": "query",
       "description": "Integration name, up to 100 characters.",
-      "schema": {}
-     },
-     {
-      "name": "url",
-      "in": "query",
-      "description": "Credential: address.",
-      "schema": {}
-     },
-     {
-      "name": "login",
-      "in": "query",
-      "description": "Credential: login.",
-      "schema": {}
-     },
-     {
-      "name": "pass",
-      "in": "query",
-      "description": "Credential: password.",
-      "schema": {}
-     },
-     {
-      "name": "user",
-      "in": "query",
-      "description": "Credential: user or account ID.",
-      "schema": {}
-     },
-     {
-      "name": "api",
-      "in": "query",
-      "description": "Credential: API key or token.",
-      "schema": {}
-     },
-     {
-      "name": "key",
-      "in": "query",
-      "description": "Credential: secret key.",
-      "schema": {}
-     },
-     {
-      "name": "period",
-      "in": "query",
-      "description": "Report period, `0` to `4`, see the form.",
-      "schema": {}
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "repeat",
       "in": "query",
-      "description": "Check frequency, `0` to `5`, see the form.",
-      "schema": {}
+      "description": "Check frequency, `0` for a new integration.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
-      "name": "unique",
+      "name": "period",
       "in": "query",
-      "description": "`1` - expenses go to unique clicks only, `0` - to all clicks. An empty value counts as `0`, any other one as `1`, even the text `false`.",
-      "schema": {}
+      "description": "Period to download ad spend for, `0` for a new integration.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
-      "name": "valid",
+      "name": "url",
       "in": "query",
-      "description": "`1` - expenses go to target clicks only, `0` - to all clicks. An empty value counts as `0`, any other one as `1`, even the text `false`.",
-      "schema": {}
+      "description": "Service address.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
-      "name": "source",
+      "name": "login",
       "in": "query",
-      "description": "Expenses go only to clicks with this `utm_source`, up to 250 characters. Empty - to all clicks.",
-      "schema": {}
+      "description": "Login.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "pass",
+      "in": "query",
+      "description": "Password.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "ID of the user or account in the ad network.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "api",
+      "in": "query",
+      "description": "API key or token of the ad network.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "key",
+      "in": "query",
+      "description": "Secret key.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "field",
       "in": "query",
-      "description": "The click field that holds the ad ID, `0` to `9`, see Spend matching tags.",
-      "schema": {}
+      "description": "Number of the tag in which you pass the ad, ad set or campaign ID. `0` for a new integration - the UTM Content tag.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "source",
+      "in": "query",
+      "description": "Assign ad spend only to clicks with this UTM Source tag, up to 250 characters. An empty string - any tag.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "unique",
+      "in": "query",
+      "description": "Assign ad spend to unique clicks only, `1` for a new integration.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "valid",
+      "in": "query",
+      "description": "Assign ad spend only to clicks that passed the filters, `1` for a new integration.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "facebook_mode",
+      "in": "query",
+      "description": "Facebook settings.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "facebook_proxy",
+      "in": "query",
+      "description": "Facebook settings.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "facebook_pauth",
+      "in": "query",
+      "description": "Facebook settings.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "tiktok_mode",
+      "in": "query",
+      "description": "TikTok Ads settings.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "tiktok_accs",
+      "in": "query",
+      "description": "TikTok Ads settings.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "tiktok_proxy",
+      "in": "query",
+      "description": "TikTok Ads settings.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "tiktok_pauth",
+      "in": "query",
+      "description": "TikTok Ads settings.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "bigo_mode",
+      "in": "query",
+      "description": "BIGO Ads settings.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "bigo_refresh",
+      "in": "query",
+      "description": "BIGO Ads settings.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "dolphin_type",
+      "in": "query",
+      "description": "Dolphin and Dolphin Cloud settings.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "dolphin_cur",
+      "in": "query",
+      "description": "Dolphin and Dolphin Cloud settings.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "fbtool_mode",
+      "in": "query",
+      "description": "FBtool settings.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "fbtool_ast",
+      "in": "query",
+      "description": "FBtool settings.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "fbtool_accs",
+      "in": "query",
+      "description": "FBtool settings.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "mixadvert_mode",
+      "in": "query",
+      "description": "MixAdvert setting.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "luckyads_mode",
+      "in": "query",
+      "description": "LuckyAds settings.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "luckyads_cur",
+      "in": "query",
+      "description": "LuckyAds settings.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "vk_mode",
+      "in": "query",
+      "description": "VKontakte settings.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "vk_reset",
+      "in": "query",
+      "description": "VKontakte settings.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -1231,7 +1465,10 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The integration after the change, fields below."
+           "description": "Integration settings, the fields are described below."
+          },
+          "dataset": {
+           "description": "Choices for the form, the fields are described below."
           }
          }
         },
@@ -1259,14 +1496,74 @@
            "mode": 0,
            "proxy": "",
            "pauth": ""
-          }
+          },
+          "fields": [
+           {
+            "type": "select",
+            "name": "facebook_mode",
+            "head": "Contains",
+            "value": 0,
+            "options": [
+             "ID of ad",
+             "ID of adset",
+             "ID of campaign"
+            ]
+           },
+           {
+            "type": "text",
+            "name": "facebook_proxy",
+            "head": "Proxy for requests",
+            "descr": "Specify the protocol, IP address and port, for example: socks5://1.2.3.4:56",
+            "value": ""
+           },
+           {
+            "type": "text",
+            "name": "facebook_pauth",
+            "head": "Proxy authorization",
+            "descr": "Specify the login and password separated by a colon, for example: user:pass",
+            "value": ""
+           }
+          ],
+          "desc": "To integrate with Facebook directly, provide your API token. Register on developers.facebook.com, create an application like Other - Business. After creation, go to the Marketing API, in the Tools section, check all the boxes and click Get Token. The recommended review period is yesterday and today. The recommended check frequency is three times a day. You can specify a list of account IDs for which you want to display statistics. Accounts are separated by commas. If no accounts are specified, the statistics are downloaded for all accounts."
+         },
+         "dataset": {
+          "auths": [
+           "api"
+          ],
+          "tags": [
+           "utm_content",
+           "utm_term",
+           "utm_medium",
+           "utm_campaign",
+           "utm_source",
+           "domain",
+           "subid",
+           "flow",
+           "way",
+           "customer"
+          ],
+          "repeats": [
+           "Once a day",
+           "Each hour",
+           "Once 3 hours",
+           "Twice a day",
+           "3 times per day",
+           "Once 3 days"
+          ],
+          "periods": [
+           "Today",
+           "Yesterday",
+           "Today and yesterday",
+           "3 days",
+           "1 week"
+          ]
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `db`.",
+      "description": "An error. Error codes: `no-id`, `not-found`, `access`, `db`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1279,8 +1576,8 @@
    },
    "post": {
     "operationId": "advEditPost",
-    "summary": "Edit integration",
-    "description": "Changes any part of an integration: the common fields, `status` included, and the connector settings. Every parameter except `adv` is optional, and only the ones you pass are saved. An explicit `0` or an empty string counts as passed. If the request has no known parameter, nothing changes and the function returns the integration as it is.\n\nAlso: connector settings: Names from `fields` in the form, for example `facebook_mode`. Pass the whole set, see above.\n\nReference: references/api-adv.md#edit",
+    "summary": "Edit an integration",
+    "description": "The function changes the settings of an integration and turns it on and off. Pass only the parameters you want to change, the others keep their values. The exception is the connector settings: they are always saved as a set.\n\nReference: references/api-adv.md#edit",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -1288,49 +1585,152 @@
         "type": "object",
         "properties": {
          "adv": {
-          "description": "Required. Integration ID."
+          "type": "integer",
+          "description": "Numeric integration ID."
          },
          "status": {
-          "description": "`0` or an empty value disables the integration; `1` or any other value enables it, even the text `false`."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Turn the integration on."
          },
          "name": {
+          "type": "string",
           "description": "Integration name, up to 100 characters."
          },
-         "url": {
-          "description": "Credential: address."
-         },
-         "login": {
-          "description": "Credential: login."
-         },
-         "pass": {
-          "description": "Credential: password."
-         },
-         "user": {
-          "description": "Credential: user or account ID."
-         },
-         "api": {
-          "description": "Credential: API key or token."
-         },
-         "key": {
-          "description": "Credential: secret key."
+         "repeat": {
+          "type": "integer",
+          "description": "Check frequency, `0` for a new integration."
          },
          "period": {
-          "description": "Report period, `0` to `4`, see the form."
+          "type": "integer",
+          "description": "Period to download ad spend for, `0` for a new integration."
          },
-         "repeat": {
-          "description": "Check frequency, `0` to `5`, see the form."
+         "url": {
+          "type": "string",
+          "description": "Service address."
          },
-         "unique": {
-          "description": "`1` - expenses go to unique clicks only, `0` - to all clicks. An empty value counts as `0`, any other one as `1`, even the text `false`."
+         "login": {
+          "type": "string",
+          "description": "Login."
          },
-         "valid": {
-          "description": "`1` - expenses go to target clicks only, `0` - to all clicks. An empty value counts as `0`, any other one as `1`, even the text `false`."
+         "pass": {
+          "type": "string",
+          "description": "Password."
          },
-         "source": {
-          "description": "Expenses go only to clicks with this `utm_source`, up to 250 characters. Empty - to all clicks."
+         "user": {
+          "type": "string",
+          "description": "ID of the user or account in the ad network."
+         },
+         "api": {
+          "type": "string",
+          "description": "API key or token of the ad network."
+         },
+         "key": {
+          "type": "string",
+          "description": "Secret key."
          },
          "field": {
-          "description": "The click field that holds the ad ID, `0` to `9`, see Spend matching tags."
+          "type": "integer",
+          "description": "Number of the tag in which you pass the ad, ad set or campaign ID. `0` for a new integration - the UTM Content tag."
+         },
+         "source": {
+          "type": "string",
+          "description": "Assign ad spend only to clicks with this UTM Source tag, up to 250 characters. An empty string - any tag."
+         },
+         "unique": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Assign ad spend to unique clicks only, `1` for a new integration."
+         },
+         "valid": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Assign ad spend only to clicks that passed the filters, `1` for a new integration."
+         },
+         "facebook_mode": {
+          "type": "string",
+          "description": "Facebook settings."
+         },
+         "facebook_proxy": {
+          "type": "string",
+          "description": "Facebook settings."
+         },
+         "facebook_pauth": {
+          "type": "string",
+          "description": "Facebook settings."
+         },
+         "tiktok_mode": {
+          "type": "string",
+          "description": "TikTok Ads settings."
+         },
+         "tiktok_accs": {
+          "type": "string",
+          "description": "TikTok Ads settings."
+         },
+         "tiktok_proxy": {
+          "type": "string",
+          "description": "TikTok Ads settings."
+         },
+         "tiktok_pauth": {
+          "type": "string",
+          "description": "TikTok Ads settings."
+         },
+         "bigo_mode": {
+          "type": "string",
+          "description": "BIGO Ads settings."
+         },
+         "bigo_refresh": {
+          "type": "string",
+          "description": "BIGO Ads settings."
+         },
+         "dolphin_type": {
+          "type": "string",
+          "description": "Dolphin and Dolphin Cloud settings."
+         },
+         "dolphin_cur": {
+          "type": "string",
+          "description": "Dolphin and Dolphin Cloud settings."
+         },
+         "fbtool_mode": {
+          "type": "string",
+          "description": "FBtool settings."
+         },
+         "fbtool_ast": {
+          "type": "string",
+          "description": "FBtool settings."
+         },
+         "fbtool_accs": {
+          "type": "string",
+          "description": "FBtool settings."
+         },
+         "mixadvert_mode": {
+          "type": "integer",
+          "description": "MixAdvert setting."
+         },
+         "luckyads_mode": {
+          "type": "string",
+          "description": "LuckyAds settings."
+         },
+         "luckyads_cur": {
+          "type": "string",
+          "description": "LuckyAds settings."
+         },
+         "vk_mode": {
+          "type": "integer",
+          "description": "VKontakte settings."
+         },
+         "vk_reset": {
+          "type": "integer",
+          "description": "VKontakte settings."
          }
         },
         "required": [
@@ -1343,49 +1743,152 @@
         "type": "object",
         "properties": {
          "adv": {
-          "description": "Required. Integration ID."
+          "type": "integer",
+          "description": "Numeric integration ID."
          },
          "status": {
-          "description": "`0` or an empty value disables the integration; `1` or any other value enables it, even the text `false`."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Turn the integration on."
          },
          "name": {
+          "type": "string",
           "description": "Integration name, up to 100 characters."
          },
-         "url": {
-          "description": "Credential: address."
-         },
-         "login": {
-          "description": "Credential: login."
-         },
-         "pass": {
-          "description": "Credential: password."
-         },
-         "user": {
-          "description": "Credential: user or account ID."
-         },
-         "api": {
-          "description": "Credential: API key or token."
-         },
-         "key": {
-          "description": "Credential: secret key."
+         "repeat": {
+          "type": "integer",
+          "description": "Check frequency, `0` for a new integration."
          },
          "period": {
-          "description": "Report period, `0` to `4`, see the form."
+          "type": "integer",
+          "description": "Period to download ad spend for, `0` for a new integration."
          },
-         "repeat": {
-          "description": "Check frequency, `0` to `5`, see the form."
+         "url": {
+          "type": "string",
+          "description": "Service address."
          },
-         "unique": {
-          "description": "`1` - expenses go to unique clicks only, `0` - to all clicks. An empty value counts as `0`, any other one as `1`, even the text `false`."
+         "login": {
+          "type": "string",
+          "description": "Login."
          },
-         "valid": {
-          "description": "`1` - expenses go to target clicks only, `0` - to all clicks. An empty value counts as `0`, any other one as `1`, even the text `false`."
+         "pass": {
+          "type": "string",
+          "description": "Password."
          },
-         "source": {
-          "description": "Expenses go only to clicks with this `utm_source`, up to 250 characters. Empty - to all clicks."
+         "user": {
+          "type": "string",
+          "description": "ID of the user or account in the ad network."
+         },
+         "api": {
+          "type": "string",
+          "description": "API key or token of the ad network."
+         },
+         "key": {
+          "type": "string",
+          "description": "Secret key."
          },
          "field": {
-          "description": "The click field that holds the ad ID, `0` to `9`, see Spend matching tags."
+          "type": "integer",
+          "description": "Number of the tag in which you pass the ad, ad set or campaign ID. `0` for a new integration - the UTM Content tag."
+         },
+         "source": {
+          "type": "string",
+          "description": "Assign ad spend only to clicks with this UTM Source tag, up to 250 characters. An empty string - any tag."
+         },
+         "unique": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Assign ad spend to unique clicks only, `1` for a new integration."
+         },
+         "valid": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Assign ad spend only to clicks that passed the filters, `1` for a new integration."
+         },
+         "facebook_mode": {
+          "type": "string",
+          "description": "Facebook settings."
+         },
+         "facebook_proxy": {
+          "type": "string",
+          "description": "Facebook settings."
+         },
+         "facebook_pauth": {
+          "type": "string",
+          "description": "Facebook settings."
+         },
+         "tiktok_mode": {
+          "type": "string",
+          "description": "TikTok Ads settings."
+         },
+         "tiktok_accs": {
+          "type": "string",
+          "description": "TikTok Ads settings."
+         },
+         "tiktok_proxy": {
+          "type": "string",
+          "description": "TikTok Ads settings."
+         },
+         "tiktok_pauth": {
+          "type": "string",
+          "description": "TikTok Ads settings."
+         },
+         "bigo_mode": {
+          "type": "string",
+          "description": "BIGO Ads settings."
+         },
+         "bigo_refresh": {
+          "type": "string",
+          "description": "BIGO Ads settings."
+         },
+         "dolphin_type": {
+          "type": "string",
+          "description": "Dolphin and Dolphin Cloud settings."
+         },
+         "dolphin_cur": {
+          "type": "string",
+          "description": "Dolphin and Dolphin Cloud settings."
+         },
+         "fbtool_mode": {
+          "type": "string",
+          "description": "FBtool settings."
+         },
+         "fbtool_ast": {
+          "type": "string",
+          "description": "FBtool settings."
+         },
+         "fbtool_accs": {
+          "type": "string",
+          "description": "FBtool settings."
+         },
+         "mixadvert_mode": {
+          "type": "integer",
+          "description": "MixAdvert setting."
+         },
+         "luckyads_mode": {
+          "type": "string",
+          "description": "LuckyAds settings."
+         },
+         "luckyads_cur": {
+          "type": "string",
+          "description": "LuckyAds settings."
+         },
+         "vk_mode": {
+          "type": "integer",
+          "description": "VKontakte settings."
+         },
+         "vk_reset": {
+          "type": "integer",
+          "description": "VKontakte settings."
          }
         },
         "required": [
@@ -1399,16 +1902,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1426,7 +1929,10 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The integration after the change, fields below."
+           "description": "Integration settings, the fields are described below."
+          },
+          "dataset": {
+           "description": "Choices for the form, the fields are described below."
           }
          }
         },
@@ -1454,14 +1960,74 @@
            "mode": 0,
            "proxy": "",
            "pauth": ""
-          }
+          },
+          "fields": [
+           {
+            "type": "select",
+            "name": "facebook_mode",
+            "head": "Contains",
+            "value": 0,
+            "options": [
+             "ID of ad",
+             "ID of adset",
+             "ID of campaign"
+            ]
+           },
+           {
+            "type": "text",
+            "name": "facebook_proxy",
+            "head": "Proxy for requests",
+            "descr": "Specify the protocol, IP address and port, for example: socks5://1.2.3.4:56",
+            "value": ""
+           },
+           {
+            "type": "text",
+            "name": "facebook_pauth",
+            "head": "Proxy authorization",
+            "descr": "Specify the login and password separated by a colon, for example: user:pass",
+            "value": ""
+           }
+          ],
+          "desc": "To integrate with Facebook directly, provide your API token. Register on developers.facebook.com, create an application like Other - Business. After creation, go to the Marketing API, in the Tools section, check all the boxes and click Get Token. The recommended review period is yesterday and today. The recommended check frequency is three times a day. You can specify a list of account IDs for which you want to display statistics. Accounts are separated by commas. If no accounts are specified, the statistics are downloaded for all accounts."
+         },
+         "dataset": {
+          "auths": [
+           "api"
+          ],
+          "tags": [
+           "utm_content",
+           "utm_term",
+           "utm_medium",
+           "utm_campaign",
+           "utm_source",
+           "domain",
+           "subid",
+           "flow",
+           "way",
+           "customer"
+          ],
+          "repeats": [
+           "Once a day",
+           "Each hour",
+           "Once 3 hours",
+           "Twice a day",
+           "3 times per day",
+           "Once 3 days"
+          ],
+          "periods": [
+           "Today",
+           "Yesterday",
+           "Today and yesterday",
+           "3 days",
+           "1 week"
+          ]
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `db`.",
+      "description": "An error. Error codes: `no-id`, `not-found`, `access`, `db`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1476,29 +2042,31 @@
   "/api/adv/update.json": {
    "get": {
     "operationId": "advUpdateGet",
-    "summary": "Run integration now",
-    "description": "Moves the next check of the integration to now. The scheduler runs every ten minutes and picks it up on its next run, without waiting for the `repeat` interval. The function does not run the check itself. The account interface has no such button.\n\nReference: references/api-adv.md#update",
+    "summary": "Run an unscheduled check",
+    "description": "The function schedules the next check for the current moment. The check starts at the next run of the scheduler, within ten minutes. A disabled integration is not checked, so first turn it on with the edit function.\n\nReference: references/api-adv.md#update",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "adv",
       "in": "query",
       "required": true,
-      "description": "Required. Integration ID.",
-      "schema": {}
+      "description": "Numeric integration ID.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -1516,7 +2084,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The new schedule, fields below."
+           "description": "The new schedule, the fields are described below."
           }
          }
         },
@@ -1531,7 +2099,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `db`.",
+      "description": "An error. Error codes: `no-id`, `not-found`, `access`, `db`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1544,8 +2112,8 @@
    },
    "post": {
     "operationId": "advUpdatePost",
-    "summary": "Run integration now",
-    "description": "Moves the next check of the integration to now. The scheduler runs every ten minutes and picks it up on its next run, without waiting for the `repeat` interval. The function does not run the check itself. The account interface has no such button.\n\nReference: references/api-adv.md#update",
+    "summary": "Run an unscheduled check",
+    "description": "The function schedules the next check for the current moment. The check starts at the next run of the scheduler, within ten minutes. A disabled integration is not checked, so first turn it on with the edit function.\n\nReference: references/api-adv.md#update",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -1553,7 +2121,8 @@
         "type": "object",
         "properties": {
          "adv": {
-          "description": "Required. Integration ID."
+          "type": "integer",
+          "description": "Numeric integration ID."
          }
         },
         "required": [
@@ -1566,7 +2135,8 @@
         "type": "object",
         "properties": {
          "adv": {
-          "description": "Required. Integration ID."
+          "type": "integer",
+          "description": "Numeric integration ID."
          }
         },
         "required": [
@@ -1580,16 +2150,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1607,7 +2177,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The new schedule, fields below."
+           "description": "The new schedule, the fields are described below."
           }
          }
         },
@@ -1622,7 +2192,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `db`.",
+      "description": "An error. Error codes: `no-id`, `not-found`, `access`, `db`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1637,29 +2207,31 @@
   "/api/adv/del.json": {
    "get": {
     "operationId": "advDelGet",
-    "summary": "Delete integration",
-    "description": "Deletes the integration together with its records in the request log.\n\nReference: references/api-adv.md#del",
+    "summary": "Delete an integration",
+    "description": "The function deletes an integration together with its request log. You cannot restore the integration, but the ad spend it has already assigned to clicks stays in the statistics.\n\nReference: references/api-adv.md#del",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "adv",
       "in": "query",
       "required": true,
-      "description": "Required. Integration ID.",
-      "schema": {}
+      "description": "Numeric integration ID.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -1685,7 +2257,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `db`.",
+      "description": "An error. Error codes: `no-id`, `not-found`, `access`, `db`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1698,8 +2270,8 @@
    },
    "post": {
     "operationId": "advDelPost",
-    "summary": "Delete integration",
-    "description": "Deletes the integration together with its records in the request log.\n\nReference: references/api-adv.md#del",
+    "summary": "Delete an integration",
+    "description": "The function deletes an integration together with its request log. You cannot restore the integration, but the ad spend it has already assigned to clicks stays in the statistics.\n\nReference: references/api-adv.md#del",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -1707,7 +2279,8 @@
         "type": "object",
         "properties": {
          "adv": {
-          "description": "Required. Integration ID."
+          "type": "integer",
+          "description": "Numeric integration ID."
          }
         },
         "required": [
@@ -1720,7 +2293,8 @@
         "type": "object",
         "properties": {
          "adv": {
-          "description": "Required. Integration ID."
+          "type": "integer",
+          "description": "Numeric integration ID."
          }
         },
         "required": [
@@ -1734,16 +2308,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1769,7 +2343,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `db`.",
+      "description": "An error. Error codes: `no-id`, `not-found`, `access`, `db`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1785,59 +2359,73 @@
    "get": {
     "operationId": "advLogGet",
     "summary": "Integration request log",
-    "description": "Returns the log of requests that connectors sent to the ad networks: use it to find out why an integration does not work. The newest records come first. Requests are stored as sent.\n\nReference: references/api-adv.md#log",
+    "description": "The function returns the log of requests to ad networks, newest first. The network responses in this log show why ad spend is not being downloaded.\n\nReference: references/api-adv.md#log",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
-     },
-     {
-      "name": "user",
-      "in": "query",
-      "description": "For `scope=admin`: only the records of this user's integrations.",
-      "schema": {}
-     },
-     {
-      "name": "gang",
-      "in": "query",
-      "description": "For `scope=admin`: only the records of this team's integrations.",
-      "schema": {}
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "adv",
       "in": "query",
-      "description": "Integration ID: only its records. Without it, the records of every integration in the workspace.",
-      "schema": {}
-     },
-     {
-      "name": "error",
-      "in": "query",
-      "description": "Filter by result, values below. Without it, all records.",
-      "schema": {}
-     },
-     {
-      "name": "page",
-      "in": "query",
-      "description": "Page number, starting from `1`. Default: `1`.",
+      "description": "Numeric integration ID, by default the entries of all integrations are shown.",
       "schema": {
        "type": "integer"
       }
      },
      {
+      "name": "error",
+      "in": "query",
+      "description": "Request result: `1` - failed only, `0` - successful only. All are shown by default.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
       "name": "show",
       "in": "query",
-      "description": "Page size. Default: `0`, all records at once; `page` then has no effect.",
-      "schema": {}
+      "description": "Number of entries per page, all of them by default.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "description": "Page number, `1` by default. Works together with `show`.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Administrator only: ID of the user whose entries you need.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "Administrator only: ID of the team whose entries you need.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -1855,16 +2443,16 @@
            "description": "Error code, only when `status` is `error`."
           },
           "total": {
-           "description": "How many records match the filters, across all pages."
+           "description": "Total number of entries that match the request."
           },
           "page": {
-           "description": "Current page."
+           "description": "Page number."
           },
           "show": {
-           "description": "Page size."
+           "description": "Number of entries per page, `0` - all are shown."
           },
           "data": {
-           "description": "Log records keyed by their IDs. An empty array if nothing is found."
+           "description": "Array of log entries, the key is the entry ID. The fields are described below."
           }
          }
         },
@@ -1892,7 +2480,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -1906,31 +2494,40 @@
    "post": {
     "operationId": "advLogPost",
     "summary": "Integration request log",
-    "description": "Returns the log of requests that connectors sent to the ad networks: use it to find out why an integration does not work. The newest records come first. Requests are stored as sent.\n\nReference: references/api-adv.md#log",
+    "description": "The function returns the log of requests to ad networks, newest first. The network responses in this log show why ad spend is not being downloaded.\n\nReference: references/api-adv.md#log",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
        "schema": {
         "type": "object",
         "properties": {
-         "user": {
-          "description": "For `scope=admin`: only the records of this user's integrations."
-         },
-         "gang": {
-          "description": "For `scope=admin`: only the records of this team's integrations."
-         },
          "adv": {
-          "description": "Integration ID: only its records. Without it, the records of every integration in the workspace."
+          "type": "integer",
+          "description": "Numeric integration ID, by default the entries of all integrations are shown."
          },
          "error": {
-          "description": "Filter by result, values below. Without it, all records."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Request result: `1` - failed only, `0` - successful only. All are shown by default."
+         },
+         "show": {
+          "type": "integer",
+          "description": "Number of entries per page, all of them by default."
          },
          "page": {
           "type": "integer",
-          "description": "Page number, starting from `1`. Default: `1`."
+          "description": "Page number, `1` by default. Works together with `show`."
          },
-         "show": {
-          "description": "Page size. Default: `0`, all records at once; `page` then has no effect."
+         "user": {
+          "type": "integer",
+          "description": "Administrator only: ID of the user whose entries you need."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team whose entries you need."
          }
         }
        }
@@ -1939,24 +2536,33 @@
        "schema": {
         "type": "object",
         "properties": {
-         "user": {
-          "description": "For `scope=admin`: only the records of this user's integrations."
-         },
-         "gang": {
-          "description": "For `scope=admin`: only the records of this team's integrations."
-         },
          "adv": {
-          "description": "Integration ID: only its records. Without it, the records of every integration in the workspace."
+          "type": "integer",
+          "description": "Numeric integration ID, by default the entries of all integrations are shown."
          },
          "error": {
-          "description": "Filter by result, values below. Without it, all records."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Request result: `1` - failed only, `0` - successful only. All are shown by default."
+         },
+         "show": {
+          "type": "integer",
+          "description": "Number of entries per page, all of them by default."
          },
          "page": {
           "type": "integer",
-          "description": "Page number, starting from `1`. Default: `1`."
+          "description": "Page number, `1` by default. Works together with `show`."
          },
-         "show": {
-          "description": "Page size. Default: `0`, all records at once; `page` then has no effect."
+         "user": {
+          "type": "integer",
+          "description": "Administrator only: ID of the user whose entries you need."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team whose entries you need."
          }
         }
        }
@@ -1967,16 +2573,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1994,16 +2600,16 @@
            "description": "Error code, only when `status` is `error`."
           },
           "total": {
-           "description": "How many records match the filters, across all pages."
+           "description": "Total number of entries that match the request."
           },
           "page": {
-           "description": "Current page."
+           "description": "Page number."
           },
           "show": {
-           "description": "Page size."
+           "description": "Number of entries per page, `0` - all are shown."
           },
           "data": {
-           "description": "Log records keyed by their IDs. An empty array if nothing is found."
+           "description": "Array of log entries, the key is the entry ID. The fields are described below."
           }
          }
         },
@@ -2031,7 +2637,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {

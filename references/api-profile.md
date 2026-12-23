@@ -1,411 +1,384 @@
 # Profile API
 
-The profile API lets your code get a token by email and password, read and change the profile, issue a new API key and recover a password. The token, request format, errors and workspaces are described in [API interface](api.md).
+Profile functions let you get your API token and manage your account data. The token, request format, errors and workspaces are described on the [API interface](api.md) page.
 
 <a id="functions"></a>
 ## Functions
 
-| Function | What it does | Token |
-| --- | --- | --- |
-| [`profile/login`](#login) | token by email and password | not needed |
-| [`profile/info`](#info) | profile data | needed |
-| [`profile/edit`](#edit) | profile changes | needed |
-| [`profile/reset`](#reset) | new API key | needed |
-| [`profile/recover`](#recover) | password recovery | not needed |
-
-Functions with a token work with the account of its owner. The `scope` parameter has no effect on the functions of this page.
-
-A user name is stored up to 50 characters, and the rest is cut off. HTML tags are removed from it, and quotes are stored as `&#39;` and `&#34;`. All characters except Latin letters, digits and `.` `_` `%` `+` `-` `@` are removed from an email.
-
-> [!WARNING]
-> **Important!** The `login`, `info` and `reset` functions return the API key. Keep their responses private and do not call these functions from code your page visitors can see.
+| Function | What it does |
+| --- | --- |
+| [Token by email and password](#login) | Get the API token using the account email and password |
+| [Profile data](#info) | Get the name, contacts, team and account settings |
+| [Edit profile](#edit) | Change the name, email, password, contacts and avatar |
+| [New API key](#reset) | Replace the token with a new one |
+| [Password recovery](#recover) | Email a link to restore access |
 
 <a id="login"></a>
-## Token by email and password
+## profile/login - Token by email and password
+
+**Method**: POST
 
 **URL**: `https://domain.com/api/profile/login.json`
 
-**Method**: POST. A request by the account cookie may also use GET.
+Issues the API token for the email and password of an account. Join the `id` and `api` fields of the response with a hyphen to get the token for other requests.
 
-Issues the API token for the email and password of an account: returns the user ID and API key that make it up. The request itself needs no token, and a passed one is ignored. Without email and password, the function answers for the user signed in to the account in this browser.
+After several failed attempts, getting a token by password is blocked for a while, even with the correct credentials. If you get an error, check your credentials and do not repeat the request in a loop.
 
-The parameters are read from the body of a POST request only, JSON included:
+<a id="login-params"></a>
+### Parameters
 
-| Field | Description |
-| --- | --- |
-| `in_user` | Account email. Passed together with `in_pass`. |
-| `in_pass` | Password. |
-| `code2fa` | Six-digit code from the authenticator app. Needed if the account has two-factor authentication, ignored otherwise. Spaces are allowed, and leading zeros may be omitted. |
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `in_user` | string | yes | Account email. |
+| `in_pass` | string | yes | Account password. |
+| `code2fa` | string | — | Six-digit code from the authenticator app. Pass it if the account has two-factor authentication turned on. |
 
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`, see the list below. |
-| `id` | Numeric user ID. |
-| `api` | API key. The token for other requests is `{id}-{api}`. |
-| `name` | User name. |
-| `email` | User email. |
-| `ban` | `true` if the account is banned, `false` otherwise. |
-
-Error codes:
-
-- `bad-auth` - there is neither a correct email and password nor a signed-in browser; `code2fa` is missing or wrong; password sign-in to the account is closed for a while after failed attempts. The response does not say which.
-
-How the token is issued:
-
-- The function opens no browser session: no cookie is sent. The password works for this request only, so pass the token from then on.
-- A banned account gets `ok` with `ban` = `true`, while requests with its token get the `ban` error. An account that is not yet activated has `ban` = `false`, but requests with its token are refused too.
-- If the browser has passed the password but not yet the code, the function returns `bad-auth`. With a correct `code2fa` this request succeeds, and the session keeps waiting for the code.
-
-> [!NOTE]
-> Several failed attempts in a row close password sign-in to the account for a while, even with correct data, and new attempts prolong the pause. Many failures from one network close password sign-in from it too. After `bad-auth`, do not repeat the request in a loop. Requests with a token are not affected.
-
-**Request example:**
+<a id="login-request"></a>
+### Request
 
 ```bash
-curl -X POST "https://domain.com/api/profile/login.json" \
-  --data-urlencode "in_user=john@example.com" \
-  --data-urlencode "in_pass=secret-pass" \
-  -d "code2fa=123456"
+curl 'https://domain.com/api/profile/login.json' \
+  --data-urlencode 'in_user=john@example.com' \
+  --data-urlencode 'in_pass=secret-pass' \
+  --data-urlencode 'code2fa=123456'
 ```
 
-**Successful response example:**
+<a id="login-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok",
-    "id": 123,
-    "api": "3f6c0b1e9a7d4c52b8e1f04a6d9c2e71",
-    "name": "John",
-    "email": "john@example.com",
-    "ban": false
+  "status": "ok",
+  "id": 123,
+  "api": "3f6c0b1e9a7d4c52b8e1f04a6d9c2e71",
+  "name": "John",
+  "email": "john@example.com",
+  "ban": false
 }
 ```
-
-**Error response example:**
-
-```json
-{
-    "status": "error",
-    "error": "bad-auth"
-}
-```
-
-<a id="info"></a>
-## Profile data
-
-**URL**: `https://domain.com/api/profile/info.json?id={token}`
-
-**Method**: GET or POST.
-
-Returns the profile of the token owner: name, email, account marks, contacts, team and time zones. The function has no parameters of its own.
-
-The function returns:
 
 | Field | Description |
 | --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`, see the list below. |
 | `id` | Numeric user ID. |
 | `api` | API key. |
 | `name` | User name. |
 | `email` | User email. |
-| `access` | Rights and marks of the account, an object. |
-| `info` | Creation time, time zone, language and avatar, an object. |
-| `meta` | All stored profile settings, an object: contacts, `lang`, `skin`, `avatar` and internal settings of the interface and modules. Access keys of modules may be among them. An empty list if there are no settings. |
-| `gang` | The team of the user, an object. |
-| `contacts` | Contact fields set up on this tracker, a list. |
-| `tz` | Time zones, an object. |
+| `ban` | `true` if the account is blocked, `false` if not. The token of a blocked account does not work. |
 
-Fields of `access`:
+<a id="login-errors"></a>
+### Errors
 
-| Field | Description |
-| --- | --- |
-| `level` | `1` - tracker administrator, `0` - ordinary user. |
-| `vip` | `1` - VIP status, `0` otherwise. |
-| `ban` | `1` - the account is banned, `0` otherwise. |
-| `warn` | `1` - the account is marked as suspicious, `0` otherwise. |
+| Code | What happened | What to do |
+|---|---|---|
+| `bad-auth` | The email, password or authenticator code is wrong, or getting a token is temporarily blocked after failed attempts. | Check your credentials and repeat the request later. |
 
-Fields of `info`:
+<a id="info"></a>
+## profile/info - Profile data
 
-| Field | Description |
-| --- | --- |
-| `reg` | Account creation time in UNIX Timestamp format. |
-| `tz` | Personal time zone, `false` if not set. |
-| `lang` | Interface language code, `false` if not chosen. |
-| `avatar` | Address of the 100×100 avatar, `false` if no avatar is uploaded. |
+**Method**: GET, POST
 
-Fields of `gang`:
+**URL**: `https://domain.com/api/profile/info.json?id={token}`
 
-| Field | Description |
-| --- | --- |
-| `id` | Team ID, `0` if there is no team. |
-| `name` | Team name, `false` without a team. |
-| `admin` | `true` if the user is a team lead; `false` without a team. |
-| `boss` | `true` if the user is the main team lead; `false` without a team. |
-| `make` | `true` if teams can be created on this tracker. |
+Returns the data of your profile: name, email, contacts, team and settings.
 
-Fields of a `contacts` item:
-
-| Field | Description |
-| --- | --- |
-| `code` | Field code: the key in `meta` and the parameter name in [Edit profile](#edit). |
-| `name` | Field label in the interface language. |
-| `icon` | Icon name, may contain extra CSS classes. `address-card` if no icon is set. |
-| `type` | `0` - simple value, `1` - social profile, `2` - link, `3` - value with a label. |
-| `url` | Link template where `%s` stands for the value, `false` if the field is not a link. |
-| `reg` | `true` if the field is required. |
-
-Fields of `tz`:
-
-| Field | Description |
-| --- | --- |
-| `site` | Tracker time zone, always a valid identifier. |
-| `user` | Personal time zone, `false` if not set. |
-| `utz` | `true` if personal time zones are enabled on the tracker. |
-
-Error codes:
-
-- `key` - the token is wrong.
-- `ban` - the account is banned or inactive.
-
-**Request example:**
+<a id="info-request"></a>
+### Request
 
 ```bash
-curl "https://domain.com/api/profile/info.json?id={token}"
+curl 'https://domain.com/api/profile/info.json?id={token}'
 ```
 
-**Successful response example:**
+<a id="info-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok",
-    "id": 123,
-    "api": "3f6c0b1e9a7d4c52b8e1f04a6d9c2e71",
-    "name": "John",
-    "email": "john@example.com",
-    "access": {
-        "level": 0,
-        "vip": 0,
-        "ban": 0,
-        "warn": 0
-    },
-    "info": {
-        "reg": 1760698500,
-        "tz": false,
-        "lang": "en",
-        "avatar": false
-    },
-    "meta": {
-        "lang": "en",
-        "telegram": "john"
-    },
-    "gang": {
-        "id": 0,
-        "name": false,
-        "admin": false,
-        "boss": false,
-        "make": true
-    },
-    "contacts": [
-        {
-            "code": "telegram",
-            "name": "Telegram",
-            "icon": "telegram",
-            "type": 1,
-            "url": "https://t.me/%s",
-            "reg": false
-        }
-    ],
-    "tz": {
-        "site": "Europe/Moscow",
-        "user": false,
-        "utz": false
+  "status": "ok",
+  "id": 123,
+  "api": "3f6c0b1e9a7d4c52b8e1f04a6d9c2e71",
+  "name": "John",
+  "email": "john@example.com",
+  "access": {
+    "level": 0,
+    "vip": 0,
+    "ban": 0,
+    "warn": 0
+  },
+  "info": {
+    "reg": 1760698500,
+    "tz": false,
+    "lang": "en",
+    "avatar": false
+  },
+  "meta": {
+    "lang": "en",
+    "telegram": "john"
+  },
+  "gang": {
+    "id": 0,
+    "name": false,
+    "admin": false,
+    "boss": false,
+    "make": true
+  },
+  "contacts": [
+    {
+      "code": "telegram",
+      "name": "Telegram",
+      "icon": "telegram",
+      "type": 1,
+      "url": "https://t.me/%s",
+      "reg": false
     }
+  ],
+  "tz": {
+    "site": "Europe/Moscow",
+    "user": false,
+    "utz": false
+  }
 }
 ```
 
+| Field | Description |
+| --- | --- |
+| `id` | Numeric user ID. |
+| `api` | API key. |
+| `name` | User name. |
+| `email` | User email. |
+| `access` | Account rights and flags; its fields are described below. |
+| `info` | General information about the account; its fields are described below. |
+| `meta` | Saved contacts and profile settings. Contacts are listed under the codes from the `contacts` field. |
+| `gang` | Your team; its fields are described below. |
+| `contacts` | List of contacts you can fill in on this tracker; their fields are described below. |
+| `tz` | Time zones; their fields are described below. |
+
+The `access` field is an object with these fields:
+
+| Field | Description |
+| --- | --- |
+| `level` | Access level: `0` - user, `1` - tracker administrator. |
+| `vip` | VIP user flag, 0 or 1. |
+| `ban` | Blocked account flag, 0 or 1. |
+| `warn` | Suspicious account flag, 0 or 1. |
+
+The `info` field is an object with these fields:
+
+| Field | Description |
+| --- | --- |
+| `reg` | Account creation time as a Unix timestamp. |
+| `tz` | Personal time zone, or `false` if it is not set. |
+| `lang` | Interface language code, or `false` if it is not selected. |
+| `avatar` | Avatar link, or `false` if no avatar is uploaded. |
+
+The `gang` field is an object with these fields:
+
+| Field | Description |
+| --- | --- |
+| `id` | Team ID, `0` - you are not in a team. |
+| `name` | Team name, or `false` if you are not in a team. |
+| `admin` | `true` if you are a team lead, `false` if not. |
+| `boss` | `true` if you are the main team lead, `false` if not. |
+| `make` | Whether users may [create teams](api-team.md#make) on this tracker. |
+
+In the `contacts` field, each contact is an object with these fields:
+
+| Field | Description |
+| --- | --- |
+| `code` | Contact code. It is the key in the `meta` field and the parameter name in [Edit profile](#edit). |
+| `name` | Contact name. |
+| `icon` | Icon name. |
+| `type` | Contact type (see the table below). |
+| `url` | Link template for the contact, where `%s` is replaced with the value, or `false` if there is no link. |
+| `reg` | `true` if the contact is required, `false` if not. |
+
+Contact type `type`:
+
+| Value | Description |
+| --- | --- |
+| `0` | Plain value. |
+| `1` | Profile in a social network or messenger. |
+| `2` | Link. |
+| `3` | Value with a label. |
+
+The `tz` field is an object with these fields:
+
+| Field | Description |
+| --- | --- |
+| `site` | Tracker time zone. |
+| `user` | Personal time zone, or `false` if it is not set. |
+| `utz` | Whether personal time zones are allowed on the tracker. |
+
 <a id="edit"></a>
-## Edit profile
+## profile/edit - Edit profile
+
+**Method**: GET, POST
 
 **URL**: `https://domain.com/api/profile/edit.json?id={token}`
 
-**Method**: GET or POST. An avatar file is accepted only in `multipart/form-data`.
+Changes the data of your profile. Parameters you do not pass keep their values. After changing the email or password, you need to sign in to your account again, but the token keeps working.
 
-Changes only the fields you pass and leaves the others as they are. Send the password and other data in the body of a POST request.
+<a id="edit-params"></a>
+### Parameters
 
-Request parameters:
+**Account**
 
-| Field | Description |
-| --- | --- |
-| `name` | User name. An empty value gives the `info` error. |
-| `email` | New email. Changed only if the address is valid and not used by another account, otherwise ignored without an error. |
-| `pass` | New password. Changed only together with a matching `conf`, otherwise ignored without an error. |
-| `conf` | The password again. |
-| `tz` | Personal time zone, for example `Europe/Berlin`; an empty value removes it. Used only if personal time zones are enabled (`tz.utz` in [Profile data](#info)), otherwise ignored. |
-| `lang` | Interface language code, for example `ru` or `en`; an empty value means the default language. |
-| `skin` | Skin code; an empty value means the default skin. |
-| contact code | A parameter named as a `code` from `contacts`, for example `telegram`. An empty value clears the field. A link to a social profile (type `1`) is stored as the user name only. |
-| `unavatar` | `1` removes the avatar. |
-| `avatar` | New avatar file: JPG, PNG, GIF or WEBP. Cropped to a square and saved as JPG. A file that cannot be processed is ignored without an error. |
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `name` | string | — | User name, up to 50 characters. |
+| `email` | string | — | New email. The email does not change if another account already uses this address. |
+| `pass` | string | — | New password. Pass it together with `conf`. |
+| `conf` | string | — | New password again. If the two do not match, the old password remains in effect. |
 
-The function returns:
+**Settings and contacts**
 
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`, see the list below. |
-| `data` | Accepted account fields: `name`, `tz` and `mail` (the new email). An empty list if there are none. |
-| `meta` | Accepted settings: `lang`, `skin`, contact codes (`false` - the field is cleared), `avatar` (`true` - uploaded, `false` - removed). An empty list if there are none. |
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `lang` | string | — | Interface language code, for example `ru` or `en`. |
+| `skin` | string | — | Interface appearance code. |
+| `tz` | string | — | Personal time zone, for example `Europe/Berlin`. Works if personal time zones are allowed on the tracker. |
+| `telegram` | string | — | Telegram contact. Pass other contacts the same way, using the codes from the `contacts` field of the [profile data](#info). |
 
-A value appears in the response even if it did not change, but `mail` only when the address changes. To see whether a new email was accepted, check `data.mail`. The password is not returned: a request with only a password gets empty `data` and `meta`, although the password is saved.
+**Avatar**
 
-A change of email or password ends the account sign-ins in browsers. The token keeps working.
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `avatar` | file | — | File of the new avatar in JPG, PNG, GIF or WEBP format. |
+| `unavatar` | bool | — | Delete the current avatar. |
 
-Error codes:
+To clear a contact, the personal time zone, the language or the appearance, pass an empty value.
 
-- `info` - an empty name was passed; nothing is saved.
-- `bad-tz` - unknown time zone; nothing is saved.
-- `save` - the changes could not be saved.
-- `key` - the token is wrong.
-- `ban` - the account is banned or inactive.
+<a id="edit-request"></a>
+### Request
 
-**Request example:**
+Name, language and contact
 
 ```bash
-curl -X POST "https://domain.com/api/profile/edit.json?id={token}" \
-  --data-urlencode "name=John Smith" \
-  --data-urlencode "telegram=https://t.me/john" \
-  -d "lang=en"
+curl 'https://domain.com/api/profile/edit.json?id={token}' \
+  --data-urlencode 'name=John Smith' \
+  --data-urlencode 'lang=en' \
+  --data-urlencode 'telegram=https://t.me/john'
 ```
 
-**Request example, avatar upload:**
+Avatar upload
 
 ```bash
-curl -X POST "https://domain.com/api/profile/edit.json?id={token}" \
-  -F "avatar=@photo.png"
+curl 'https://domain.com/api/profile/edit.json?id={token}' \
+  -F 'avatar=@photo.png'
 ```
 
-**Successful response example:**
+<a id="edit-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok",
-    "data": {
-        "name": "John Smith"
-    },
-    "meta": {
-        "lang": "en",
-        "telegram": "john"
-    }
+  "status": "ok",
+  "data": {
+    "name": "John Smith"
+  },
+  "meta": {
+    "lang": "en",
+    "telegram": "john"
+  }
 }
 ```
 
-**Error response example:**
+| Field | Description |
+| --- | --- |
+| `data` | Accepted account data: name (`name`), time zone (`tz`) and new email (`mail`). If there is no `mail` field, the email has not changed. |
+| `meta` | Accepted settings: language (`lang`), appearance (`skin`), contacts under their codes, and `avatar`: `true` - the avatar is uploaded, `false` - deleted. |
 
-```json
-{
-    "status": "error",
-    "error": "info"
-}
-```
+The response does not include the new password.
+
+<a id="edit-errors"></a>
+### Errors
+
+| Code | What happened | What to do |
+|---|---|---|
+| `info` | The user name is empty. |  |
+| `bad-tz` | The time zone is wrong. | Pass a zone name, for example `Europe/Berlin`. |
+| `save` | The changes could not be saved. | Repeat the request later. |
 
 <a id="reset"></a>
-## New API key
+## profile/reset - New API key
+
+**Method**: GET, POST
 
 **URL**: `https://domain.com/api/profile/reset.json?id={token}`
 
-**Method**: GET or POST.
-
-Issues a new API key for the token owner. The old key stops working at once. The function has no parameters of its own.
+Creates a new API key and returns the complete token.
 
 > [!WARNING]
-> **Important!** After a reset, put the new token into your scripts and into postbacks that carry it in the address. Download the [filter files](../docs/en/code.md) for your sites again and check the site storage settings. Postbacks by the [postback key](api-tracker.md#postback) keep working.
+> **Important!** The old token stops working immediately. Replace it in your scripts and in any postbacks that contain it, download the [filter files](../docs/en/code.md) again and [set up the site storage](../docs/en/sites.md#change) on your server again. Postbacks that use the [postback key](api-tracker.md#postback) keep working.
 
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`, see the list below. |
-| `id` | Numeric user ID. |
-| `api` | New API key. |
-| `token` | New token `{id}-{api}`, ready for the `id` parameter. |
-
-Error codes:
-
-- `save` - the new key could not be saved.
-- `key` - the token is wrong.
-- `ban` - the account is banned or inactive.
-
-**Request example:**
+<a id="reset-request"></a>
+### Request
 
 ```bash
-curl "https://domain.com/api/profile/reset.json?id={token}"
+curl 'https://domain.com/api/profile/reset.json?id={token}'
 ```
 
-**Successful response example:**
+<a id="reset-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok",
-    "id": 123,
-    "api": "9f1c2e7a4b6d4e0f8a3b5c7d9e1f2a4b",
-    "token": "123-9f1c2e7a4b6d4e0f8a3b5c7d9e1f2a4b"
+  "status": "ok",
+  "id": 123,
+  "api": "9f1c2e7a4b6d4e0f8a3b5c7d9e1f2a4b",
+  "token": "123-9f1c2e7a4b6d4e0f8a3b5c7d9e1f2a4b"
 }
 ```
 
+| Field | Description |
+| --- | --- |
+| `id` | Numeric user ID. |
+| `api` | New API key. |
+| `token` | New API token, ready for the `id` parameter. |
+
+<a id="reset-errors"></a>
+### Errors
+
+| Code | What happened | What to do |
+|---|---|---|
+| `save` | The new key could not be saved. | Repeat the request later. |
+
 <a id="recover"></a>
-## Password recovery
+## profile/recover - Password recovery
+
+**Method**: GET, POST
 
 **URL**: `https://domain.com/api/profile/recover.json`
 
-**Method**: GET or POST.
+Sends a link that signs you in without a password to the account email. The current password does not change: follow the link and set a new one in your profile. If two-factor authentication is turned on, you will need to enter the code after following the link.
 
-Sends the account email a message with a link that signs in without a password. The password itself does not change: follow the link and set a new one in the profile. With two-factor authentication, the code is still needed after the link.
+<a id="recover-params"></a>
+### Parameters
 
-Request parameters:
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `email` | string | yes | Account email. |
 
-| Field | Description |
-| --- | --- |
-| `email` | Required. Account email. |
-
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`, see the list below. |
-
-An `ok` response does not guarantee delivery: the function does not report a sending failure.
-
-Error codes:
-
-- `no-email` - the email is missing or invalid.
-- `bad-email` - there is no account with this email.
-
-**Request example:**
+<a id="recover-request"></a>
+### Request
 
 ```bash
-curl -X POST "https://domain.com/api/profile/recover.json" \
-  --data-urlencode "email=john@example.com"
+curl 'https://domain.com/api/profile/recover.json' \
+  --data-urlencode 'email=john@example.com'
 ```
 
-**Successful response example:**
+<a id="recover-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok"
+  "status": "ok"
 }
 ```
 
-**Error response example:**
+<a id="recover-errors"></a>
+### Errors
 
-```json
-{
-    "status": "error",
-    "error": "bad-email"
-}
-```
+| Code | What happened |
+|---|---|
+| `no-email` | The email is missing or its format is wrong. |
+| `bad-email` | No account with this email was found. |

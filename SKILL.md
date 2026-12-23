@@ -7,28 +7,28 @@ description: AlterCPA Lite tracker - the full API reference plus the user guide.
 
 Two jobs: make correct API calls, and explain how the tracker behaves.
 
-- **Writing a call**: find the function in the [index](#function-index), then read its section in the reference file. Names, allowed values, defaults and error codes are there, not here. Do not guess a parameter.
+- **Writing a call**: find the function in the [index](#function-index), then read the page's introduction and the function's section in the reference file. Names, allowed values, defaults and the error codes of the function are there, not here; the codes common to all functions are in `references/api.md`. Do not guess a parameter.
 - **Explaining the tracker**: pick a page in [User guide](#user-guide).
 
-The reference files are long. Read one section, not the file: `grep -n '^## ' references/api-flows.md` lists the headings with their line numbers, and the index below names the heading of each function.
+The reference files are long: do not read a whole one, but do not read a function's section alone either. Rules for the whole page stand outside it, so read the page's introduction (everything above the first function section) and its `## Good to know`, wherever that stands, then the section of the function. A function is a section `## <function> - <title>`, and `grep -n '^## ' references/api-flows.md` lists the sections with their line numbers.
 
 In all files `https://domain.com` stands for the address of the user's tracker and `{token}` for the user's token. Ask for both if you do not have them.
 
 ## The rules in short
 
-The full rules are in `references/api.md`: signature, response formats, the table of error codes, workspaces.
+The full rules are in `references/api.md`: how to send a request, the response, the table of common error codes, workspaces, value formats.
 
 - **Address**: `https://domain.com/api/{app}/{function}.json?id={token}`.
-- **Token**: user ID and API key joined by a hyphen, `123-abdce`, from the `/profile` page of the tracker or from `profile/login`. It goes in the address (`id`) or in a form body (`authid`). With a JSON body it must be in the address. It gives full access to the account: never put it into client-side code, and do not print it back needlessly.
-- **Parameters**: query string, form body or JSON body with `Content-Type: application/json`; the body wins. `scope` is read from the address only.
-- **Workspace**: `scope=user` (default), `scope=gang` for team leads, `scope=admin` for administrators. An unknown value silently means `user`. With `gang` or `admin`, `user` usually narrows the call to one person; with `admin`, `gang` picks a team. The section of the function tells where it differs.
-- **Result**: `status` is `ok` or `error`, the code is in `error`, and the HTTP status follows the code. Always check `status`: the visit check and the Click API answer 200 even on failure.
-- **Outside `/api`**: `/fltr/…` (visit check, `references/api-filter.md`), `/postbacks/{key}` (postback by key, `references/api-tracker.md`), `/track-…` (click registration by the client script, `references/api-click.md`). They have their own request rules.
+- **Token**: user ID and API key joined by a hyphen, `123-abdce`, from the `/profile` page of the tracker or from `profile/login`. It goes in the address of every request, in `id`; only `profile/login` and `profile/recover` take none. It gives full access to the account: never put it into client-side code, and do not print it back needlessly.
+- **Parameters**: GET, or POST with a form body or a JSON body (`Content-Type: application/json`); files go as `multipart/form-data`. Keep `id` and `scope` in the address; the other parameters go in the address or the body, and the body wins.
+- **Workspace**: `scope=user` (default), `scope=gang` for team leads, `scope=admin` for administrators. A mistyped value causes no error: the function works with your own data. With `gang`, `user` narrows the call to one member; with `admin`, `user` picks a user and `gang` a team. Not every function has them: see its section. The team's statistics and expenses have their own addresses in `gangs`, with no `scope`.
+- **Result**: `status` is `ok` or `error`, the code is in `error`, and the HTTP status follows the code. Always check `status`: the visit check and the Click API answer 200 even on failure. Some functions return data without `status`, or a file.
+- **Outside `/api`**: `/fltr/…` (visit check, `references/api-filter.md`), `/postbacks/{key}` (postback, `references/api-tracker.md`), `/track-…` (click registration by the client script, `references/api-click.md`). They take no token and have their own request rules.
 
 Easy to mix up:
 
 - **Two things are called filtering.** A flow's own filtering is a few switches inside a flow or way (`docs/en/filter.md`, functions `flows/*`). A *filter campaign* is a separate product with its own domain, file and statistics (`docs/en/start.md`, functions `filter/*` and `/fltr/`). Blacklists serve both.
-- **Two postbacks.** Incoming ones tell the tracker about a lead (`tracker/postback`). Outgoing ones tell an ad network (flow settings, `docs/en/tags.md`; the `p2b` module).
+- **Two postbacks.** Incoming ones tell the tracker about a lead: send them to `/postbacks/{key}`. The postback key in the address is not the API key (`tracker/status` returns it) and only lets you send postbacks, so the link may be given to an affiliate network. `tracker/postback` does the same with the API token and is not recommended: whoever gets that link gets the whole account. Outgoing postbacks tell an ad network about a lead (flow settings, `docs/en/tags.md`; the `p2b` module).
 - **`gangs` holds two sets**: team versions of the tracker functions (`stats`, `leads`, `postback` and others), and management of the caller's own team (page `api-team`).
 - **Add-on modules** `fbpix`, `ttpix`, `bgpix`, `gclid`, `p2b` (pages `api-fbpix`, `api-ttpix`, `api-bgpix`, `api-gclid`, `api-p2b`) may be absent on a tracker: the call then returns `func`. In them the record ID is `pb` or `doc`; `id` is always the token.
 - **Your own account** is the `profile` section, page `api-profile`: `profile/login` issues the API token for a login and password; name, contacts, API key reset.
@@ -38,253 +38,266 @@ Easy to mix up:
 | File | KB | What is inside |
 |---|---|---|
 | `references/api.md` | 13 | **API interface.** The filter and tracker API lets your code check visits, manage traffic and get statistics. |
-| `references/api-filter.md` | 56 | **Filtering API.** Filtering functions quickly check visits to your sites and decide whether to show the visitor the target site or the dummy site. |
-| `references/api-tracker.md` | 31 | **Tracker integration API.** Integration functions connect the tracker to third-party services: they take in conversions and expenses and hand out reference lists and settings. |
-| `references/api-stats.md` | 38 | **Tracker statistics API.** These functions fetch leads, clicks and summary statistics from the tracker. |
-| `references/api-blacklist.md` | 57 | **Blacklists API.** The blacklists API lets you manage what the traffic filter blocks: IPv4 addresses, IPv4 networks, IPv6 networks and request-header rules. |
-| `references/api-click.md` | 22 | **Click API.** Click API is the low-level tracker interface that registers a click and tells the client file what to show to the visitor. |
-| `references/api-sites.md` | 23 | **Site storage API.** The site storage API lets you upload sites to your storage, edit and delete them, download them as an archive and work with their files. |
-| `references/api-domains.md` | 31 | **Domains API.** The domains API parks your domains in the tracker: you list, add and delete them, check their status, attach them to flows and find out which DNS records a domain needs. |
-| `references/api-flows.md` | 54 | **Flows and ways API.** The flows API lets your code get, create, change and delete flows and their ways. |
-| `references/api-adv.md` | 32 | **Ad spend import API.** The ad spend import API manages integrations that pull expense statistics from ad networks on a schedule. |
-| `references/api-logs.md` | 11 | **Logs API.** The logs API gives read access to two tracker logs: the log of incoming API requests and the log of outgoing postbacks. |
-| `references/api-team.md` | 17 | **Team API.** The team API lets you create an affiliate team, join one, and manage its members and settings. |
-| `references/api-profile.md` | 13 | **Profile API.** The profile API lets your code get a token by email and password, read and change the profile, issue a new API key and recover a password. |
-| `references/api-fbpix.md` | 19 | **Facebook pixel API.** The Facebook pixel API manages the rules by which the tracker sends conversion events about your leads to Facebook. |
-| `references/api-ttpix.md` | 19 | **TikTok pixel API.** The TikTok pixel API manages the rules by which the tracker sends conversion events about your leads to TikTok. |
-| `references/api-bgpix.md` | 19 | **BIGO pixel API.** The BIGO pixel API manages the rules by which the tracker sends conversion events about your leads to BIGO Ads. |
-| `references/api-gclid.md` | 21 | **Google conversions API.** The Google conversions API manages offline conversion exports that Google Ads fetches by link as a CSV file. |
-| `references/api-p2b.md` | 23 | **Postbacks 2.0 API.** The Postbacks 2.0 API manages the rules by which the tracker sends an HTTP request or a Telegram message when something happens to a lead. |
+| `references/api-tracker.md` | 15 | **Postbacks API.** Integration functions connect third-party services and pass conversion data. |
+| `references/api-flows.md` | 49 | **Flows and ways API.** The flow functions let you create flows and their ways, change their settings and get the files to run them on your server. |
+| `references/api-sites.md` | 17 | **Sites API.** The site storage functions let you upload sites, edit and download them, and work with single files. |
+| `references/api-domains.md` | 23 | **Domains API.** The domain functions let you park domains in the tracker, check their status, attach them to flows and place confirmation files on them. |
+| `references/api-click.md` | 20 | **Click API.** Click API registers a visitor's click and tells the client file what to show. |
+| `references/api-stats.md` | 36 | **Traffic statistics API.** Statistics functions give access to reports on leads and clicks. |
+| `references/api-adv.md` | 33 | **Ad spend import API.** Ad spend import functions set the click price for your traffic and manage integrations that automatically download ad spend data from ad networks and analytics systems. |
+| `references/api-logs.md` | 9 | **Logs API.** The log functions show which API requests the tracker received and which postbacks it sent. |
+| `references/api-campaigns.md` | 21 | **Filter campaigns API.** Filter campaign functions create and set up campaigns, return their data and provide a ready-made filtering file for a site. |
+| `references/api-filter.md` | 23 | **Visit check API.** Filtering functions let you check visits to your sites as fast as possible. |
+| `references/api-blacklist.md` | 40 | **Blacklists API.** Blacklist functions let you create your own lists of IP addresses, subnets and headers, fill them and attach them to traffic filtering. |
+| `references/api-fbpix.md` | 22 | **Facebook pixel API.** Facebook pixel functions control how events about your leads are sent to Facebook. |
+| `references/api-ttpix.md` | 22 | **TikTok pixel API.** TikTok pixel functions control how events about your leads are sent to TikTok. |
+| `references/api-bgpix.md` | 21 | **BIGO pixel API.** BIGO pixel functions control how events about your leads are sent to BIGO Ads. |
+| `references/api-gclid.md` | 22 | **Google conversions API.** The Google conversions API manages offline conversion exports that Google Ads downloads from a link as a CSV file. |
+| `references/api-p2b.md` | 27 | **Postbacks 2.0 API.** The Postbacks 2.0 API manages the rules by which the tracker sends an HTTP request or a Telegram message when a lead changes. |
+| `references/api-profile.md` | 11 | **Profile API.** Profile functions let you get your API token and manage your account data. |
+| `references/api-team.md` | 14 | **Team API.** The team functions let you create an affiliate team, join one, and manage its members and settings. |
+| `references/api-settings.md` | 10 | **Settings API.** Settings functions cover the state of your account and the tracker settings: site storage, domain notifications, goals and events. |
 
 ## Function index
 
 `GET/POST` means either works. A function is called as `/api/<function>.json`; a name that starts with `/` is a full path.
 
-### Filtering API: `references/api-filter.md`
+### Postbacks API: `references/api-tracker.md`
 
 | Function | Method | Heading | What it does |
 |---|---|---|---|
-| `/fltr/{user}-{key}-{id}` | POST | Check the visit | Replace `{user}` and `{key}` with the API ID and key from your profile, and `{id}` with the ID of your filter campaign. |
-| `filter/set` | GET/POST | Campaign setup | Changes the settings of a filter campaign or creates a new one. |
-| `filter/clone` | GET/POST | Copy campaign | Creates a new filter campaign with the settings of an existing one: the mode, countries, target and dummy sites, blacklists, schedule and the other parameters of Campaign setup. |
-| `filter/list` | GET/POST | Campaigns list | Returns filter campaigns. |
-| `filter/get` | GET/POST | Get campaign info | Returns the data of a filter campaign. |
-| `filter/del` | GET/POST | Delete campaign | Deletes a filter campaign together with its visit log. |
-| `filter/make` | GET/POST | Download filtering file | Returns a ready-made `index.php` file for the filter campaign's site. |
-| `filter/block` | GET/POST | Block IP address or header | Adds one entry to a blacklist: an IP address, a network or a header rule. |
-| `filter/postback` | GET/POST | Send postback to mini-tracker | Sends a lead to the built-in mini-tracker: increases the lead counter of the given status (new, approved or rejected) and, for an approved lead, the earnings. |
-| `filter/log` | GET/POST | Visit log | Returns one page of the filter campaigns' visit log, newest visits first. |
-| `filter/stats` | GET/POST | Visit statistics | Returns statistics of checked visits for a period, by day or by campaign: how many visits in total, how many got the target site (`black`) and how many the dummy site (`white`), and how the block reasons split. |
-| `filter/clear` | GET/POST | Clear the visit log | Deletes the visit log records that match the filters. |
-
-### Tracker integration API: `references/api-tracker.md`
-
-| Function | Method | Heading | What it does |
-|---|---|---|---|
-| `/postbacks/{key}`, `tracker/postback`, `gangs/postback` | GET/POST | Postback | Creates a new lead or updates an existing one. |
-| `tracker/spend`, `gangs/spend` | GET/POST | Spend import | Sets the click price for the traffic that matches your conditions. |
-| `tracker/templates` | GET/POST | Postback templates | Returns the list of postback templates: presets for affiliate networks. |
-| `tracker/networks` | GET/POST | Traffic sources | Returns the list of traffic sources, that is, ad networks. |
-| `tracker/status` | GET/POST | Account status | Shows the state of your tracker account and your postback key. |
-| `tracker/config` | GET/POST | Tracker settings | Returns the tracker settings: site storage, domain notifications, goals and events. |
-| `tracker/reconf` | GET/POST | Change settings | Changes the tracker settings that Tracker settings returns. |
-
-### Tracker statistics API: `references/api-stats.md`
-
-| Function | Method | Heading | What it does |
-|---|---|---|---|
-| `tracker/leads`, `gangs/leads` | GET/POST | Leads list | Returns leads in the `leads` field. |
-| `tracker/lead`, `gangs/lead` | GET/POST | Lead details | Returns the full card of one lead by its ID, with the history of changes: how its status, price and check amount changed. |
-| `tracker/stats`, `gangs/stats` | GET/POST | Click statistics | Returns a summary of clicks and leads for a period, grouped by the field you choose and broken down by goals. |
-| `tracker/clicks`, `gangs/clicks` | GET/POST | Click list | Returns clicks: every visit that reached a flow, with or without a lead. |
-
-### Blacklists API: `references/api-blacklist.md`
-
-| Function | Method | Heading | What it does |
-|---|---|---|---|
-| `blacklist/avail` | GET/POST | Available lists | Returns the lists that the owner of a filter campaign can attach to it. |
-| `blacklist/list` | GET/POST | List of blacklists | Returns the blacklists of the current workspace with their settings: active lists first, each group sorted by name. |
-| `blacklist/show` | GET/POST | List entries | Returns the entries of one list, page by page, with search and filters. |
-| `blacklist/add` | POST | Create a list | Creates an empty list with the given name and kind in the current workspace. |
-| `blacklist/edit` | POST | Edit a list | Changes the settings of a list. |
-| `blacklist/del` | POST | Delete a list | Deletes a list with all its entries; this cannot be undone. |
-| `blacklist/block` | POST | Add an entry | Adds one entry to a list. |
-| `blacklist/remove` | POST | Remove an entry | Removes one entry. |
-| `blacklist/change` | POST | Change an entry | Changes one entry: only the fields you pass change, the rest keep their values. |
-| `blacklist/clean` | POST | Clean a list | Removes all entries of a list; this cannot be undone. |
-| `blacklist/import` | POST | Import entries | Merges the entries of a CSV file into a list. |
-| `blacklist/export` | GET/POST | Export entries | Downloads all entries of a list as a CSV file. |
-
-### Click API: `references/api-click.md`
-
-| Function | Method | Heading | What it does |
-|---|---|---|---|
-| `/track-tds/{flow}` | POST | Register a click by flow code | Registers a click by the flow code `{flow}`: the `code` field in the flows API and the last part of the flow link. |
-| `/track-dom/{domain}` | POST | Register a click by domain | Works like `track-tds`, but takes the domain `{domain}` instead of the flow code and uses the flow this domain is linked to. |
-| `/track-pxl/{flow}`, `/track-thx/{flow}` | POST | Register a lead by pixel | These functions serve the pixels from Tracking via pixels. |
-
-### Site storage API: `references/api-sites.md`
-
-| Function | Method | Heading | What it does |
-|---|---|---|---|
-| `sites/list` | GET/POST | Site list | Returns the sites of the chosen workspace. |
-| `sites/add` | GET/POST | Upload a site | Creates a site in the storage. |
-| `sites/edit` | GET/POST | Edit a site | Changes the name, type and visibility marker of a site and can replace its files. |
-| `sites/del` | GET/POST | Delete a site | Deletes the site record and its folder on the storage with all files. |
-| `sites/download` | GET/POST | Download a site | Returns a ZIP archive with all the site's files. |
-| `sites/manager` | GET/POST | Site files | A file manager for the site: lists folders, returns and saves files, creates and deletes files and folders. |
-
-### Domains API: `references/api-domains.md`
-
-| Function | Method | Heading | What it does |
-|---|---|---|---|
-| `domains/list` | GET/POST | Domains list | Returns the domains of the request's workspace, with filters and pages. |
-| `domains/add` | GET/POST | Add a domain | Adds one domain. |
-| `domains/check` | GET/POST | Check a domain | Checks a domain right away and returns its fresh data. |
-| `domains/del` | GET/POST | Delete a domain | Deletes a domain together with all its confirmation files. |
-| `domains/glue` | GET/POST | Attach a domain to a flow | Attaches a domain to a flow, so that the domain's main page opens that flow, or detaches it. |
-| `domains/files` | GET/POST | List confirmation files | Returns all the confirmation files of a domain with their content. |
-| `domains/confirm` | GET/POST | Create a confirmation file | Creates a confirmation file at the root of a domain. |
-| `domains/change` | GET/POST | Change a confirmation file | Renames a confirmation file, replaces its content, or both. |
-| `domains/remove` | GET/POST | Remove a confirmation file | Deletes one confirmation file; the domain and its other files stay. |
-| `domains/dns` | GET/POST | DNS records for a domain | Returns the parking IP addresses and the DNS records to create at your registrar so that a domain points to the tracker. |
+| `/postbacks/{key}` | GET/POST | Postback | The main function for working with the tracker: it creates a new lead or changes the status and other data of an existing one by the click ID or flow code you send. |
+| `tracker/postback`, `gangs/postback` | GET/POST | Postback by token | Works just like Postback and takes the same parameters, but requires an API token instead of the postback key. |
+| `tracker/templates` | GET/POST | Postback templates | Returns the list of integration templates for affiliate networks: the offer link and ready-made postback strings. |
+| `tracker/networks` | GET/POST | Traffic sources | Returns the list of templates for ad networks: tags, click price and outgoing postbacks. |
 
 ### Flows and ways API: `references/api-flows.md`
 
 | Function | Method | Heading | What it does |
 |---|---|---|---|
-| `flows/list` | GET/POST | Flow list | Returns the list of flows page by page, newest first. |
-| `flows/get` | GET/POST | Get flow | Returns a flow with all its settings and all its ways. |
-| `flows/file` | GET/POST | Client file | Creates the flow's client file `index.php` for you to put on your own server. |
-| `flows/bundle` | GET/POST | Flow archive | Builds a ZIP archive with everything the flow needs on your own server. |
-| `flows/caps` | GET/POST | Way caps | Returns the cap state of every way of a flow: how many leads each way has in the current period and whether it can still take traffic. |
-| `flows/create` | GET/POST | Create flow | Creates a flow with one way. |
-| `flows/clone` | GET/POST | Clone flow | Creates a copy of a flow with all its ways and settings. |
-| `flows/change` | GET/POST | Change flow | Changes the settings of a flow. |
-| `flows/remove` | GET/POST | Delete flow | Deletes a flow with all its ways. |
-| `flows/add` | GET/POST | Add way | Adds a way to an existing flow. |
-| `flows/copy` | GET/POST | Copy way | Copies a way with all its settings into the same flow or another flow of the same owner. |
-| `flows/edit` | GET/POST | Edit way | Changes the settings of a way. |
-| `flows/del` | GET/POST | Delete way | Deletes a way from its flow; the click and lead statistics of the way stay in the reports. |
+| `flows/list` | GET/POST | Flow list | Returns a list of flows with their settings and metrics, newest first. |
+| `flows/get` | GET/POST | Get a flow | Returns all settings of a flow and the list of its ways. |
+| `flows/file` | GET/POST | Client file | Returns the client file of the flow, `index.php`. |
+| `flows/bundle` | GET/POST | Flow archive | Downloads a ZIP archive with everything the flow needs to run on your server. |
+| `flows/caps` | GET/POST | Way caps | Returns the state of the caps of every way of a flow: how many leads it has received in the current period and whether it can accept new ones. |
+| `flows/create` | GET/POST | Create a flow | Creates a new flow with one way. |
+| `flows/clone` | GET/POST | Clone a flow | Creates a new flow with the same settings and ways as an existing one, but without its accumulated conversion rate, EPC, approval rate and earnings. |
+| `flows/change` | GET/POST | Change a flow | Changes the settings of a flow. |
+| `flows/remove` | GET/POST | Delete a flow | Deletes a flow together with all its ways. |
+| `flows/add` | GET/POST | Add a way | Adds a new way to a flow. |
+| `flows/copy` | GET/POST | Copy a way | Creates a copy of a way with all its settings, but without its accumulated conversion rate, EPC, approval rate and earnings. |
+| `flows/edit` | GET/POST | Edit a way | Changes the settings of a way. |
+| `flows/del` | GET/POST | Delete a way | Deletes a way from a flow. |
+
+### Sites API: `references/api-sites.md`
+
+| Function | Method | Heading | What it does |
+|---|---|---|---|
+| `sites/list` | GET/POST | Site list | Returns the list of sites uploaded to the storage. |
+| `sites/add` | GET/POST | Upload a site | Creates a new site in the storage. |
+| `sites/edit` | GET/POST | Edit a site | Changes the name, type and access of a site, and can also update its files. |
+| `sites/del` | GET/POST | Delete a site | Deletes a site together with all its files in the storage. |
+| `sites/download` | GET/POST | Download a site | Downloads a ZIP archive with all the site files. |
+| `sites/manager` | GET/POST | Site files | Works with individual files and folders of a site: lists a folder and downloads, saves and deletes files. |
+
+### Domains API: `references/api-domains.md`
+
+| Function | Method | Heading | What it does |
+|---|---|---|---|
+| `domains/list` | GET/POST | Domain list | Returns the list of parked domains with their statuses, registration dates and attached flows. |
+| `domains/add` | GET/POST | Add a domain | Adds a new domain to the tracker. |
+| `domains/check` | GET/POST | Check a domain | Checks whether the domain is connected to the tracker and returns its updated data. |
+| `domains/del` | GET/POST | Delete a domain | Deletes a domain from the tracker together with all its confirmation files. |
+| `domains/glue` | GET/POST | Attach a domain to a flow | Attaches a flow to the main page of a domain. |
+| `domains/files` | GET/POST | List confirmation files | Returns all confirmation files of a domain with their contents. |
+| `domains/confirm` | GET/POST | Create a confirmation file | Creates a confirmation file at the root of a domain. |
+| `domains/change` | GET/POST | Change a confirmation file | Changes the name and contents of an existing confirmation file. |
+| `domains/remove` | GET/POST | Delete a confirmation file | Deletes one confirmation file. |
+| `domains/dns` | GET/POST | DNS records for a domain | Returns the parking IP addresses and the DNS records to create for a domain at your registrar or in CloudFlare. |
+
+### Click API: `references/api-click.md`
+
+| Function | Method | Heading | What it does |
+|---|---|---|---|
+| `/track-tds/{flow}` | POST | Register a click by flow code | Registers a click in the flow with the character code `{flow}`. |
+| `/track-dom/{domain}` | POST | Register a click by domain | Registers a click in the flow that the domain `{domain}` is linked to. |
+| `/track-pxl/{flow}` | POST | Register a lead by pixel | Creates or changes a lead for the click saved in the visitor's cookies. |
+| `/track-thx/{flow}` | POST | Register an approved lead by pixel | Works like Register a lead by pixel and takes the same parameters, but by default creates a lead in the `approve` status. |
+
+### Traffic statistics API: `references/api-stats.md`
+
+| Function | Method | Heading | What it does |
+|---|---|---|---|
+| `tracker/leads`, `gangs/leads` | GET/POST | Leads list | Returns the list of leads as an array in the `leads` field. |
+| `tracker/lead`, `gangs/lead` | GET/POST | Lead details | Returns the data of a single lead by its numeric ID, along with its change history: how the status, price and order amount of the lead changed. |
+| `tracker/stats`, `gangs/stats` | GET/POST | Click statistics | Collects overall statistics on clicks and leads for the selected period, grouped by the criterion you choose and broken down by goal. |
+| `tracker/clicks`, `gangs/clicks` | GET/POST | Click list | Returns the list of clicks as an array in the `data` field. |
 
 ### Ad spend import API: `references/api-adv.md`
 
 | Function | Method | Heading | What it does |
 |---|---|---|---|
-| `adv/types` | GET/POST | Connector types | Returns the connectors the tracker imports expenses through: the type code and the name. |
-| `adv/tags` | GET/POST | Spend matching tags | Returns the click fields that can hold the ad ID. |
-| `adv/list` | GET/POST | Integrations list | Returns the integrations of the workspace, filtered and paginated. |
-| `adv/form` | GET/POST | Integration form | Returns in one call everything needed for the edit form of an integration: the saved fields, the connector settings and the reference lists for the drop-downs. |
-| `adv/add` | GET/POST | Create integration | Creates an integration with just a connector type and a name. |
-| `adv/edit` | GET/POST | Edit integration | Changes any part of an integration: the common fields, `status` included, and the connector settings. |
-| `adv/update` | GET/POST | Run integration now | Moves the next check of the integration to now. |
-| `adv/del` | GET/POST | Delete integration | Deletes the integration together with its records in the request log. |
-| `adv/log` | GET/POST | Integration request log | Returns the log of requests that connectors sent to the ad networks: use it to find out why an integration does not work. |
+| `tracker/spend`, `gangs/spend` | GET/POST | Ad spend import | The function sets the click price for the traffic that matches your conditions. |
+| `adv/types` | GET/POST | Connector types | The function returns the list of ad networks and analytics systems that the ad spend import works with. |
+| `adv/tags` | GET/POST | Tags for matching ad spend | The function returns the list of click tags that can hold the ad, ad set or campaign ID. |
+| `adv/list` | GET/POST | Integration list | The function returns the list of integrations with the time of the last and the next check. |
+| `adv/form` | GET/POST | Integration form | The function returns all settings of an integration together with the descriptions of the fields and the choices. |
+| `adv/add` | GET/POST | Create an integration | The function creates an integration with the chosen ad network. |
+| `adv/edit` | GET/POST | Edit an integration | The function changes the settings of an integration and turns it on and off. |
+| `adv/update` | GET/POST | Run an unscheduled check | The function schedules the next check for the current moment. |
+| `adv/del` | GET/POST | Delete an integration | The function deletes an integration together with its request log. |
+| `adv/log` | GET/POST | Integration request log | The function returns the log of requests to ad networks, newest first. |
 
 ### Logs API: `references/api-logs.md`
 
 | Function | Method | Heading | What it does |
 |---|---|---|---|
-| `logs/requests` | GET/POST | API requests log | Returns the log of incoming API requests to any application and function, not only postbacks. |
-| `logs/postbacks` | GET/POST | Outgoing postbacks log | Returns the log of outgoing postbacks: requests the tracker sent to external addresses when a lead was created or its status changed. |
+| `logs/requests` | GET/POST | API request log | The function returns the log of API requests, including the postbacks that the tracker received. |
+| `logs/postbacks` | GET/POST | Outgoing postbacks log | The function returns the log of postbacks that the tracker sent on lead events, together with the replies of the recipients. |
+
+### Filter campaigns API: `references/api-campaigns.md`
+
+| Function | Method | Heading | What it does |
+|---|---|---|---|
+| `filter/set` | GET/POST | Campaign setup | Changes the parameters of a filter campaign or creates a new one. |
+| `filter/clone` | GET/POST | Copy a campaign | Creates a new filter campaign with all the settings of an existing one. |
+| `filter/list` | GET/POST | Campaign list | Returns the list of campaigns created in the traffic filtering section. |
+| `filter/get` | GET/POST | Get a campaign | Returns the data of a filter campaign. |
+| `filter/del` | GET/POST | Delete a campaign | Deletes a filter campaign together with its visit log. |
+| `filter/make` | GET/POST | Download the filtering file | Downloads a ready-made file for a filter campaign. |
+
+### Visit check API: `references/api-filter.md`
+
+| Function | Method | Heading | What it does |
+|---|---|---|---|
+| `/fltr/{user}-{key}-{id}` | POST | Check a visit | Checks a visit and tells you which site to show the visitor. |
+| `filter/block` | GET/POST | Block IP address or header | Adds data to the selected blacklist. |
+| `filter/postback` | GET/POST | Send postback to mini-tracker | Updates the built-in mini-tracker: increases the counters of new, approved and cancelled leads and adds to the earnings. |
+| `filter/log` | GET/POST | Visit log | Returns the visit log of filter campaigns page by page in the `data` field, newest visits first. |
+| `filter/stats` | GET/POST | Visit statistics | Returns statistics on checked visits for the chosen period, by day or by campaign: how many visits were shown the target site, how many the dummy site and why. |
+| `filter/clear` | GET/POST | Clear the visit log | Deletes the visit log records that match the conditions you pass. |
+
+### Blacklists API: `references/api-blacklist.md`
+
+| Function | Method | Heading | What it does |
+|---|---|---|---|
+| `blacklist/avail` | GET/POST | Available lists | Returns the active lists you can attach to a filter campaign: system lists, personal lists of the campaign owner and lists of the owner's team. |
+| `blacklist/list` | GET/POST | List of blacklists | Returns blacklists with their settings. |
+| `blacklist/show` | GET/POST | List entries | Returns the entries of one list page by page. |
+| `blacklist/add` | GET/POST | Create a list | Creates an empty blacklist. |
+| `blacklist/edit` | GET/POST | Edit a list | Changes the settings of a list. |
+| `blacklist/del` | GET/POST | Delete a list | Deletes a list with all its entries. |
+| `blacklist/block` | GET/POST | Add an entry | Adds one entry to a blacklist. |
+| `blacklist/remove` | GET/POST | Remove an entry | Removes one entry from a list by its ID. |
+| `blacklist/change` | GET/POST | Change an entry | Changes one entry of a list by its ID. |
+| `blacklist/clean` | GET/POST | Clear a list | Deletes all entries of a list but keeps the list and its settings. |
+| `blacklist/import` | POST | Import entries | Adds entries from a CSV file to a list. |
+| `blacklist/export` | GET/POST | Export entries | Downloads all entries of a list as a CSV file. |
+
+### Facebook pixel API: `references/api-fbpix.md`
+
+| Function | Method | Heading | What it does |
+|---|---|---|---|
+| `fbpix/list` | GET/POST | Pixel list | Returns the list of pixels ordered by Facebook Pixel ID. |
+| `fbpix/show` | GET/POST | Get a pixel | Returns all settings of one pixel, including the goals and the access token. |
+| `fbpix/add` | GET/POST | Create a pixel | Creates a pixel and enables it right away. |
+| `fbpix/edit` | GET/POST | Edit a pixel | Changes the settings of a pixel, pauses it and enables it again. |
+| `fbpix/clone` | GET/POST | Clone a pixel | Creates a new pixel with the settings of an existing one. |
+| `fbpix/del` | GET/POST | Delete a pixel | Deletes a pixel. |
+| `fbpix/events` | GET/POST | Facebook event list | Returns the events you can use in the `new`, `hold` and `approve` fields. |
+| `fbpix/tags` | GET/POST | Tag list | Returns the tags and other lead fields that a pixel can use to find its leads. |
+| `fbpix/goals` | GET/POST | Goal list | Returns the numbers and names of the enabled goals for the `goal` field. |
+
+### TikTok pixel API: `references/api-ttpix.md`
+
+| Function | Method | Heading | What it does |
+|---|---|---|---|
+| `ttpix/list` | GET/POST | Pixel list | Returns the list of pixels ordered by TikTok Pixel ID. |
+| `ttpix/show` | GET/POST | Get a pixel | Returns all settings of one pixel, including the goals and the access token. |
+| `ttpix/add` | GET/POST | Create a pixel | Creates a pixel and enables it right away. |
+| `ttpix/edit` | GET/POST | Edit a pixel | Changes the settings of a pixel, pauses it and enables it again. |
+| `ttpix/clone` | GET/POST | Clone a pixel | Creates a new pixel with the settings of an existing one. |
+| `ttpix/del` | GET/POST | Delete a pixel | Deletes a pixel. |
+| `ttpix/events` | GET/POST | TikTok event list | Returns the events you can use in the `new`, `hold` and `approve` fields. |
+| `ttpix/tags` | GET/POST | Tag list | Returns the tags and other lead fields that a pixel can use to find its leads. |
+| `ttpix/goals` | GET/POST | Goal list | Returns the numbers and names of the enabled goals for the `goal` field. |
+
+### BIGO pixel API: `references/api-bgpix.md`
+
+| Function | Method | Heading | What it does |
+|---|---|---|---|
+| `bgpix/list` | GET/POST | Pixel list | Returns the list of pixels ordered by BIGO Pixel ID. |
+| `bgpix/show` | GET/POST | Get a pixel | Returns all settings of one pixel, including the goals. |
+| `bgpix/add` | GET/POST | Create a pixel | Creates a pixel and enables it right away. |
+| `bgpix/edit` | GET/POST | Edit a pixel | Changes the settings of a pixel, pauses it and enables it again. |
+| `bgpix/clone` | GET/POST | Clone a pixel | Creates a new pixel with the settings of an existing one. |
+| `bgpix/del` | GET/POST | Delete a pixel | Deletes a pixel. |
+| `bgpix/events` | GET/POST | BIGO event list | Returns the events you can use in the `new`, `hold` and `approve` fields. |
+| `bgpix/tags` | GET/POST | Tag list | Returns the tags and other lead fields that a pixel can use to find its leads. |
+| `bgpix/goals` | GET/POST | Goal list | Returns the numbers and names of the enabled goals for the `goal` field. |
+
+### Google conversions API: `references/api-gclid.md`
+
+| Function | Method | Heading | What it does |
+|---|---|---|---|
+| `gclid/list` | GET/POST | Export list | Returns the list of exports with their links. |
+| `gclid/show` | GET/POST | Get an export | Returns all settings of one export. |
+| `gclid/add` | GET/POST | Create an export | Creates a new export and returns it with the file link. |
+| `gclid/edit` | GET/POST | Edit an export | Changes the export settings. |
+| `gclid/clone` | GET/POST | Clone an export | Creates a copy of an export with all its settings, including the mode, login and password. |
+| `gclid/del` | GET/POST | Delete an export | Deletes an export. |
+| `gclid/tags` | GET/POST | Fields with gclid | Returns the lead fields that can contain the Google Click ID. |
+| `gclid/domains` | GET/POST | Link domains | Returns the domains that can be used for the file link: the system domain, the user's parked domains and the team's domains. |
+| `gclid/flows` | GET/POST | Flows | Returns the user's flows sorted by name. |
+| `gclid/geo` | GET/POST | Country codes | Returns the countries with names in your interface language. |
+| `gclid/goals` | GET/POST | Goals | Returns the user's enabled goals. |
+
+### Postbacks 2.0 API: `references/api-p2b.md`
+
+| Function | Method | Heading | What it does |
+|---|---|---|---|
+| `p2b/list` | GET/POST | Postback list | Returns the list of postbacks sorted by name. |
+| `p2b/show` | GET/POST | Get a postback | Returns all settings of one postback. |
+| `p2b/add` | GET/POST | Create a postback | Creates a new postback and enables it right away. |
+| `p2b/edit` | GET/POST | Edit a postback | Changes the postback settings, pauses it or enables it again. |
+| `p2b/clone` | GET/POST | Clone a postback | Creates a copy of a postback with all its settings. |
+| `p2b/del` | GET/POST | Delete a postback | Deletes a postback together with its deliveries still waiting in the queue. |
+| `p2b/events` | GET/POST | Events | Returns the list of events with names in your interface language. |
+| `p2b/tags` | GET/POST | Tags | Returns the lead fields that a postback can use to select leads. |
+| `p2b/goals` | GET/POST | Goals | Returns the user's enabled goals. |
+| `p2b/formats` | GET/POST | Body formats | Returns the names of the formats you can send the request body in. |
+| `p2b/types` | GET/POST | Delivery types | Returns the delivery types: `0` - HTTP request, `1` - Telegram message. |
+
+### Profile API: `references/api-profile.md`
+
+| Function | Method | Heading | What it does |
+|---|---|---|---|
+| `profile/login` | POST | Token by email and password | Issues the API token for the email and password of an account. |
+| `profile/info` | GET/POST | Profile data | Returns the data of your profile: name, email, contacts, team and settings. |
+| `profile/edit` | GET/POST | Edit profile | Changes the data of your profile. |
+| `profile/reset` | GET/POST | New API key | Creates a new API key and returns the complete token. |
+| `profile/recover` | GET/POST | Password recovery | Sends a link that signs you in without a password to the account email. |
 
 ### Team API: `references/api-team.md`
 
 | Function | Method | Heading | What it does |
 |---|---|---|---|
 | `gangs/info` | GET/POST | Get the team | Returns the card of your team. |
-| `gangs/make` | GET/POST | Create a team | Creates a team. |
+| `gangs/make` | GET/POST | Create a team | Creates a new team and makes you its main team lead. |
 | `gangs/join` | GET/POST | Join a team | Adds you to a team by its ID and join key. |
-| `gangs/leave` | GET/POST | Leave the team | Takes you out of the team. |
-| `gangs/edit` | GET/POST | Change the settings | Changes the team settings; team leads only. |
-| `gangs/kick` | GET/POST | Remove a member | Removes a member from the team; team leads only. |
-| `gangs/reset` | GET/POST | New join key | Issues a new join key; team leads only. |
-| `gangs/del` | GET/POST | Delete the team | Deletes the team; any team lead can do it. |
+| `gangs/leave` | GET/POST | Leave the team | Removes you from the team. |
+| `gangs/edit` | GET/POST | Change the settings | Changes the team settings. |
+| `gangs/kick` | GET/POST | Remove a member | Removes a member from the team. |
+| `gangs/reset` | GET/POST | New join key | Creates a new join key. |
+| `gangs/del` | GET/POST | Delete the team | Deletes your team. |
 
-### Profile API: `references/api-profile.md`
-
-| Function | Method | Heading | What it does |
-|---|---|---|---|
-| `profile/login` | POST | Token by email and password | Issues the API token for the email and password of an account: returns the user ID and API key that make it up. |
-| `profile/info` | GET/POST | Profile data | Returns the profile of the token owner: name, email, account marks, contacts, team and time zones. |
-| `profile/edit` | GET/POST | Edit profile | Changes only the fields you pass and leaves the others as they are. |
-| `profile/reset` | GET/POST | New API key | Issues a new API key for the token owner. |
-| `profile/recover` | GET/POST | Password recovery | Sends the account email a message with a link that signs in without a password. |
-
-### Facebook pixel API: `references/api-fbpix.md`
+### Settings API: `references/api-settings.md`
 
 | Function | Method | Heading | What it does |
 |---|---|---|---|
-| `fbpix/list` | GET/POST | Pixel list | Returns the pixels of the workspace, ordered by Facebook Pixel ID ascending. |
-| `fbpix/show` | GET/POST | Get a pixel | Returns the full record of one pixel. |
-| `fbpix/add` | GET/POST | Create a pixel | Creates a pixel in the workspace. |
-| `fbpix/edit` | GET/POST | Edit a pixel | Changes only the fields you pass. |
-| `fbpix/clone` | GET/POST | Clone a pixel | Creates a copy of a pixel in the same workspace under a new name. |
-| `fbpix/del` | GET/POST | Delete a pixel | Deletes a pixel. |
-| `fbpix/events` | GET/POST | Facebook events | Returns the event names that `new`, `hold` and `approve` accept. |
-| `fbpix/tags` | GET/POST | Tags | Returns the lead fields you can pass in `sub`. |
-| `fbpix/goals` | GET/POST | Goals | Returns the numbers and names of your goals for the `goal` parameter. |
-
-### TikTok pixel API: `references/api-ttpix.md`
-
-| Function | Method | Heading | What it does |
-|---|---|---|---|
-| `ttpix/list` | GET/POST | Pixel list | Returns the pixels of the workspace, ordered by TikTok pixel code ascending. |
-| `ttpix/show` | GET/POST | Get a pixel | Returns the full record of one pixel. |
-| `ttpix/add` | GET/POST | Create a pixel | Creates a pixel in the workspace. |
-| `ttpix/edit` | GET/POST | Edit a pixel | Changes only the fields you pass. |
-| `ttpix/clone` | GET/POST | Clone a pixel | Creates a copy of a pixel in the same workspace under a new name. |
-| `ttpix/del` | GET/POST | Delete a pixel | Deletes a pixel. |
-| `ttpix/events` | GET/POST | TikTok events | Returns the event names that `new`, `hold` and `approve` accept. |
-| `ttpix/tags` | GET/POST | Tags | Returns the lead fields you can pass in `sub`. |
-| `ttpix/goals` | GET/POST | Goals | Returns the numbers and names of your goals for the `goal` parameter. |
-
-### BIGO pixel API: `references/api-bgpix.md`
-
-| Function | Method | Heading | What it does |
-|---|---|---|---|
-| `bgpix/list` | GET/POST | Pixel list | Returns the pixels of the workspace, ordered by BIGO Pixel ID ascending. |
-| `bgpix/show` | GET/POST | Get a pixel | Returns the full record of one pixel. |
-| `bgpix/add` | GET/POST | Create a pixel | Creates a pixel in the workspace. |
-| `bgpix/edit` | GET/POST | Edit a pixel | Changes only the fields you pass. |
-| `bgpix/clone` | GET/POST | Clone a pixel | Creates a copy of a pixel in the same workspace under a new name. |
-| `bgpix/del` | GET/POST | Delete a pixel | Deletes a pixel. |
-| `bgpix/events` | GET/POST | BIGO events | Returns the events that `new`, `hold` and `approve` accept: the code and the BIGO name of each. |
-| `bgpix/tags` | GET/POST | Tags | Returns the lead fields you can pass in `sub`. |
-| `bgpix/goals` | GET/POST | Goals | Returns the numbers and names of your goals for the `goal` parameter. |
-
-### Google conversions API: `references/api-gclid.md`
-
-| Function | Method | Heading | What it does |
-|---|---|---|---|
-| `gclid/list` | GET/POST | Export list | Returns the exports of the selected owner, newest first. |
-| `gclid/show` | GET/POST | Get an export | Returns all settings of one export. |
-| `gclid/add` | GET/POST | Create an export | Creates an export. |
-| `gclid/edit` | GET/POST | Edit an export | Changes only the fields you pass, and without any returns the export as it is. |
-| `gclid/clone` | GET/POST | Clone an export | Creates a copy of an export with all its settings, including `mode`, `login` and `pass`. |
-| `gclid/del` | GET/POST | Delete an export | Deletes an export. |
-| `gclid/tags` | GET/POST | Fields with gclid | Returns the codes for the `item` parameter: the lead fields that can hold the Google Click ID. |
-| `gclid/domains` | GET/POST | Link domains | Returns the domains for the `domain` parameter. |
-| `gclid/offers` | GET/POST | Offers | Offers play no part in selecting leads, so the function always returns an empty list. |
-| `gclid/flows` | GET/POST | Flows | Returns the owner's flows for the `flows` parameter. |
-| `gclid/geo` | GET/POST | Country codes | Returns the country codes for the `geo` parameter: about 250 pairs of code and name. |
-| `gclid/goals` | GET/POST | Goals | Returns the owner's enabled goals. |
-
-### Postbacks 2.0 API: `references/api-p2b.md`
-
-| Function | Method | Heading | What it does |
-|---|---|---|---|
-| `p2b/list` | GET/POST | Postback list | Returns the postbacks of the selected owner, sorted by name. |
-| `p2b/show` | GET/POST | Get a postback | Returns all settings of one postback. |
-| `p2b/add` | GET/POST | Create a postback | Creates a postback, enabled at once. |
-| `p2b/edit` | GET/POST | Edit a postback | Changes only the fields you pass, and without any returns the postback as it is. |
-| `p2b/clone` | GET/POST | Clone a postback | Creates a copy of a postback with all its settings. |
-| `p2b/del` | GET/POST | Delete a postback | Deletes a postback together with its sends waiting in the queue. |
-| `p2b/events` | GET/POST | Events | Returns the six postback events. |
-| `p2b/tags` | GET/POST | Tags | Returns the codes of the lead fields you can set in `filter`. |
-| `p2b/goals` | GET/POST | Goals | Returns the owner's enabled goals for the `goal` parameter. |
-| `p2b/formats` | GET/POST | Body formats | Returns the body formats for `format` and `aformat`. |
-| `p2b/types` | GET/POST | Send types | Returns the types for the `type` field: `0` - HTTP postback, `1` - Telegram. |
+| `tracker/status` | GET/POST | Account status | Returns the state of your account in the tracker and the postback key. |
+| `tracker/config` | GET/POST | Tracker settings | Returns the tracker settings: site storage, domain notifications, goals and events. |
+| `tracker/reconf` | GET/POST | Change settings | Changes the tracker settings. |
 
 ## User guide
 
@@ -321,7 +334,7 @@ How the tracker behaves: what a setting does, why traffic went where it did. Pag
 
 ## OpenAPI specs
 
-OpenAPI 3.1, one file per API section, generated from the reference: paths, methods, parameters, top-level response fields, an example and the error codes. Use them for tooling. They leave out types the reference does not state and nested fields; the reference is the authority.
+OpenAPI 3.1, one file per API section, generated from the reference: paths, methods, parameters with their types, top-level response fields, an example and the error codes of each function. Use them for tooling. They leave out nested fields, the value lists and the codes common to all functions; the reference is the authority.
 
 | File | Paths |
 |---|---|
@@ -334,7 +347,7 @@ OpenAPI 3.1, one file per API section, generated from the reference: paths, meth
 | `spec/openapi-filter.json` | `/api/filter/*` (11), `/fltr/{user}-{key}-{id}` |
 | `spec/openapi-flows.json` | `/api/flows/*` (13) |
 | `spec/openapi-gangs.json` | `/api/gangs/*` (14) |
-| `spec/openapi-gclid.json` | `/api/gclid/*` (12) |
+| `spec/openapi-gclid.json` | `/api/gclid/*` (11) |
 | `spec/openapi-logs.json` | `/api/logs/*` (2) |
 | `spec/openapi-p2b.json` | `/api/p2b/*` (11) |
 | `spec/openapi-profile.json` | `/api/profile/*` (5) |

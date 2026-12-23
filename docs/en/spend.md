@@ -24,7 +24,7 @@ You can use all these methods simultaneously for different sources. But be sure 
 <a id="auto"></a>
 ## Automatic import
 
-Connecting services for automatic import is done in the "Expenses" section. To add a new loader, enter a name and select a service from the drop-down list. The number of services for downloading is not limited.
+Connecting services for automatic import is done in the "Spend" section. To add a new loader, enter a name and select a service from the drop-down list. The number of services for downloading is not limited.
 
 All methods for loading expenses have some common settings that are the same for all services:
 
@@ -67,7 +67,7 @@ Indicate spends using one of the methods - total amount or price per click.
 - **Click price** - the same amount per click.
 - **Currency** - USD is used by default, but you can specify price tags in any currency, they will be recalculated automatically when viewing statistics.
 
-Specify the criteria by which the price tag is assigned. At least one criterion is required:
+Specify the criteria by which the price tag is assigned. At least one of these is required: a date, a flow, a geo or a tag. The options for valid and unique clicks do not count as criteria, they only narrow the selection.
 
 - **Date from-to** - the range of dates for which the click price is indicated.
 - **Flow** and **geo** that received clicks.
@@ -78,9 +78,9 @@ Specify the criteria by which the price tag is assigned. At least one criterion 
 <a id="api"></a>
 ## Working via API
 
-APIs implement the same mechanism as manual import of click prices. You can load total price or one-click price with filtering by dates, flows, ways and tags. Full documentation is available in the [API](../../references/api-tracker.md#spend) section.
+APIs implement the same mechanism as manual import of click prices. You can load total price or one-click price with filtering by dates, flows, ways and tags. Full documentation is available in the [API](../../references/api-adv.md#spend) section.
 
-[API manual](../../references/api-tracker.md#spend)
+[API manual](../../references/api-adv.md#spend)
 
 <a id="example"></a>
 ## Setup recommendations

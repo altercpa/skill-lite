@@ -23,7 +23,7 @@ After selecting a network, sample postbacks will be shown in the integration blo
 You can compose a postback request yourself. A sample postback with your code and parameters for the click ID is shown in the integration section.
 
 ```
-https://domain.com/postbacks/TOKEN?click={click}
+https://domain.com/postbacks/{key}?click={click}
 ```
 
 Available query options:

@@ -3,7 +3,7 @@
  "info": {
   "title": "AlterCPA Lite API: logs",
   "version": "1.0.0",
-  "description": "Generated from the reference pages. A parameter without a type has none stated there; nested response fields are described only in the reference. Outside /api a failure may come with HTTP status 200: read `status` and `error`."
+  "description": "Generated from the reference pages. Nested response fields and the error codes common to all functions are described only in the references. Outside /api a failure may come with HTTP status 200: read `status` and `error`."
  },
  "servers": [
   {
@@ -25,60 +25,54 @@
   "/api/logs/requests.json": {
    "get": {
     "operationId": "logsRequestsGet",
-    "summary": "API requests log",
-    "description": "Returns the log of incoming API requests to any application and function, not only postbacks. To have requests logged, the administrator turns on API request logging on the \"API requests\" page of the \"Control\" section. Entries are kept for a limited time, 15 days by default.\n\nReference: references/api-logs.md#requests",
+    "summary": "API request log",
+    "description": "The function returns the log of API requests, including the postbacks that the tracker received. Entries are listed from newest to oldest. Each entry contains the full response to the request, so avoid requesting too many entries at once.\n\nReference: references/api-logs.md#requests",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
-     },
-     {
-      "name": "user",
-      "in": "query",
-      "description": "With `scope=gang`, a team member ID; with `scope=admin`, a user ID.",
-      "schema": {}
-     },
-     {
-      "name": "gang",
-      "in": "query",
-      "description": "With `scope=admin`, a team ID: entries of all its members. Ignored when `user` is set.",
-      "schema": {}
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "from",
       "in": "query",
-      "description": "Start date in `YYYY-MM-DD` format, from 00:00:00 inclusive.",
-      "schema": {}
+      "description": "Start date of the period in the `YYYY-MM-DD` format and the tracker time zone.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "to",
       "in": "query",
-      "description": "End date in `YYYY-MM-DD` format, until 23:59:59 inclusive.",
-      "schema": {}
+      "description": "End date of the period in the `YYYY-MM-DD` format and the tracker time zone.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
-      "name": "site",
+      "name": "err",
       "in": "query",
-      "description": "Numeric site ID.",
+      "description": "Request result.",
       "schema": {
-       "type": "integer"
+       "type": "string"
       }
      },
      {
       "name": "click",
       "in": "query",
-      "description": "Click ID, for example `ca1337`. A numeric click ID works too.",
-      "schema": {}
+      "description": "Click ID or numeric click ID.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "lead",
@@ -91,19 +85,15 @@
      {
       "name": "flow",
       "in": "query",
-      "description": "Flow character code, for example `ef1c`, or the numeric flow ID.",
-      "schema": {}
+      "description": "Flow character code or numeric flow ID.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
-      "name": "err",
+      "name": "site",
       "in": "query",
-      "description": "Result filter, see below.",
-      "schema": {}
-     },
-     {
-      "name": "page",
-      "in": "query",
-      "description": "Page number, starting from `1`. Default: `1`.",
+      "description": "Numeric site ID.",
       "schema": {
        "type": "integer"
       }
@@ -111,8 +101,34 @@
      {
       "name": "show",
       "in": "query",
-      "description": "Entries per page, `1` to `1000`. A value outside this range is clamped to the nearest bound. Default: `30`.",
-      "schema": {}
+      "description": "Number of entries per page, from 1 to 1000, `30` by default.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "description": "Page number, `1` by default.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Team and administrator only: ID of the user whose requests you need.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "Administrator only: ID of the team whose members' requests you need.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -127,19 +143,19 @@
            "description": "`ok` on success, `error` on failure."
           },
           "error": {
-           "description": "Error code, only when `status` is `error`, see the list below."
+           "description": "Error code, only when `status` is `error`."
           },
           "total": {
-           "description": "Total number of entries matching the filters."
+           "description": "Total number of entries that match the request."
           },
           "page": {
-           "description": "Current page number."
+           "description": "Page number."
           },
           "show": {
-           "description": "Entries per page."
+           "description": "Number of entries per page."
           },
           "data": {
-           "description": "Entries of the page, newest first, keyed by entry ID. An empty list if nothing is found. The entry fields are described below."
+           "description": "List of entries, the key is the entry ID. The fields are described below."
           }
          }
         },
@@ -187,7 +203,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `key`, `ban`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -200,49 +216,57 @@
    },
    "post": {
     "operationId": "logsRequestsPost",
-    "summary": "API requests log",
-    "description": "Returns the log of incoming API requests to any application and function, not only postbacks. To have requests logged, the administrator turns on API request logging on the \"API requests\" page of the \"Control\" section. Entries are kept for a limited time, 15 days by default.\n\nReference: references/api-logs.md#requests",
+    "summary": "API request log",
+    "description": "The function returns the log of API requests, including the postbacks that the tracker received. Entries are listed from newest to oldest. Each entry contains the full response to the request, so avoid requesting too many entries at once.\n\nReference: references/api-logs.md#requests",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
        "schema": {
         "type": "object",
         "properties": {
-         "user": {
-          "description": "With `scope=gang`, a team member ID; with `scope=admin`, a user ID."
-         },
-         "gang": {
-          "description": "With `scope=admin`, a team ID: entries of all its members. Ignored when `user` is set."
-         },
          "from": {
-          "description": "Start date in `YYYY-MM-DD` format, from 00:00:00 inclusive."
+          "type": "string",
+          "description": "Start date of the period in the `YYYY-MM-DD` format and the tracker time zone."
          },
          "to": {
-          "description": "End date in `YYYY-MM-DD` format, until 23:59:59 inclusive."
+          "type": "string",
+          "description": "End date of the period in the `YYYY-MM-DD` format and the tracker time zone."
          },
-         "site": {
-          "type": "integer",
-          "description": "Numeric site ID."
+         "err": {
+          "type": "string",
+          "description": "Request result."
          },
          "click": {
-          "description": "Click ID, for example `ca1337`. A numeric click ID works too."
+          "type": "string",
+          "description": "Click ID or numeric click ID."
          },
          "lead": {
           "type": "integer",
           "description": "Numeric lead ID."
          },
          "flow": {
-          "description": "Flow character code, for example `ef1c`, or the numeric flow ID."
+          "type": "string",
+          "description": "Flow character code or numeric flow ID."
          },
-         "err": {
-          "description": "Result filter, see below."
+         "site": {
+          "type": "integer",
+          "description": "Numeric site ID."
+         },
+         "show": {
+          "type": "integer",
+          "description": "Number of entries per page, from 1 to 1000, `30` by default."
          },
          "page": {
           "type": "integer",
-          "description": "Page number, starting from `1`. Default: `1`."
+          "description": "Page number, `1` by default."
          },
-         "show": {
-          "description": "Entries per page, `1` to `1000`. A value outside this range is clamped to the nearest bound. Default: `30`."
+         "user": {
+          "type": "integer",
+          "description": "Team and administrator only: ID of the user whose requests you need."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team whose members' requests you need."
          }
         }
        }
@@ -251,41 +275,49 @@
        "schema": {
         "type": "object",
         "properties": {
-         "user": {
-          "description": "With `scope=gang`, a team member ID; with `scope=admin`, a user ID."
-         },
-         "gang": {
-          "description": "With `scope=admin`, a team ID: entries of all its members. Ignored when `user` is set."
-         },
          "from": {
-          "description": "Start date in `YYYY-MM-DD` format, from 00:00:00 inclusive."
+          "type": "string",
+          "description": "Start date of the period in the `YYYY-MM-DD` format and the tracker time zone."
          },
          "to": {
-          "description": "End date in `YYYY-MM-DD` format, until 23:59:59 inclusive."
+          "type": "string",
+          "description": "End date of the period in the `YYYY-MM-DD` format and the tracker time zone."
          },
-         "site": {
-          "type": "integer",
-          "description": "Numeric site ID."
+         "err": {
+          "type": "string",
+          "description": "Request result."
          },
          "click": {
-          "description": "Click ID, for example `ca1337`. A numeric click ID works too."
+          "type": "string",
+          "description": "Click ID or numeric click ID."
          },
          "lead": {
           "type": "integer",
           "description": "Numeric lead ID."
          },
          "flow": {
-          "description": "Flow character code, for example `ef1c`, or the numeric flow ID."
+          "type": "string",
+          "description": "Flow character code or numeric flow ID."
          },
-         "err": {
-          "description": "Result filter, see below."
+         "site": {
+          "type": "integer",
+          "description": "Numeric site ID."
+         },
+         "show": {
+          "type": "integer",
+          "description": "Number of entries per page, from 1 to 1000, `30` by default."
          },
          "page": {
           "type": "integer",
-          "description": "Page number, starting from `1`. Default: `1`."
+          "description": "Page number, `1` by default."
          },
-         "show": {
-          "description": "Entries per page, `1` to `1000`. A value outside this range is clamped to the nearest bound. Default: `30`."
+         "user": {
+          "type": "integer",
+          "description": "Team and administrator only: ID of the user whose requests you need."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team whose members' requests you need."
          }
         }
        }
@@ -296,16 +328,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -320,19 +352,19 @@
            "description": "`ok` on success, `error` on failure."
           },
           "error": {
-           "description": "Error code, only when `status` is `error`, see the list below."
+           "description": "Error code, only when `status` is `error`."
           },
           "total": {
-           "description": "Total number of entries matching the filters."
+           "description": "Total number of entries that match the request."
           },
           "page": {
-           "description": "Current page number."
+           "description": "Page number."
           },
           "show": {
-           "description": "Entries per page."
+           "description": "Number of entries per page."
           },
           "data": {
-           "description": "Entries of the page, newest first, keyed by entry ID. An empty list if nothing is found. The entry fields are described below."
+           "description": "List of entries, the key is the entry ID. The fields are described below."
           }
          }
         },
@@ -380,7 +412,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `key`, `ban`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -396,45 +428,45 @@
    "get": {
     "operationId": "logsPostbacksGet",
     "summary": "Outgoing postbacks log",
-    "description": "Returns the log of outgoing postbacks: requests the tracker sent to external addresses when a lead was created or its status changed, see Available events. Entries are kept for a limited time, 90 days by default.\n\nReference: references/api-logs.md#postbacks",
+    "description": "The function returns the log of postbacks that the tracker sent on lead events, together with the replies of the recipients. Entries are listed from newest to oldest. They are kept for 90 days by default.\n\nReference: references/api-logs.md#postbacks",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
-     },
-     {
-      "name": "user",
-      "in": "query",
-      "description": "With `scope=gang`, a team member ID; with `scope=admin`, a user ID.",
-      "schema": {}
-     },
-     {
-      "name": "gang",
-      "in": "query",
-      "description": "With `scope=admin`, a team ID: entries of all its members. Ignored when `user` is set.",
-      "schema": {}
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "from",
       "in": "query",
-      "description": "Start date in `YYYY-MM-DD` format, from 00:00:00 inclusive.",
-      "schema": {}
+      "description": "Start date of the period in the `YYYY-MM-DD` format and the tracker time zone.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "to",
       "in": "query",
-      "description": "End date in `YYYY-MM-DD` format, until 23:59:59 inclusive.",
-      "schema": {}
+      "description": "End date of the period in the `YYYY-MM-DD` format and the tracker time zone.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "event",
+      "in": "query",
+      "description": "Postback event.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "lead",
@@ -442,6 +474,22 @@
       "description": "Numeric lead ID.",
       "schema": {
        "type": "integer"
+      }
+     },
+     {
+      "name": "click",
+      "in": "query",
+      "description": "Click ID.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "flow",
+      "in": "query",
+      "description": "Flow character code.",
+      "schema": {
+       "type": "string"
       }
      },
      {
@@ -453,36 +501,36 @@
       }
      },
      {
-      "name": "event",
+      "name": "show",
       "in": "query",
-      "description": "Postback event, see below.",
-      "schema": {}
-     },
-     {
-      "name": "flow",
-      "in": "query",
-      "description": "Flow character code, for example `ef1c`. An invalid value is ignored, a numeric ID included.",
-      "schema": {}
-     },
-     {
-      "name": "click",
-      "in": "query",
-      "description": "Click ID, for example `ca1337`. An invalid value is ignored, a numeric ID included.",
-      "schema": {}
-     },
-     {
-      "name": "page",
-      "in": "query",
-      "description": "Page number, starting from `1`. Default: `1`.",
+      "description": "Number of entries per page, from 1 to 1000, `30` by default.",
       "schema": {
        "type": "integer"
       }
      },
      {
-      "name": "show",
+      "name": "page",
       "in": "query",
-      "description": "Entries per page, `1` to `1000`. A value outside this range is clamped to the nearest bound. Default: `30`.",
-      "schema": {}
+      "description": "Page number, `1` by default.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Team and administrator only: ID of the user whose postbacks you need.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "Administrator only: ID of the team whose members' postbacks you need.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -497,19 +545,19 @@
            "description": "`ok` on success, `error` on failure."
           },
           "error": {
-           "description": "Error code, only when `status` is `error`, see the list below."
+           "description": "Error code, only when `status` is `error`."
           },
           "total": {
-           "description": "Total number of entries matching the filters."
+           "description": "Total number of entries that match the request."
           },
           "page": {
-           "description": "Current page number."
+           "description": "Page number."
           },
           "show": {
-           "description": "Entries per page."
+           "description": "Number of entries per page."
           },
           "data": {
-           "description": "Entries of the page, newest first, keyed by entry ID. An empty list if nothing is found. The entry fields are described below."
+           "description": "List of entries, the key is the entry ID. The fields are described below."
           }
          }
         },
@@ -544,7 +592,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `key`, `ban`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -558,48 +606,56 @@
    "post": {
     "operationId": "logsPostbacksPost",
     "summary": "Outgoing postbacks log",
-    "description": "Returns the log of outgoing postbacks: requests the tracker sent to external addresses when a lead was created or its status changed, see Available events. Entries are kept for a limited time, 90 days by default.\n\nReference: references/api-logs.md#postbacks",
+    "description": "The function returns the log of postbacks that the tracker sent on lead events, together with the replies of the recipients. Entries are listed from newest to oldest. They are kept for 90 days by default.\n\nReference: references/api-logs.md#postbacks",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
        "schema": {
         "type": "object",
         "properties": {
-         "user": {
-          "description": "With `scope=gang`, a team member ID; with `scope=admin`, a user ID."
-         },
-         "gang": {
-          "description": "With `scope=admin`, a team ID: entries of all its members. Ignored when `user` is set."
-         },
          "from": {
-          "description": "Start date in `YYYY-MM-DD` format, from 00:00:00 inclusive."
+          "type": "string",
+          "description": "Start date of the period in the `YYYY-MM-DD` format and the tracker time zone."
          },
          "to": {
-          "description": "End date in `YYYY-MM-DD` format, until 23:59:59 inclusive."
+          "type": "string",
+          "description": "End date of the period in the `YYYY-MM-DD` format and the tracker time zone."
+         },
+         "event": {
+          "type": "integer",
+          "description": "Postback event."
          },
          "lead": {
           "type": "integer",
           "description": "Numeric lead ID."
          },
+         "click": {
+          "type": "string",
+          "description": "Click ID."
+         },
+         "flow": {
+          "type": "string",
+          "description": "Flow character code."
+         },
          "site": {
           "type": "integer",
           "description": "Numeric site ID."
          },
-         "event": {
-          "description": "Postback event, see below."
-         },
-         "flow": {
-          "description": "Flow character code, for example `ef1c`. An invalid value is ignored, a numeric ID included."
-         },
-         "click": {
-          "description": "Click ID, for example `ca1337`. An invalid value is ignored, a numeric ID included."
+         "show": {
+          "type": "integer",
+          "description": "Number of entries per page, from 1 to 1000, `30` by default."
          },
          "page": {
           "type": "integer",
-          "description": "Page number, starting from `1`. Default: `1`."
+          "description": "Page number, `1` by default."
          },
-         "show": {
-          "description": "Entries per page, `1` to `1000`. A value outside this range is clamped to the nearest bound. Default: `30`."
+         "user": {
+          "type": "integer",
+          "description": "Team and administrator only: ID of the user whose postbacks you need."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team whose members' postbacks you need."
          }
         }
        }
@@ -608,41 +664,49 @@
        "schema": {
         "type": "object",
         "properties": {
-         "user": {
-          "description": "With `scope=gang`, a team member ID; with `scope=admin`, a user ID."
-         },
-         "gang": {
-          "description": "With `scope=admin`, a team ID: entries of all its members. Ignored when `user` is set."
-         },
          "from": {
-          "description": "Start date in `YYYY-MM-DD` format, from 00:00:00 inclusive."
+          "type": "string",
+          "description": "Start date of the period in the `YYYY-MM-DD` format and the tracker time zone."
          },
          "to": {
-          "description": "End date in `YYYY-MM-DD` format, until 23:59:59 inclusive."
+          "type": "string",
+          "description": "End date of the period in the `YYYY-MM-DD` format and the tracker time zone."
+         },
+         "event": {
+          "type": "integer",
+          "description": "Postback event."
          },
          "lead": {
           "type": "integer",
           "description": "Numeric lead ID."
          },
+         "click": {
+          "type": "string",
+          "description": "Click ID."
+         },
+         "flow": {
+          "type": "string",
+          "description": "Flow character code."
+         },
          "site": {
           "type": "integer",
           "description": "Numeric site ID."
          },
-         "event": {
-          "description": "Postback event, see below."
-         },
-         "flow": {
-          "description": "Flow character code, for example `ef1c`. An invalid value is ignored, a numeric ID included."
-         },
-         "click": {
-          "description": "Click ID, for example `ca1337`. An invalid value is ignored, a numeric ID included."
+         "show": {
+          "type": "integer",
+          "description": "Number of entries per page, from 1 to 1000, `30` by default."
          },
          "page": {
           "type": "integer",
-          "description": "Page number, starting from `1`. Default: `1`."
+          "description": "Page number, `1` by default."
          },
-         "show": {
-          "description": "Entries per page, `1` to `1000`. A value outside this range is clamped to the nearest bound. Default: `30`."
+         "user": {
+          "type": "integer",
+          "description": "Team and administrator only: ID of the user whose postbacks you need."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team whose members' postbacks you need."
          }
         }
        }
@@ -653,16 +717,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -677,19 +741,19 @@
            "description": "`ok` on success, `error` on failure."
           },
           "error": {
-           "description": "Error code, only when `status` is `error`, see the list below."
+           "description": "Error code, only when `status` is `error`."
           },
           "total": {
-           "description": "Total number of entries matching the filters."
+           "description": "Total number of entries that match the request."
           },
           "page": {
-           "description": "Current page number."
+           "description": "Page number."
           },
           "show": {
-           "description": "Entries per page."
+           "description": "Number of entries per page."
           },
           "data": {
-           "description": "Entries of the page, newest first, keyed by entry ID. An empty list if nothing is found. The entry fields are described below."
+           "description": "List of entries, the key is the entry ID. The fields are described below."
           }
          }
         },
@@ -724,7 +788,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `key`, `ban`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {

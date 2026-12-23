@@ -3,7 +3,7 @@
  "info": {
   "title": "AlterCPA Lite API: profile",
   "version": "1.0.0",
-  "description": "Generated from the reference pages. A parameter without a type has none stated there; nested response fields are described only in the reference. Outside /api a failure may come with HTTP status 200: read `status` and `error`."
+  "description": "Generated from the reference pages. Nested response fields and the error codes common to all functions are described only in the references. Outside /api a failure may come with HTTP status 200: read `status` and `error`."
  },
  "servers": [
   {
@@ -26,7 +26,7 @@
    "post": {
     "operationId": "profileLoginPost",
     "summary": "Token by email and password",
-    "description": "Issues the API token for the email and password of an account: returns the user ID and API key that make it up. The request itself needs no token, and a passed one is ignored. Without email and password, the function answers for the user signed in to the account in this browser.\n\nMethod: POST. A request by the account cookie may also use GET.\n\nReference: references/api-profile.md#login",
+    "description": "Issues the API token for the email and password of an account. Join the `id` and `api` fields of the response with a hyphen to get the token for other requests.\n\nReference: references/api-profile.md#login",
     "security": [],
     "requestBody": {
      "content": {
@@ -35,15 +35,22 @@
         "type": "object",
         "properties": {
          "in_user": {
-          "description": "Account email. Passed together with `in_pass`."
+          "type": "string",
+          "description": "Account email."
          },
          "in_pass": {
-          "description": "Password."
+          "type": "string",
+          "description": "Account password."
          },
          "code2fa": {
-          "description": "Six-digit code from the authenticator app. Needed if the account has two-factor authentication, ignored otherwise. Spaces are allowed, and leading zeros may be omitted."
+          "type": "string",
+          "description": "Six-digit code from the authenticator app. Pass it if the account has two-factor authentication turned on."
          }
-        }
+        },
+        "required": [
+         "in_user",
+         "in_pass"
+        ]
        }
       },
       "application/json": {
@@ -51,15 +58,22 @@
         "type": "object",
         "properties": {
          "in_user": {
-          "description": "Account email. Passed together with `in_pass`."
+          "type": "string",
+          "description": "Account email."
          },
          "in_pass": {
-          "description": "Password."
+          "type": "string",
+          "description": "Account password."
          },
          "code2fa": {
-          "description": "Six-digit code from the authenticator app. Needed if the account has two-factor authentication, ignored otherwise. Spaces are allowed, and leading zeros may be omitted."
+          "type": "string",
+          "description": "Six-digit code from the authenticator app. Pass it if the account has two-factor authentication turned on."
          }
-        }
+        },
+        "required": [
+         "in_user",
+         "in_pass"
+        ]
        }
       }
      }
@@ -76,14 +90,13 @@
            "description": "`ok` on success, `error` on failure."
           },
           "error": {
-           "description": "Error code, only when `status` is `error`, see the list below."
+           "description": "Error code, only when `status` is `error`."
           },
           "id": {
-           "type": "integer",
            "description": "Numeric user ID."
           },
           "api": {
-           "description": "API key. The token for other requests is `{id}-{api}`."
+           "description": "API key."
           },
           "name": {
            "description": "User name."
@@ -92,7 +105,7 @@
            "description": "User email."
           },
           "ban": {
-           "description": "`true` if the account is banned, `false` otherwise."
+           "description": "`true` if the account is blocked, `false` if not. The token of a blocked account does not work."
           }
          }
         },
@@ -124,7 +137,7 @@
    "get": {
     "operationId": "profileInfoGet",
     "summary": "Profile data",
-    "description": "Returns the profile of the token owner: name, email, account marks, contacts, team and time zones. The function has no parameters of its own.\n\nReference: references/api-profile.md#info",
+    "description": "Returns the data of your profile: name, email, contacts, team and settings.\n\nReference: references/api-profile.md#info",
     "responses": {
      "200": {
       "description": "Success.",
@@ -137,10 +150,9 @@
            "description": "`ok` on success, `error` on failure."
           },
           "error": {
-           "description": "Error code, only when `status` is `error`, see the list below."
+           "description": "Error code, only when `status` is `error`."
           },
           "id": {
-           "type": "integer",
            "description": "Numeric user ID."
           },
           "api": {
@@ -153,22 +165,22 @@
            "description": "User email."
           },
           "access": {
-           "description": "Rights and marks of the account, an object."
+           "description": "Account rights and flags; its fields are described below."
           },
           "info": {
-           "description": "Creation time, time zone, language and avatar, an object."
+           "description": "General information about the account; its fields are described below."
           },
           "meta": {
-           "description": "All stored profile settings, an object: contacts, `lang`, `skin`, `avatar` and internal settings of the interface and modules. Access keys of modules may be among them. An empty list if there are no settings."
+           "description": "Saved contacts and profile settings. Contacts are listed under the codes from the `contacts` field."
           },
           "gang": {
-           "description": "The team of the user, an object."
+           "description": "Your team; its fields are described below."
           },
           "contacts": {
-           "description": "Contact fields set up on this tracker, a list."
+           "description": "List of contacts you can fill in on this tracker; their fields are described below."
           },
           "tz": {
-           "description": "Time zones, an object."
+           "description": "Time zones; their fields are described below."
           }
          }
         },
@@ -221,7 +233,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `key`, `ban`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -235,7 +247,7 @@
    "post": {
     "operationId": "profileInfoPost",
     "summary": "Profile data",
-    "description": "Returns the profile of the token owner: name, email, account marks, contacts, team and time zones. The function has no parameters of its own.\n\nReference: references/api-profile.md#info",
+    "description": "Returns the data of your profile: name, email, contacts, team and settings.\n\nReference: references/api-profile.md#info",
     "responses": {
      "200": {
       "description": "Success.",
@@ -248,10 +260,9 @@
            "description": "`ok` on success, `error` on failure."
           },
           "error": {
-           "description": "Error code, only when `status` is `error`, see the list below."
+           "description": "Error code, only when `status` is `error`."
           },
           "id": {
-           "type": "integer",
            "description": "Numeric user ID."
           },
           "api": {
@@ -264,22 +275,22 @@
            "description": "User email."
           },
           "access": {
-           "description": "Rights and marks of the account, an object."
+           "description": "Account rights and flags; its fields are described below."
           },
           "info": {
-           "description": "Creation time, time zone, language and avatar, an object."
+           "description": "General information about the account; its fields are described below."
           },
           "meta": {
-           "description": "All stored profile settings, an object: contacts, `lang`, `skin`, `avatar` and internal settings of the interface and modules. Access keys of modules may be among them. An empty list if there are no settings."
+           "description": "Saved contacts and profile settings. Contacts are listed under the codes from the `contacts` field."
           },
           "gang": {
-           "description": "The team of the user, an object."
+           "description": "Your team; its fields are described below."
           },
           "contacts": {
-           "description": "Contact fields set up on this tracker, a list."
+           "description": "List of contacts you can fill in on this tracker; their fields are described below."
           },
           "tz": {
-           "description": "Time zones, an object."
+           "description": "Time zones; their fields are described below."
           }
          }
         },
@@ -332,7 +343,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `key`, `ban`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -348,61 +359,83 @@
    "get": {
     "operationId": "profileEditGet",
     "summary": "Edit profile",
-    "description": "Changes only the fields you pass and leaves the others as they are. Send the password and other data in the body of a POST request.\n\nMethod: GET or POST. An avatar file is accepted only in `multipart/form-data`.\n\nAlso: contact code: A parameter named as a `code` from `contacts`, for example `telegram`. An empty value clears the field. A link to a social profile (type `1`) is stored as the user name only.\n\nReference: references/api-profile.md#edit",
+    "description": "Changes the data of your profile. Parameters you do not pass keep their values. After changing the email or password, you need to sign in to your account again, but the token keeps working.\n\nReference: references/api-profile.md#edit",
     "parameters": [
      {
       "name": "name",
       "in": "query",
-      "description": "User name. An empty value gives the `info` error.",
-      "schema": {}
+      "description": "User name, up to 50 characters.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "email",
       "in": "query",
-      "description": "New email. Changed only if the address is valid and not used by another account, otherwise ignored without an error.",
-      "schema": {}
+      "description": "New email. The email does not change if another account already uses this address.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "pass",
       "in": "query",
-      "description": "New password. Changed only together with a matching `conf`, otherwise ignored without an error.",
-      "schema": {}
+      "description": "New password. Pass it together with `conf`.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "conf",
       "in": "query",
-      "description": "The password again.",
-      "schema": {}
-     },
-     {
-      "name": "tz",
-      "in": "query",
-      "description": "Personal time zone, for example `Europe/Berlin`; an empty value removes it. Used only if personal time zones are enabled (`tz.utz` in Profile data), otherwise ignored.",
-      "schema": {}
+      "description": "New password again. If the two do not match, the old password remains in effect.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "lang",
       "in": "query",
-      "description": "Interface language code, for example `ru` or `en`; an empty value means the default language.",
-      "schema": {}
+      "description": "Interface language code, for example `ru` or `en`.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "skin",
       "in": "query",
-      "description": "Skin code; an empty value means the default skin.",
-      "schema": {}
+      "description": "Interface appearance code.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "tz",
+      "in": "query",
+      "description": "Personal time zone, for example `Europe/Berlin`. Works if personal time zones are allowed on the tracker.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "telegram",
+      "in": "query",
+      "description": "Telegram contact. Pass other contacts the same way, using the codes from the `contacts` field of the profile data.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "unavatar",
       "in": "query",
-      "description": "`1` removes the avatar.",
-      "schema": {}
-     },
-     {
-      "name": "avatar",
-      "in": "query",
-      "description": "New avatar file: JPG, PNG, GIF or WEBP. Cropped to a square and saved as JPG. A file that cannot be processed is ignored without an error.",
-      "schema": {}
+      "description": "Delete the current avatar.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
      }
     ],
     "responses": {
@@ -417,13 +450,13 @@
            "description": "`ok` on success, `error` on failure."
           },
           "error": {
-           "description": "Error code, only when `status` is `error`, see the list below."
+           "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Accepted account fields: `name`, `tz` and `mail` (the new email). An empty list if there are none."
+           "description": "Accepted account data: name (`name`), time zone (`tz`) and new email (`mail`). If there is no `mail` field, the email has not changed."
           },
           "meta": {
-           "description": "Accepted settings: `lang`, `skin`, contact codes (`false` - the field is cleared), `avatar` (`true` - uploaded, `false` - removed). An empty list if there are none."
+           "description": "Accepted settings: language (`lang`), appearance (`skin`), contacts under their codes, and `avatar`: `true` - the avatar is uploaded, `false` - deleted."
           }
          }
         },
@@ -441,7 +474,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `info`, `bad-tz`, `save`, `key`, `ban`.",
+      "description": "An error. Error codes: `info`, `bad-tz`, `save`.",
       "content": {
        "application/json": {
         "schema": {
@@ -455,7 +488,7 @@
    "post": {
     "operationId": "profileEditPost",
     "summary": "Edit profile",
-    "description": "Changes only the fields you pass and leaves the others as they are. Send the password and other data in the body of a POST request.\n\nMethod: GET or POST. An avatar file is accepted only in `multipart/form-data`.\n\nAlso: contact code: A parameter named as a `code` from `contacts`, for example `telegram`. An empty value clears the field. A link to a social profile (type `1`) is stored as the user name only.\n\nReference: references/api-profile.md#edit",
+    "description": "Changes the data of your profile. Parameters you do not pass keep their values. After changing the email or password, you need to sign in to your account again, but the token keeps working.\n\nReference: references/api-profile.md#edit",
     "requestBody": {
      "content": {
       "multipart/form-data": {
@@ -463,31 +496,49 @@
         "type": "object",
         "properties": {
          "name": {
-          "description": "User name. An empty value gives the `info` error."
+          "type": "string",
+          "description": "User name, up to 50 characters."
          },
          "email": {
-          "description": "New email. Changed only if the address is valid and not used by another account, otherwise ignored without an error."
+          "type": "string",
+          "description": "New email. The email does not change if another account already uses this address."
          },
          "pass": {
-          "description": "New password. Changed only together with a matching `conf`, otherwise ignored without an error."
+          "type": "string",
+          "description": "New password. Pass it together with `conf`."
          },
          "conf": {
-          "description": "The password again."
-         },
-         "tz": {
-          "description": "Personal time zone, for example `Europe/Berlin`; an empty value removes it. Used only if personal time zones are enabled (`tz.utz` in Profile data), otherwise ignored."
+          "type": "string",
+          "description": "New password again. If the two do not match, the old password remains in effect."
          },
          "lang": {
-          "description": "Interface language code, for example `ru` or `en`; an empty value means the default language."
+          "type": "string",
+          "description": "Interface language code, for example `ru` or `en`."
          },
          "skin": {
-          "description": "Skin code; an empty value means the default skin."
+          "type": "string",
+          "description": "Interface appearance code."
          },
-         "unavatar": {
-          "description": "`1` removes the avatar."
+         "tz": {
+          "type": "string",
+          "description": "Personal time zone, for example `Europe/Berlin`. Works if personal time zones are allowed on the tracker."
+         },
+         "telegram": {
+          "type": "string",
+          "description": "Telegram contact. Pass other contacts the same way, using the codes from the `contacts` field of the profile data."
          },
          "avatar": {
-          "description": "New avatar file: JPG, PNG, GIF or WEBP. Cropped to a square and saved as JPG. A file that cannot be processed is ignored without an error."
+          "type": "string",
+          "format": "binary",
+          "description": "File of the new avatar in JPG, PNG, GIF or WEBP format."
+         },
+         "unavatar": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Delete the current avatar."
          }
         }
        }
@@ -497,31 +548,49 @@
         "type": "object",
         "properties": {
          "name": {
-          "description": "User name. An empty value gives the `info` error."
+          "type": "string",
+          "description": "User name, up to 50 characters."
          },
          "email": {
-          "description": "New email. Changed only if the address is valid and not used by another account, otherwise ignored without an error."
+          "type": "string",
+          "description": "New email. The email does not change if another account already uses this address."
          },
          "pass": {
-          "description": "New password. Changed only together with a matching `conf`, otherwise ignored without an error."
+          "type": "string",
+          "description": "New password. Pass it together with `conf`."
          },
          "conf": {
-          "description": "The password again."
-         },
-         "tz": {
-          "description": "Personal time zone, for example `Europe/Berlin`; an empty value removes it. Used only if personal time zones are enabled (`tz.utz` in Profile data), otherwise ignored."
+          "type": "string",
+          "description": "New password again. If the two do not match, the old password remains in effect."
          },
          "lang": {
-          "description": "Interface language code, for example `ru` or `en`; an empty value means the default language."
+          "type": "string",
+          "description": "Interface language code, for example `ru` or `en`."
          },
          "skin": {
-          "description": "Skin code; an empty value means the default skin."
+          "type": "string",
+          "description": "Interface appearance code."
          },
-         "unavatar": {
-          "description": "`1` removes the avatar."
+         "tz": {
+          "type": "string",
+          "description": "Personal time zone, for example `Europe/Berlin`. Works if personal time zones are allowed on the tracker."
+         },
+         "telegram": {
+          "type": "string",
+          "description": "Telegram contact. Pass other contacts the same way, using the codes from the `contacts` field of the profile data."
          },
          "avatar": {
-          "description": "New avatar file: JPG, PNG, GIF or WEBP. Cropped to a square and saved as JPG. A file that cannot be processed is ignored without an error."
+          "type": "string",
+          "format": "binary",
+          "description": "File of the new avatar in JPG, PNG, GIF or WEBP format."
+         },
+         "unavatar": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Delete the current avatar."
          }
         }
        }
@@ -531,31 +600,49 @@
         "type": "object",
         "properties": {
          "name": {
-          "description": "User name. An empty value gives the `info` error."
+          "type": "string",
+          "description": "User name, up to 50 characters."
          },
          "email": {
-          "description": "New email. Changed only if the address is valid and not used by another account, otherwise ignored without an error."
+          "type": "string",
+          "description": "New email. The email does not change if another account already uses this address."
          },
          "pass": {
-          "description": "New password. Changed only together with a matching `conf`, otherwise ignored without an error."
+          "type": "string",
+          "description": "New password. Pass it together with `conf`."
          },
          "conf": {
-          "description": "The password again."
-         },
-         "tz": {
-          "description": "Personal time zone, for example `Europe/Berlin`; an empty value removes it. Used only if personal time zones are enabled (`tz.utz` in Profile data), otherwise ignored."
+          "type": "string",
+          "description": "New password again. If the two do not match, the old password remains in effect."
          },
          "lang": {
-          "description": "Interface language code, for example `ru` or `en`; an empty value means the default language."
+          "type": "string",
+          "description": "Interface language code, for example `ru` or `en`."
          },
          "skin": {
-          "description": "Skin code; an empty value means the default skin."
+          "type": "string",
+          "description": "Interface appearance code."
          },
-         "unavatar": {
-          "description": "`1` removes the avatar."
+         "tz": {
+          "type": "string",
+          "description": "Personal time zone, for example `Europe/Berlin`. Works if personal time zones are allowed on the tracker."
+         },
+         "telegram": {
+          "type": "string",
+          "description": "Telegram contact. Pass other contacts the same way, using the codes from the `contacts` field of the profile data."
          },
          "avatar": {
-          "description": "New avatar file: JPG, PNG, GIF or WEBP. Cropped to a square and saved as JPG. A file that cannot be processed is ignored without an error."
+          "type": "string",
+          "format": "binary",
+          "description": "File of the new avatar in JPG, PNG, GIF or WEBP format."
+         },
+         "unavatar": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Delete the current avatar."
          }
         }
        }
@@ -574,13 +661,13 @@
            "description": "`ok` on success, `error` on failure."
           },
           "error": {
-           "description": "Error code, only when `status` is `error`, see the list below."
+           "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Accepted account fields: `name`, `tz` and `mail` (the new email). An empty list if there are none."
+           "description": "Accepted account data: name (`name`), time zone (`tz`) and new email (`mail`). If there is no `mail` field, the email has not changed."
           },
           "meta": {
-           "description": "Accepted settings: `lang`, `skin`, contact codes (`false` - the field is cleared), `avatar` (`true` - uploaded, `false` - removed). An empty list if there are none."
+           "description": "Accepted settings: language (`lang`), appearance (`skin`), contacts under their codes, and `avatar`: `true` - the avatar is uploaded, `false` - deleted."
           }
          }
         },
@@ -598,7 +685,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `info`, `bad-tz`, `save`, `key`, `ban`.",
+      "description": "An error. Error codes: `info`, `bad-tz`, `save`.",
       "content": {
        "application/json": {
         "schema": {
@@ -614,7 +701,7 @@
    "get": {
     "operationId": "profileResetGet",
     "summary": "New API key",
-    "description": "Issues a new API key for the token owner. The old key stops working at once. The function has no parameters of its own.\n\nReference: references/api-profile.md#reset",
+    "description": "Creates a new API key and returns the complete token.\n\nReference: references/api-profile.md#reset",
     "responses": {
      "200": {
       "description": "Success.",
@@ -627,17 +714,16 @@
            "description": "`ok` on success, `error` on failure."
           },
           "error": {
-           "description": "Error code, only when `status` is `error`, see the list below."
+           "description": "Error code, only when `status` is `error`."
           },
           "id": {
-           "type": "integer",
            "description": "Numeric user ID."
           },
           "api": {
            "description": "New API key."
           },
           "token": {
-           "description": "New token `{id}-{api}`, ready for the `id` parameter."
+           "description": "New API token, ready for the `id` parameter."
           }
          }
         },
@@ -651,7 +737,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `save`, `key`, `ban`.",
+      "description": "An error. Error codes: `save`.",
       "content": {
        "application/json": {
         "schema": {
@@ -665,7 +751,7 @@
    "post": {
     "operationId": "profileResetPost",
     "summary": "New API key",
-    "description": "Issues a new API key for the token owner. The old key stops working at once. The function has no parameters of its own.\n\nReference: references/api-profile.md#reset",
+    "description": "Creates a new API key and returns the complete token.\n\nReference: references/api-profile.md#reset",
     "responses": {
      "200": {
       "description": "Success.",
@@ -678,17 +764,16 @@
            "description": "`ok` on success, `error` on failure."
           },
           "error": {
-           "description": "Error code, only when `status` is `error`, see the list below."
+           "description": "Error code, only when `status` is `error`."
           },
           "id": {
-           "type": "integer",
            "description": "Numeric user ID."
           },
           "api": {
            "description": "New API key."
           },
           "token": {
-           "description": "New token `{id}-{api}`, ready for the `id` parameter."
+           "description": "New API token, ready for the `id` parameter."
           }
          }
         },
@@ -702,7 +787,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `save`, `key`, `ban`.",
+      "description": "An error. Error codes: `save`.",
       "content": {
        "application/json": {
         "schema": {
@@ -718,15 +803,17 @@
    "get": {
     "operationId": "profileRecoverGet",
     "summary": "Password recovery",
-    "description": "Sends the account email a message with a link that signs in without a password. The password itself does not change: follow the link and set a new one in the profile. With two-factor authentication, the code is still needed after the link.\n\nReference: references/api-profile.md#recover",
+    "description": "Sends a link that signs you in without a password to the account email. The current password does not change: follow the link and set a new one in your profile. If two-factor authentication is turned on, you will need to enter the code after following the link.\n\nReference: references/api-profile.md#recover",
     "security": [],
     "parameters": [
      {
       "name": "email",
       "in": "query",
       "required": true,
-      "description": "Required. Account email.",
-      "schema": {}
+      "description": "Account email.",
+      "schema": {
+       "type": "string"
+      }
      }
     ],
     "responses": {
@@ -741,7 +828,7 @@
            "description": "`ok` on success, `error` on failure."
           },
           "error": {
-           "description": "Error code, only when `status` is `error`, see the list below."
+           "description": "Error code, only when `status` is `error`."
           }
          }
         },
@@ -766,7 +853,7 @@
    "post": {
     "operationId": "profileRecoverPost",
     "summary": "Password recovery",
-    "description": "Sends the account email a message with a link that signs in without a password. The password itself does not change: follow the link and set a new one in the profile. With two-factor authentication, the code is still needed after the link.\n\nReference: references/api-profile.md#recover",
+    "description": "Sends a link that signs you in without a password to the account email. The current password does not change: follow the link and set a new one in your profile. If two-factor authentication is turned on, you will need to enter the code after following the link.\n\nReference: references/api-profile.md#recover",
     "security": [],
     "requestBody": {
      "content": {
@@ -775,7 +862,8 @@
         "type": "object",
         "properties": {
          "email": {
-          "description": "Required. Account email."
+          "type": "string",
+          "description": "Account email."
          }
         },
         "required": [
@@ -788,7 +876,8 @@
         "type": "object",
         "properties": {
          "email": {
-          "description": "Required. Account email."
+          "type": "string",
+          "description": "Account email."
          }
         },
         "required": [
@@ -810,7 +899,7 @@
            "description": "`ok` on success, `error` on failure."
           },
           "error": {
-           "description": "Error code, only when `status` is `error`, see the list below."
+           "description": "Error code, only when `status` is `error`."
           }
          }
         },

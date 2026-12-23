@@ -1,553 +1,519 @@
-# Site storage API
+# Sites API
 
-The site storage API lets you upload sites to your [storage](sites.md), edit and delete them, download them as an archive and work with their files. Sites from the storage are chosen in [flow ways](api-flows.md) and in trafficback. How to prepare a site for the tracker is described in the guide: [Site storage](sites.md#sites).
+The site storage functions let you upload sites, edit and download them, and work with single files. To learn how to set up the storage and prepare a site, read [Site storage](sites.md).
 
-The token, request format, errors and workspaces are described in [API interface](api.md). Send files (`archive`, `upload`) as `multipart/form-data`. The `download` function and the `get` action of the `manager` function return a file instead of JSON on success.
+The token, request format, errors and workspaces are described in [API interface](api.md).
 
-<a id="about"></a>
-## How sites work
+<a id="functions"></a>
+## Functions
 
-The tracker keeps the list of sites, and their files live on the storage server. The files go to the site owner's storage: the team storage if one is connected, otherwise the personal one, otherwise the system one. Storage setup is described in [Storage settings](sites.md#setup) and [Site storage in a team](team.md#sites).
-
-The site record and its files change independently. If the storage is not set up or is unavailable, the `add`, `edit` and `del` functions still change the record and answer `ok`, even though the files never appeared on disk or were never removed. These functions do not pass on the storage's answer, so after an upload check the site with [Site files](#manager) or open it at the address from the `path` field.
-
-Every site gets a `path` of the form `{2hex}/{enc-id}`, which is its folder on the storage. The site address is the storage address plus this path.
-
-<a id="scopes"></a>
-## Workspaces and permissions
-
-The workspace decides which sites a function works with:
-
-| Workspace | Description |
+| Function | What it does |
 | --- | --- |
-| `scope=user` | The default. Your personal sites. The list also includes team sites assigned to you (see [Visibility marker](#glue)), but you can edit, delete, download them or work with their files only in the `gang` workspace. |
-| `scope=gang` | Alias: `team`. Your team's sites. Available only to the team lead; anyone else gets the `scope` error. New sites are created as team sites. |
-| `scope=admin` | Aliases: `sys`, `system`, `all`. Administrators only. The `user` and `gang` parameters choose the owner: in the [list](#list) they narrow the selection, and without them the function returns all sites. An administrator can edit, delete and download any site. |
+| [Site list](#list) | Find sites and get their IDs |
+| [Upload a site](#add) | Create a site from a ZIP archive, from a URL or empty |
+| [Edit a site](#edit) | Change the name, type, access or files of a site |
+| [Delete a site](#del) | Delete a site together with its files |
+| [Download a site](#download) | Get all files of a site in one archive |
+| [Site files](#manager) | List a folder, download, save or delete a single file |
 
-In the `user` and `gang` workspaces the functions work only if access to the tracker is paid, otherwise they return the `unpaid` error. The `admin` workspace skips the payment check.
+<a id="rules"></a>
+## Good to know
 
-<a id="glue"></a>
-### Visibility marker
+- Sites from the storage are used in [flow ways](api-flows.md) and in trafficback. To choose a site, set its numeric ID there.
+- Site files are kept in the team storage if one is connected. Without it, personal sites are kept in the owner's personal storage or, if there is none, in the system storage, and team sites go straight to the system storage.
+- The upload, edit and delete functions do not report errors of the storage itself. After an upload, check the site contents with [Site files](#manager).
+- Only a team lead using the team address or an administrator can edit, delete or download a team site and work with its files. Team members use the sites available to them in their flows.
 
-A team site belongs to the team, and the `glue` field shows which members can use it:
+<a id="record"></a>
+## Site data
 
-- `0` - the site is hidden from the team, only the team lead sees it. This is the default for a new team site.
-- `-1` - a public site, available to all team members.
-- greater than `0` - the ID of a team member: the site is assigned to them and available only to them and the team lead.
+The list, upload, edit and delete functions return a site with the same fields:
 
-For a personal site `glue` is always `0`. The marker can point only to a member of the site's team; any other ID causes the `wrong-glue` error.
-
-<a id="type"></a>
-### Site type
-
-The `type` field decides where the site is offered when you pick a site in a flow:
-
-- `0` - no type, the site is offered everywhere. The default.
-- `1` - a white site, for trafficback only.
-- `2` - a black site, for ways only.
-- `3` - a landing, for the second step only.
-- `4` - a prelanding, for the first step only.
+| Field | Description |
+| --- | --- |
+| `id` | Numeric site ID. In the [site list](#list) this field is called `uid`. |
+| `user` | ID of the owner of a personal site, `0` for a team site. |
+| `gang` | ID of the team that owns the site, `0` for a personal site. |
+| `glue` | [Team site access](#glue), always `0` for a personal site. |
+| `name` | Site name. |
+| `type` | [Site type](#type). |
+| `path` | Site folder in the storage. Add it to the storage address to open the site in a browser. |
 
 <a id="list"></a>
-## Site list
+## sites/list - Site list
 
-**URL**: `https://domain.com/api/sites/list.json?id={token}`
+**Method**: GET, POST
 
-**Team URL**: `https://domain.com/api/sites/list.json?id={token}&scope=gang`
+- User: `https://domain.com/api/sites/list.json?id={token}`
+- Team: `https://domain.com/api/sites/list.json?id={token}&scope=gang`
+- Administrator: `https://domain.com/api/sites/list.json?id={token}&scope=admin`
 
-**Admin URL**: `https://domain.com/api/sites/list.json?id={token}&scope=admin`
+Returns the list of sites uploaded to the storage. Your personal list also includes the team sites assigned to you.
 
-**Method**: GET or POST.
+<a id="list-params"></a>
+### Parameters
 
-Returns the sites of the chosen workspace. Filters combine with "and", and with no filters the function returns all sites of the workspace.
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `uid` | int | — | Numeric site ID. |
+| `search` | string | — | Words that the site name must contain. |
+| `type` | int | — | [Site type](#type). |
+| `glue` | int | — | [Team site access](#glue). Used only when searching team sites. |
+| `page` | int | — | Page number, default `1`. |
+| `show` | int | — | Sites per page, default `0`: all sites at once. |
+| `user` | int | — | Team and administrator only: ID of the user whose sites you need. In a team, these are the sites assigned to the member. |
+| `gang` | int | — | Administrator only: ID of the team whose sites you need. |
 
-Request parameters:
-
-| Field | Description |
-| --- | --- |
-| `scope` | Workspace: `user` (default), `gang` (`team`) or `admin`, see [Workspaces and permissions](#scopes). |
-| `user` | In the `gang` workspace, the ID of a member of your team: the function returns only the sites assigned to them. A member of another team causes the `scope` error. In the `admin` workspace, a user ID: the function returns their personal sites and the team sites assigned to them. |
-| `gang` | The `admin` workspace only: a team ID, the function returns that team's sites. |
-| `uid` | A site ID, to get only that site. |
-| `glue` | Visibility marker of a team site: `0`, `-1` or a member ID, see [Visibility marker](#glue). Use it with `scope=gang` or with the `gang` parameter. |
-| `type` | Site type, see [Site type](#type). The value `0` selects sites without a type. |
-| `search` | Case-insensitive search by name. The text is split into words at spaces. A site matches if its name contains all the words, even as parts of words. |
-| `page` | Page number, starting from `1`. Default: `1`. |
-| `show` | Sites per page. Default: `0`, all sites at once, without pagination. |
-
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `total` | How many sites match the filters in total. |
-| `page` | Current page number. |
-| `show` | Page size, `0` without pagination. |
-| `data` | The sites, keyed by site ID. If there are no sites, an empty array comes back. |
-
-Error codes:
-
-- `scope` - the workspace is not available to you.
-- `unpaid` - access to the tracker is not paid, see [Workspaces and permissions](#scopes).
-
-Fields of a `data` item:
-
-| Field | Description |
-| --- | --- |
-| `uid` | Site ID. |
-| `user` | Owner ID of a personal site, `0` for a team site. |
-| `gang` | Team ID of a team site, `0` for a personal site. |
-| `glue` | Visibility marker of a team site, see [Visibility marker](#glue). `0` for a personal site. |
-| `name` | Site name. |
-| `type` | Site type, see [Site type](#type). |
-| `path` | Site folder on the storage. |
-
-**Request example:**
+<a id="list-request"></a>
+### Request
 
 ```bash
-curl 'https://domain.com/api/sites/list.json?id={token}&type=3&show=20'
+curl 'https://domain.com/api/sites/list.json?id={token}' \
+  --data-urlencode 'type=3' \
+  --data-urlencode 'show=20'
 ```
 
-**Successful response example:**
+<a id="list-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok",
-    "total": 2,
-    "page": 1,
-    "show": 20,
-    "data": {
-        "42": {
-            "uid": 42,
-            "user": 7,
-            "gang": 0,
-            "glue": 0,
-            "name": "Landing about insurance",
-            "type": 3,
-            "path": "3f/a1b2c3d4e5f6"
-        },
-        "43": {
-            "uid": 43,
-            "user": 0,
-            "gang": 3,
-            "glue": -1,
-            "name": "Team landing",
-            "type": 3,
-            "path": "b8/0f9e8d7c6b5a"
-        }
+  "status": "ok",
+  "total": 2,
+  "page": 1,
+  "show": 20,
+  "data": {
+    "42": {
+      "uid": 42,
+      "user": 7,
+      "gang": 0,
+      "glue": 0,
+      "name": "Landing about insurance",
+      "type": 3,
+      "path": "3f/a1b2c3d4e5f6"
+    },
+    "43": {
+      "uid": 43,
+      "user": 0,
+      "gang": 3,
+      "glue": 7,
+      "name": "Team landing",
+      "type": 3,
+      "path": "b8/0f9e8d7c6b5a"
     }
+  }
 }
 ```
 
-**Error response example:**
-
-```json
-{
-    "status": "error",
-    "error": "scope"
-}
-```
+| Field | Description |
+| --- | --- |
+| `total` | Total number of sites that match the request. |
+| `page` | Page number. |
+| `show` | Sites per page, `0` - all sites at once. |
+| `data` | The sites, keyed by numeric site ID. The fields are listed in [Site data](#record), and the ID is in `uid`. |
 
 <a id="add"></a>
-## Upload a site
+## sites/add - Upload a site
 
-**URL**: `https://domain.com/api/sites/add.json?id={token}`
+**Method**: GET, POST
 
-**Team URL**: `https://domain.com/api/sites/add.json?id={token}&scope=gang`
+- User: `https://domain.com/api/sites/add.json?id={token}`
+- Team: `https://domain.com/api/sites/add.json?id={token}&scope=gang`
+- Administrator: `https://domain.com/api/sites/add.json?id={token}&scope=admin`
 
-**Admin URL**: `https://domain.com/api/sites/add.json?id={token}&scope=admin`
+Creates a new site in the storage. You can pass the site contents in one of these ways:
 
-**Method**: POST. Send an archive as `multipart/form-data`; without an archive GET works too.
+- **ZIP archive** in the `archive` field. The archive root must contain an `index.php` or `index.html` file, which becomes the main page of the site.
+- **URL of an existing site** in the `url` field. The storage downloads it in the background, for no longer than 10 minutes and no more than 100 MB.
+- **No contents**. The storage creates an empty folder, and you can upload files to it over FTP or with [Site files](#manager).
 
-Creates a site in the storage. What goes into it depends on the parameters:
+> [!WARNING]
+> **Important!** The server tries to download the entire site from the URL, not a single page. Do not pass URLs of large sites, such as news portals.
 
-- with `archive`, the storage unpacks the ZIP archive into the site folder;
-- with `url` and no archive, the storage downloads the site from the link;
-- with neither, you get an empty folder: put files there with [Site files](#manager) or over FTP.
+<a id="add-params"></a>
+### Parameters
 
-The main file in the root of the archive must be named `index.php` or `index.html`, see [Preparing websites](sites.md#sites).
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `name` | string | yes | Site name. |
+| `type` | int | — | [Site type](#type), default `0`. |
+| `archive` | file | — | ZIP archive with the site files. |
+| `url` | string | — | URL of the site to download. Used if no archive is passed. |
+| `glue` | int | — | Team sites only: [access to the site](#glue), default `0`. |
+| `user` | int | — | Administrator only: ID of the user who will own the site. |
+| `gang` | int | — | Administrator only: ID of the team that will own the site. |
 
-A site from a link is downloaded in the background, with no notification. The storage downloads the whole site, not one page: up to 100 MB and for no longer than 10 minutes, see [Downloading sites](sites.md#mirror). An invalid `url` is ignored.
+As an administrator, you must specify the site owner: a user in the `user` field or a team in the `gang` field.
 
-Request parameters:
-
-| Field | Description |
-| --- | --- |
-| `name`* | Required. Site name, spaces at the edges are trimmed. HTML tags are removed, and quotation marks are stored as the codes `&#34;` and `&#39;`. An empty name causes the `add` error. |
-| `scope` | Workspace: `user` (default), `gang` (`team`) or `admin`, see [Workspaces and permissions](#scopes). |
-| `type` | Site type, see [Site type](#type). Default: `0`. |
-| `glue` | Visibility marker of a team site, see [Visibility marker](#glue). Works in the `gang` workspace and in the `admin` workspace with the `gang` parameter. A positive value must be the ID of a member of that team, otherwise you get `wrong-glue`. Default: `0`. |
-| `user` | The `admin` workspace without `gang` only: ID of the user who owns the new site. |
-| `gang` | The `admin` workspace only: ID of the team that owns the new site. |
-| `archive` | ZIP archive of the site, a `multipart/form-data` field. Put the files in the root of the archive. If the whole site sits in one folder, we take the files out of it. Service folders and files in the root, such as `__MACOSX`, `.git` or `.DS_Store`, are dropped. |
-| `url` | Address the storage downloads the site from. Ignored if `archive` is sent. |
-
-In the `user` workspace a site is always created as personal, even if you are a team lead. To create a team site, use `scope=gang`.
-
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | The new site with the fields `id`, `user`, `gang`, `glue`, `name`, `type` and `path`, as in the [site list](#list). Here the site ID comes in the `id` field. |
-
-Error codes:
-
-- `scope` - the workspace is not available to you.
-- `unpaid` - access to the tracker is not paid, see [Workspaces and permissions](#scopes).
-- `user-required` - in the `admin` workspace neither `user` nor `gang` is sent.
-- `wrong-glue` - `glue` is greater than 0 but is not the ID of a member of the chosen team.
-- `add` - the site was not created: an empty name or a database error.
-
-**Request example:**
+<a id="add-request"></a>
+### Request
 
 ```bash
-curl -X POST 'https://domain.com/api/sites/add.json?id={token}' \
-    -F 'name=Landing about insurance' \
-    -F 'type=3' \
-    -F 'archive=@site.zip'
+curl 'https://domain.com/api/sites/add.json?id={token}' \
+  --form-string 'name=Landing about insurance' \
+  --form-string 'type=3' \
+  -F 'archive=@site.zip'
 ```
 
-**Successful response example:**
+<a id="add-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok",
-    "data": {
-        "id": 42,
-        "user": 7,
-        "gang": 0,
-        "glue": 0,
-        "name": "Landing about insurance",
-        "type": 3,
-        "path": "3f/a1b2c3d4e5f6"
-    }
+  "status": "ok",
+  "data": {
+    "id": 42,
+    "user": 7,
+    "gang": 0,
+    "glue": 0,
+    "name": "Landing about insurance",
+    "type": 3,
+    "path": "3f/a1b2c3d4e5f6"
+  }
 }
 ```
 
-**Error response example:**
+| Field | Description |
+| --- | --- |
+| `data` | [Data of the new site](#record). |
 
-```json
-{
-    "status": "error",
-    "error": "add"
-}
-```
+<a id="add-errors"></a>
+### Errors
+
+| Code | What happened | What to do |
+|---|---|---|
+| `user-required` | The owner of the new site is missing. | Pass the owner's ID in the `user` or `gang` field. |
+| `wrong-glue` | The user in the `glue` field is not a member of this team. |  |
+| `add` | The site could not be created, most often because the name is empty. | Pass a name in the `name` field. |
 
 <a id="edit"></a>
-## Edit a site
+## sites/edit - Edit a site
 
-**URL**: `https://domain.com/api/sites/edit.json?id={token}`
+**Method**: GET, POST
 
-**Team URL**: `https://domain.com/api/sites/edit.json?id={token}&scope=gang`
+- User: `https://domain.com/api/sites/edit.json?id={token}`
+- Team: `https://domain.com/api/sites/edit.json?id={token}&scope=gang`
+- Administrator: `https://domain.com/api/sites/edit.json?id={token}&scope=admin`
 
-**Admin URL**: `https://domain.com/api/sites/edit.json?id={token}&scope=admin`
+Changes the name, type and access of a site, and can also update its files. Parameters you do not pass keep their values.
 
-**Method**: POST. Send an archive as `multipart/form-data`; without an archive GET works too.
+A new archive is unpacked over the old files: files with the same names are replaced, the rest stay.
 
-Changes the name, type and visibility marker of a site and can replace its files. Only the parameters you send are changed. A request with just `uid` answers `ok` and changes nothing. Without `archive` and `url` the storage is not touched, only the site record is updated. The owner of a personal site cannot be changed.
+> [!WARNING]
+> **Important!** If you pass a URL in the `url` field, all current site files are deleted before the download. If you need them, [download the site](#download) first.
 
-Request parameters:
+<a id="edit-params"></a>
+### Parameters
 
-| Field | Description |
-| --- | --- |
-| `uid`* | Required. Site ID, also accepted as `sid`. |
-| `scope` | Workspace: `user` (default), `gang` (`team`) or `admin`, see [Workspaces and permissions](#scopes). |
-| `name` | New name, cleaned as in [Upload a site](#add). If it is missing or empty, the name stays the same. |
-| `type` | New site type, see [Site type](#type). If it is missing, the type stays the same. |
-| `glue` | New visibility marker of a team site, see [Visibility marker](#glue). Changed only if the parameter is in the request. Ignored for personal sites. A positive value must be the ID of a member of the site's team, otherwise you get `wrong-glue`. |
-| `archive` | New ZIP archive, a `multipart/form-data` field, prepared as in [Upload a site](#add). It is unpacked into the site folder over the old files: files with the same names are replaced, the rest stay. |
-| `url` | New address to download from. The site folder is emptied first, then the site is downloaded in the background on the same terms as in [Upload a site](#add). Ignored if `archive` is sent. |
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `uid` | int | yes | Numeric site ID. Aliases: sid |
+| `name` | string | — | New site name. |
+| `type` | int | — | New [site type](#type). |
+| `archive` | file | — | ZIP archive with the new site files. |
+| `url` | string | — | URL of the site to download instead of the current one. Used if no archive is passed. |
+| `glue` | int | — | Team sites only: new [access to the site](#glue). |
 
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | The site after the change, with the same fields as in the [Upload a site](#add) response. |
-
-Error codes:
-
-- `scope` - the workspace is not available to you.
-- `unpaid` - access to the tracker is not paid, see [Workspaces and permissions](#scopes).
-- `no-id` - no site ID sent, neither `uid` nor `sid`.
-- `bad-id` - there is no site with this ID.
-- `auth` - no rights to the site: in the `user` workspace it belongs to someone else or to a team, in the `gang` workspace it is personal or belongs to another team.
-- `wrong-glue` - `glue` is greater than 0 but is not the ID of a member of the site's team.
-- `edit` - the changes were not saved: a database error, or the site has no owner.
-
-**Request example:**
+<a id="edit-request"></a>
+### Request
 
 ```bash
-curl 'https://domain.com/api/sites/edit.json?id={token}&scope=gang&uid=43&name=Team%20landing%202&glue=-1'
+curl 'https://domain.com/api/sites/edit.json?id={token}' \
+  --data-urlencode 'uid=42' \
+  --data-urlencode 'name=Landing about insurance 2' \
+  --data-urlencode 'type=4'
 ```
 
-**Successful response example:**
+<a id="edit-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok",
-    "data": {
-        "id": 43,
-        "user": 0,
-        "gang": 3,
-        "glue": -1,
-        "name": "Team landing 2",
-        "type": 3,
-        "path": "b8/0f9e8d7c6b5a"
-    }
+  "status": "ok",
+  "data": {
+    "id": 42,
+    "user": 7,
+    "gang": 0,
+    "glue": 0,
+    "name": "Landing about insurance 2",
+    "type": 4,
+    "path": "3f/a1b2c3d4e5f6"
+  }
 }
 ```
 
-**Error response example:**
+| Field | Description |
+| --- | --- |
+| `data` | [Site data](#record) after the change. |
 
-```json
-{
-    "status": "error",
-    "error": "bad-id"
-}
-```
+<a id="edit-errors"></a>
+### Errors
+
+| Code | What happened | What to do |
+|---|---|---|
+| `no-id` | The site ID is missing. |  |
+| `bad-id` | There is no site with this ID. |  |
+| `auth` | The site is not yours. | For a team site, use the team address. |
+| `wrong-glue` | The user in the `glue` field is not a member of this team. |  |
+| `edit` | The changes could not be saved. |  |
 
 <a id="del"></a>
-## Delete a site
+## sites/del - Delete a site
 
-**URL**: `https://domain.com/api/sites/del.json?id={token}`
+**Method**: GET, POST
 
-**Team URL**: `https://domain.com/api/sites/del.json?id={token}&scope=gang`
+- User: `https://domain.com/api/sites/del.json?id={token}`
+- Team: `https://domain.com/api/sites/del.json?id={token}&scope=gang`
+- Administrator: `https://domain.com/api/sites/del.json?id={token}&scope=admin`
 
-**Admin URL**: `https://domain.com/api/sites/del.json?id={token}&scope=admin`
+Deletes a site together with all its files in the storage. A deleted site cannot be restored.
 
-**Method**: GET or POST.
+> [!WARNING]
+> **Important!** A deleted site is not removed from flow settings automatically. Before you delete it, choose another site in the [ways and trafficback](api-flows.md) that use it.
 
-Deletes the site record and its folder on the storage with all files. Flow ways and trafficback settings that use this site do not change and keep pointing to the deleted ID. So before deleting, replace the site in those [flows](api-flows.md).
+<a id="del-params"></a>
+### Parameters
 
-Request parameters:
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `uid` | int | yes | Numeric site ID. Aliases: sid |
 
-| Field | Description |
-| --- | --- |
-| `uid`* | Required. Site ID, also accepted as `sid`. |
-| `scope` | Workspace: `user` (default), `gang` (`team`) or `admin`, see [Workspaces and permissions](#scopes). |
-
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | The deleted site, with the same fields as in the [Upload a site](#add) response. |
-
-Error codes:
-
-- `scope` - the workspace is not available to you.
-- `unpaid` - access to the tracker is not paid, see [Workspaces and permissions](#scopes).
-- `no-id` - no site ID sent, neither `uid` nor `sid`.
-- `bad-id` - there is no site with this ID.
-- `auth` - no rights to the site: in the `user` workspace it belongs to someone else or to a team, in the `gang` workspace it is personal or belongs to another team.
-- `del` - the site was not deleted: a database error, or the site has no owner.
-
-**Request example:**
+<a id="del-request"></a>
+### Request
 
 ```bash
-curl 'https://domain.com/api/sites/del.json?id={token}&uid=42'
+curl 'https://domain.com/api/sites/del.json?id={token}' \
+  --data-urlencode 'uid=42'
 ```
 
-**Successful response example:**
+<a id="del-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok",
-    "data": {
-        "id": 42,
-        "user": 7,
-        "gang": 0,
-        "glue": 0,
-        "name": "Landing about insurance",
-        "type": 3,
-        "path": "3f/a1b2c3d4e5f6"
-    }
+  "status": "ok",
+  "data": {
+    "id": 42,
+    "user": 7,
+    "gang": 0,
+    "glue": 0,
+    "name": "Landing about insurance",
+    "type": 3,
+    "path": "3f/a1b2c3d4e5f6"
+  }
 }
 ```
 
-**Error response example:**
+| Field | Description |
+| --- | --- |
+| `data` | [Data of the deleted site](#record). |
 
-```json
-{
-    "status": "error",
-    "error": "auth"
-}
-```
+<a id="del-errors"></a>
+### Errors
+
+| Code | What happened | What to do |
+|---|---|---|
+| `no-id` | The site ID is missing. |  |
+| `bad-id` | There is no site with this ID. |  |
+| `auth` | The site is not yours. | For a team site, use the team address. |
+| `del` | The site could not be deleted. |  |
 
 <a id="download"></a>
-## Download a site
+## sites/download - Download a site
 
-**URL**: `https://domain.com/api/sites/download.json?id={token}`
+**Method**: GET, POST
 
-**Team URL**: `https://domain.com/api/sites/download.json?id={token}&scope=gang`
+- User: `https://domain.com/api/sites/download.json?id={token}`
+- Team: `https://domain.com/api/sites/download.json?id={token}&scope=gang`
+- Administrator: `https://domain.com/api/sites/download.json?id={token}&scope=admin`
 
-**Admin URL**: `https://domain.com/api/sites/download.json?id={token}&scope=admin`
+Downloads a ZIP archive with all the site files. To download a single file or folder, use [Site files](#manager).
 
-**Method**: GET or POST.
+<a id="download-params"></a>
+### Parameters
 
-Returns a ZIP archive with all the site's files. On success the response is the archive itself, not JSON: code 200 with the headers `Content-Type: application/octet-stream` and `Content-Disposition: attachment; filename=site.zip`. On failure you get the usual JSON. To download a single file or folder, use [Site files](#manager) with the `get` action.
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `uid` | int | yes | Numeric site ID. Aliases: sid |
 
-Request parameters:
-
-| Field | Description |
-| --- | --- |
-| `uid`* | Required. Site ID, also accepted as `sid`. |
-| `scope` | Workspace: `user` (default), `gang` (`team`) or `admin`, see [Workspaces and permissions](#scopes). |
-
-Error codes:
-
-- `scope` - the workspace is not available to you.
-- `unpaid` - access to the tracker is not paid, see [Workspaces and permissions](#scopes).
-- `no-id` - no site ID sent, neither `uid` nor `sid`.
-- `bad-id` - there is no site with this ID.
-- `auth` - no rights to the site: in the `user` workspace it belongs to someone else or to a team, in the `gang` workspace it is personal or belongs to another team. Never returned in the `admin` workspace.
-- `download` - the archive could not be obtained: the storage is not set up or is unavailable, or the archive was not created.
-
-**Request example:**
+<a id="download-request"></a>
+### Request
 
 ```bash
-curl -o site.zip 'https://domain.com/api/sites/download.json?id={token}&uid=42'
+curl -o site.zip 'https://domain.com/api/sites/download.json?id={token}' \
+  --data-urlencode 'uid=42'
 ```
 
-**Error response example:**
+<a id="download-response"></a>
+### Response
 
-```json
-{
-    "status": "error",
-    "error": "download"
-}
-```
+The function returns the `site.zip` file on success, or an object with an error code on failure.
+
+<a id="download-errors"></a>
+### Errors
+
+| Code | What happened | What to do |
+|---|---|---|
+| `no-id` | The site ID is missing. |  |
+| `bad-id` | There is no site with this ID. |  |
+| `auth` | The site is not yours. | For a team site, use the team address. |
+| `download` | The archive could not be obtained from the storage. | Check that the storage is set up and available. |
 
 <a id="manager"></a>
-## Site files
+## sites/manager - Site files
 
-**URL**: `https://domain.com/api/sites/manager.json?id={token}`
+**Method**: GET, POST
 
-**Team URL**: `https://domain.com/api/sites/manager.json?id={token}&scope=gang`
+- User: `https://domain.com/api/sites/manager.json?id={token}`
+- Team: `https://domain.com/api/sites/manager.json?id={token}&scope=gang`
+- Administrator: `https://domain.com/api/sites/manager.json?id={token}&scope=admin`
 
-**Admin URL**: `https://domain.com/api/sites/manager.json?id={token}&scope=admin`
+Works with individual files and folders of a site: lists a folder and downloads, saves and deletes files. Specify the action in the `act` field and the path to a file or folder inside the site in the `file` field.
 
-**Method**: GET or POST, the `put` action needs POST.
+<a id="manager-params"></a>
+### Parameters
 
-A file manager for the site: lists folders, returns and saves files, creates and deletes files and folders. The `act` parameter picks the action, and `file` sets the path inside the site.
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `uid` | int | yes | Numeric site ID. Aliases: sid |
+| `act` | string | yes | Action on a file or folder. |
+| `file` | string | — | Path to a file or folder inside the site, for example `css/style.css`. Without it, `dir` and `get` work with the site root; the other actions require the path. |
+| `code` | string | — | `put` only: the file text, sent by POST. |
+| `upload` | file | — | `put` only: a file to upload, used instead of `code`. Suitable for images and large files. |
+| `zip` | bool | — | `get` only: add the `.zip` extension to the archive name when you download a folder. |
 
-Do not send a parameter named `action`: a POST request with it loses its whole body.
+Action on a file or folder `act`:
 
-Request parameters:
+| Value | Description |
+| --- | --- |
+| `dir` | List a folder. |
+| `get` | Download a file. A folder is downloaded as a ZIP archive. |
+| `put` | Save a file with the text from `code` or the contents of `upload`. An existing file is replaced. |
+| `add` | Create an empty file. |
+| `mkd` | Create a folder. |
+| `del` | Delete a file, or a folder with everything in it. |
+
+A path may contain Latin letters, digits, dot, hyphen and underscore, with folders separated by `/`. The folder where you create a file or another folder must already exist. Create nested folders one at a time.
+
+<a id="manager-request"></a>
+### Request
+
+Folder contents
+
+```bash
+curl 'https://domain.com/api/sites/manager.json?id={token}' \
+  --data-urlencode 'uid=42' \
+  --data-urlencode 'act=dir' \
+  --data-urlencode 'file=css'
+```
+
+Save text to a file
+
+```bash
+curl 'https://domain.com/api/sites/manager.json?id={token}' \
+  -H 'Content-Type: application/json' \
+  --data-raw '{"uid": 42, "act": "put", "file": "js/app.js", "code": "console.log(\"hello\");"}'
+```
+
+<a id="manager-response"></a>
+### Response
+
+```json
+{
+  "status": "ok",
+  "data": {
+    "dir": [
+      "fonts"
+    ],
+    "file": [
+      {
+        "name": "style.css",
+        "time": 1767225600,
+        "size": 15
+      }
+    ]
+  }
+}
+```
+
+For the `dir` action, `data` contains:
 
 | Field | Description |
 | --- | --- |
-| `uid`* | Required. Site ID, also accepted as `sid`. |
-| `act`* | Required. Action: `dir`, `get`, `put`, `add`, `mkd` or `del`, see below. |
-| `scope` | Workspace: `user` (default), `gang` (`team`) or `admin`, see [Workspaces and permissions](#scopes). |
-| `file` | Path to a file or folder inside the site, for example `index.html` or `css/style.css`. The path may contain Latin letters, digits, dot, hyphen and underscore, with folders separated by `/`. Not allowed: `/` at the start or end, spaces, empty parts and `..`. The path is up to 1024 characters, each name up to 255. An empty value or `.` means the site root, which only `dir` and `get` accept. A `.` part inside the path and the path `0` are refused too. The path is used as given, letter case included. |
-| `code` | `put` only: the file text. Send it in the POST body, as a form or JSON; it is not read from the query string. An empty string makes an empty file. |
-| `upload` | `put` only: a file, a `multipart/form-data` field. Use it instead of `code` for binary and large files. The name of the uploaded file is ignored: `file` sets the path. |
-| `zip` | `get` of a folder only: any value adds `.zip` to the file name in the response header. For the site root `.zip` is always added. |
+| `dir` | Array of subfolder names. |
+| `file` | Array of files, the fields are listed below. |
 
-Actions:
-
-- `dir` - lists a folder. `data` holds the `dir` array with the names of subfolders and the `file` array with files. Each file has the fields `name`, `time` and `size`: name, modification time as Unix time, and size in bytes. If the path is not a folder or does not exist, you get `is-file`.
-- `get` - returns a file. On success the response is the file itself, not JSON, with the headers `Content-Type: application/octet-stream` and `Content-Disposition: attachment; filename="<name>"`. For a folder or the site root the response is a ZIP archive of its contents, with paths in the archive relative to that folder. If the path does not exist, you get `no-file`.
-- `put` - saves a file with the text from `code` or the contents of `upload`, creating a new file or replacing an existing one. Send exactly one of the two. The target folder must exist, and if `file` points to a folder, you get `is-dir`. `data` holds `path`, the path of the saved file.
-- `add` - creates an empty file. If the path is taken, you get `exist`. `data` holds `path`.
-- `mkd` - creates a folder. The parent folder must exist, so create nested folders one at a time. If the path is taken, you get `exist`. `data` holds `path`.
-- `del` - deletes a file, or a folder with everything in it. If the path does not exist, you get `no-file`. `data` holds `path`.
-
-Send `code` and `upload` only with the `put` action, otherwise you get `bad-data`.
-
-If the folder is missing, `put`, `add` and `mkd` create nothing. They answer `storage` or `bad-file`, and `add` and `mkd` sometimes even `ok`, so check the result with `dir`.
-
-The function returns (a successful `get` returns a file instead):
+Inside `file`, each file is an object with these fields:
 
 | Field | Description |
 | --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | The result of the action, see above. |
+| `name` | File name. |
+| `time` | File modification time as a Unix timestamp. |
+| `size` | File size in bytes. |
 
-Error codes:
-
-- `scope` - the workspace is not available to you.
-- `unpaid` - access to the tracker is not paid, see [Workspaces and permissions](#scopes).
-- `no-id` - no site ID sent, neither `uid` nor `sid`.
-- `bad-id` - there is no site with this ID.
-- `auth` - no rights to the site: in the `user` workspace it belongs to someone else or to a team, in the `gang` workspace it is personal or belongs to another team. Never returned in the `admin` workspace.
-- `no-act` - `act` is not sent.
-- `bad-act` - unknown action.
-- `bad-path` - the path breaks the rules given for the `file` parameter.
-- `no-path` - `file` is not sent for `put`, `add`, `mkd` or `del`.
-- `no-data` - neither `code` nor `upload` is sent for `put`.
-- `bad-data` - both `code` and `upload` are sent for `put`, or one of them is sent with another action. A failed file upload, for example of a file that is too large, gets the same answer.
-- `failed` - the server could not prepare the text from `code` for sending.
-- `storage` - the storage is not set up, is unavailable or gave an unexpected answer.
-- `no-file` - there is no file or folder at this path.
-- `is-file` - for `dir`: the path is not a folder or does not exist.
-- `is-dir` - for `put`: the path points to a folder.
-- `exist` - for `add` and `mkd`: the path is already taken.
-- `no-access` - the storage did not allow writing or deleting in this folder.
-- `bad-file` - the storage could not save the file.
-- `no-upload`, `bad-upload` - for `put`: the storage did not receive the file, for example because it is larger than the storage server accepts.
-
-**Request example, a folder list:**
-
-```bash
-curl 'https://domain.com/api/sites/manager.json?id={token}&uid=42&act=dir&file=css'
-```
-
-**Successful response example:**
+Actions put, add, mkd and del
 
 ```json
 {
-    "status": "ok",
-    "data": {
-        "dir": [],
-        "file": [
-            {
-                "name": "style.css",
-                "time": 1767225600,
-                "size": 15
-            }
-        ]
-    }
+  "status": "ok",
+  "data": {
+    "path": "js/app.js"
+  }
 }
 ```
 
-**Request example, saving text to a file:**
+For these actions, `data` contains:
 
-```bash
-curl -X POST 'https://domain.com/api/sites/manager.json?id={token}&uid=42&act=put&file=js/app.js' \
-    --data-urlencode 'code=console.log("hello");'
-```
+| Field | Description |
+| --- | --- |
+| `path` | Path to the saved, created or deleted file or folder. |
 
-**Successful response example:**
+The `get` action returns the file itself on success, or an object with an error code on failure.
 
-```json
-{
-    "status": "ok",
-    "data": {
-        "path": "js/app.js"
-    }
-}
-```
+<a id="manager-errors"></a>
+### Errors
 
-**Request example, downloading a file:**
+| Code | What happened | What to do |
+|---|---|---|
+| `no-id` | The site ID is missing. |  |
+| `bad-id` | There is no site with this ID. |  |
+| `auth` | The site is not yours. | For a team site, use the team address. |
+| `no-act` | The action is missing. |  |
+| `bad-act` | Invalid action. |  |
+| `no-path` | The path to a file or folder is missing. |  |
+| `bad-path` | Invalid path to a file or folder. |  |
+| `no-data` | The contents of the file to save are missing. | Pass the text in the `code` field or a file in the `upload` field. |
+| `bad-data` | The file was not uploaded, both `code` and `upload` are passed, or they are passed with an action other than `put`. |  |
+| `no-file` | There is no file or folder at this path. |  |
+| `is-file` | There is no folder at this path, so its contents cannot be listed. |  |
+| `is-dir` | There is a folder at this path, so the file cannot be saved. |  |
+| `exist` | A file or folder with this path already exists. |  |
+| `no-access` | The storage has no permission to write or delete in this folder. |  |
+| `bad-file` | The storage could not save the file. | Check that the folder for the file exists. |
+| `no-upload`, `bad-upload` | The storage did not receive the file. | Check that the file size does not exceed the server limits. |
+| `failed` | The file text could not be prepared for sending. |  |
+| `storage` | The storage is not set up, not available or could not perform the action. | Check that the folder for the file exists and the storage is available. |
 
-```bash
-curl -o index.html 'https://domain.com/api/sites/manager.json?id={token}&uid=42&act=get&file=index.html'
-```
+<a id="glue"></a>
+## Team site access
 
-**Error response example:**
+The `glue` field determines which team members can use a team site in their flows:
 
-```json
-{
-    "status": "error",
-    "error": "no-file"
-}
-```
+| Value | Description |
+| --- | --- |
+| `0` | The site is hidden from members and available only to team leads (default). |
+| `-1` | Public site for the whole team. |
+| User ID | The site is assigned to one team member. |
+
+<a id="type"></a>
+## Site type
+
+The `type` field determines where the site is offered for selection in the flow settings:
+
+| Value | Description |
+| --- | --- |
+| `0` | No type: the site is offered everywhere (default). |
+| `1` | White: only for trafficback. |
+| `2` | Black: only for ways. |
+| `3` | Landing: only for the second step. |
+| `4` | Preland: only for the first step. |

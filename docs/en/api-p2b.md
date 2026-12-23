@@ -1,718 +1,811 @@
 # Postbacks 2.0 API
 
-The Postbacks 2.0 API manages the rules by which the tracker sends an HTTP request or a Telegram message when something happens to a lead. Unlike [flow postbacks](tags.md#postback), one rule covers all leads of its owner. The token, request format, errors and workspaces are described in [API interface](api.md).
+The Postbacks 2.0 API manages the rules by which the tracker sends an HTTP request or a Telegram message when a lead changes. Unlike [flow postbacks](tags.md#postback), one rule covers all leads of its owner. The token, request format, errors and workspaces are described in [API interface](api.md).
 
 > [!NOTE]
-> **Add-on module.** This API exists only on trackers with the "Postbacks 2.0" module installed. Without the module, `p2b` calls return the `func` error with HTTP status 500.
+> **Add-on module.** These functions are available only on trackers with the "Postbacks 2.0" module installed. Without it, any `p2b` call returns the `func` error.
 
-<a id="owner"></a>
-## Workspaces and owners
+<a id="functions"></a>
+## Functions
 
-The `scope` parameter defines whose postbacks a function sees, see [Workspaces and permissions](api.md#scope).
-
-- `user` (default) - your postbacks. They fire on your leads.
-- `gang` or `team` - your team's postbacks, for the team lead only. They fire on the team's leads. The `user` parameter does not change which postbacks you get, but a user outside the team gives the `scope` error.
-- `admin` or `sys` - for administrators only: the postbacks of the user in `user` or the team in `gang`. Pass one of these parameters.
-
-If you pass `user=0&gang=0` or neither parameter in the administrator workspace, the function works with system postbacks. They fire on the leads of every tracker user.
-
-A function does not work with another owner's postback and returns `access`.
+| Function | What it does |
+| --- | --- |
+| [Postback list](#list) | Find postbacks by name, tag, event or type |
+| [Get a postback](#show) | Get all settings of one postback |
+| [Create a postback](#add) | Set up an HTTP request or a Telegram message |
+| [Edit a postback](#edit) | Change the settings of a postback, pause or enable it |
+| [Clone a postback](#clone) | Create a copy of a postback |
+| [Delete a postback](#del) | Delete a postback and cancel its queued deliveries |
+| [Events](#events) | Find out the numbers and names of events |
+| [Tags](#tags) | Find out which fields you can use to select leads |
+| [Goals](#goals) | Find out the goal numbers for lead selection |
+| [Body formats](#formats) | Find out which formats you can send data in |
+| [Delivery types](#types) | Find out which delivery methods are available |
 
 <a id="rules"></a>
+## Good to know
+
+- A user's postback fires on the user's leads, a team's postback on the team's leads.
+- An administrator specifies the postback owner in the `user` or `gang` parameter. Without these parameters, the functions work with system postbacks, which fire on the leads of all users of the tracker.
+- HTML tags are stripped from text fields, and quotes are returned as `&#34;` and `&#39;`. When a postback is sent, double quotes are restored in request bodies of formats `0` and `3`, and both double and single quotes are restored in Telegram messages.
+
+<a id="when"></a>
 ## When it fires
 
-A postback fires if it is enabled (`active`), the event is checked, and the tag and goal match. A postback with no events checked never fires.
+A postback fires if it is enabled, one of the selected events occurs, and the lead matches the tag and the goal. Be sure to select at least one event, otherwise the postback will never fire. Postback events:
 
-| Field | Description |
+| Value | Description |
 | --- | --- |
-| `global` | A lead is created, or any change to a lead is saved. |
-| `new` | A lead is created or returned to the "New" status. |
-| `hold` | A lead is moved to "Hold". |
-| `approve` | A lead is moved to "Approve". |
-| `cancel` | A lead is moved to "Cancel". |
-| `trash` | A lead is moved to "Trash". |
+| `global` | A lead is created or changed in any way. |
+| `new` | A lead is created in any status or returned to the "New" status. |
+| `hold` | A lead is put on hold. |
+| `approve` | A lead is approved. |
+| `cancel` | A lead is cancelled. |
+| `trash` | A lead is moved to trash. |
 
-Selection by tag (`filter` and `value`):
+If a lead is created directly in another status, for example as approved, only the `global` and `new` events fire.
 
-- `filter` is empty - all leads.
-- `value` is set - the lead field must match it exactly.
-- `value` is `*` - the lead field is not empty.
-- `value` is empty - only leads where this field is empty.
+To select leads by tag, specify the tag code in the `filter` field and the required value in the `value` field:
 
-Selection by goal (`goal`): an empty list means any goal, otherwise only the listed goal numbers. Number `0` is a lead without a goal.
+| Value | Description |
+| --- | --- |
+| Any text | Leads whose tag value matches this text exactly. |
+| `*` | Leads whose tag is filled in. |
+| Empty string | Leads whose tag is not filled in. |
+
+To select leads by goal, list the goal numbers in the `goal` field. The number `0` means a lead without a goal.
 
 <a id="send"></a>
 ## How it is sent
 
-If `post` is not empty, a POST request goes out, otherwise GET. The address must start with `http://` or `https://`, or the request is not sent. The tracker waits at most 5 seconds for the response and does not follow redirects.
+If the request body `post` is set, the postback is sent as a POST request, otherwise as a GET request. The URL must start with `http://` or `https://`. The tracker waits up to 5 seconds for a response and does not follow redirects.
 
-- `async=1` (default): sends go through a queue about once a minute. Macros take the lead data as it is at sending time.
-- `async=0`: the request goes out at once, while the lead change is being processed.
+By default, postbacks are sent through a queue about once a minute, and we recommend this approach. With `async=0`, the postback is sent immediately, but the lead update has to wait for your server to respond.
 
-Sends appear in the [outgoing postbacks log](api-logs.md#postbacks).
+Deliveries of user and team postbacks are recorded in the [outgoing postbacks log](api-logs.md#postbacks).
 
-A proxy in `proxy`: `host:port`, `host:port:user:pass` or `scheme://user:pass@host:port`. The form with a scheme and no login does not work. If the field is empty, the server proxy applies when one is set up.
+You can send a postback through a proxy. Formats of the `proxy` field:
+
+| Value | Description |
+| --- | --- |
+| `host:port` | Proxy without authentication. |
+| `host:port:user:pass` | Proxy with a login and password. |
+| `scheme://host:port` | Proxy with a protocol, for example `socks5`. |
+| `scheme://user:pass@host:port` | Proxy with a protocol, login and password. |
 
 <a id="telegram"></a>
 ### Telegram
 
-With `type=1` your bot sends the message:
+Messages are sent by your own bot. Create it in [@BotFather](https://t.me/BotFather) and add it to the chat you need. To send messages, specify type `1` and fill in these fields:
 
-- `url` - the bot token.
-- `header` - the chat ID.
-- `post` - the message text with Markdown formatting.
-
-Markdown characters in macro values are escaped, so they do not break the message. The `format` field is not used.
+| Field | Description |
+| --- | --- |
+| `url` | Bot token issued by BotFather. |
+| `header` | ID of the chat, group or channel. |
+| `post` | Message text. You can use macros and Markdown. |
 
 <a id="auth"></a>
 ### Authorization before sending
 
-With `auth=1` the tracker first sends a request to `aurl` and takes a token from the response. The main postback gets it in the `{token}` macro.
+Some services require you to get a token first. If you enable the `auth` parameter, the tracker sends a request to the `aurl` URL, takes the token from the response and substitutes it for the `{token}` macro in the main postback. For example, add the `Authorization: Bearer {token}` header in the `header` field.
 
-- `apost`, `aheader`, `aformat` - body, headers and body format of the authorization request.
-- `apath` - dotted path to the token in the JSON response, for example `data.access_token`. If the path is empty, the whole response is the token.
-- `avalid` - how many minutes to keep the token. `0` - request it before every send.
+In the `apath` field, specify the path to the token in the JSON response in dot notation, for example `data.access_token`. If you do not specify a path, the whole response is used as the token. If authorization fails, the postback is not sent.
 
-If `apath` is set and the response holds no token there, the main postback is not sent. Without `apath` the response is not checked: the postback goes out even if authorization failed, and such a token is kept for `avalid` minutes.
+<a id="record"></a>
+## Postback data
 
-<a id="macros"></a>
-## Macros
-
-Macros are substituted into `url`, `post`, `header`, `aurl`, `apost` and `aheader`. All [flow postback macros](tags.md#macros) work. There are also:
-
-| Field | Description |
-| --- | --- |
-| `{fid}` | Numeric flow ID, `{flow}` gives its character code. |
-| `{flowname}` | Flow name. |
-| `{url}` | Flow link. |
-| `{wayname}` | Way name. |
-| `{sitename}` | Local site name. |
-| `{siteurl}` | Local site address. |
-| `{customer}` | Customer tag. |
-| `{cost}` | Lead cost. |
-| `{costcur}` | Cost currency. |
-| `{gbraid}`, `{wbraid}`, `{ttclid}`, `{msclkid}`, `{yclid}` | The same ad click ID as `{adid}`. |
-| `{token}` | Token from the authorization request, see [Authorization before sending](#auth). |
-
-Values are URL-encoded, in a body of format `3` they are escaped for JSON. Headers get them URL-encoded too: `+`, `/` and `=` arrive as `%2B`, `%2F` and `%3D`. An unknown macro stays in the text as it is, and `{meta:key}` without a value is removed.
-
-<a id="list"></a>
-## Postback list
-
-**User URL**: `https://domain.com/api/p2b/list.json?id={token}`
-
-**Team URL**: `https://domain.com/api/p2b/list.json?id={token}&scope=gang`
-
-**Admin URL**: `https://domain.com/api/p2b/list.json?id={token}&scope=admin&user={user}`
-
-**Method**: GET or POST.
-
-Returns the postbacks of the selected owner, sorted by name.
-
-Request parameters:
-
-| Field | Description |
-| --- | --- |
-| `scope` | Workspace: `user` (default), `gang` or `admin`, see [Workspaces and permissions](api.md#scope). |
-| `user` | For `scope=admin`: ID of the owner user. |
-| `gang` | For `scope=admin`: ID of the owner team. |
-| `search` | Search by name. |
-| `filter` | Only postbacks with this tag, see [Tags](#tags). |
-| `value` | Only postbacks with this tag value. |
-| `event` | Only with this event, a number from the [Events](#events) function. |
-| `type` | `0` - HTTP, `1` - Telegram. |
-| `page` | Page number, starting from `1`. Default: `1`. |
-| `show` | Postbacks per page, `0` for all at once. Default: `50`. |
-
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | Postbacks keyed by postback ID. An empty list `[]` if nothing is found. |
-| `nav` | Pagination: `total`, `page`, `pages`, `show`. Absent when `show=0`. |
-
-Fields of a `data` item:
+The functions that get, create, edit and clone a postback return it with all its settings. The [postback list](#list) function returns only the main fields, from `id` to `auth`.
 
 | Field | Description |
 | --- | --- |
 | `id` | Numeric postback ID. |
-| `active` | `1` - enabled, `0` - paused. |
-| `name` | Name. |
-| `type` | `0` - HTTP, `1` - Telegram. |
-| `filter` | Code of the tag field, an empty string for no selection. |
-| `value` | Tag value. |
-| `global`, `new`, `hold`, `approve`, `cancel`, `trash` | `1` if the event is checked, see [When it fires](#rules). |
-| `async` | `1` - sent through the queue. |
-| `nolog` | `1` - not logged. |
-| `auth` | `1` - with authorization before sending. |
+| `active` | Whether the postback is active: `1` - enabled, `0` - paused. |
+| `name` | Postback name. |
+| `type` | [Delivery type](#types): `0` - HTTP request, `1` - Telegram message. |
+| `filter` | Code of the [tag](#tags) used to select leads, an empty string for all leads. |
+| `value` | [Tag value](#when) for selection. |
+| `global` | Fire when a lead is created or changed in any way, `0` or `1`. |
+| `new` | Fire when a lead is created or returned to the "New" status, `0` or `1`. |
+| `hold` | Fire when a lead is put on hold, `0` or `1`. |
+| `approve` | Fire when a lead is approved, `0` or `1`. |
+| `cancel` | Fire when a lead is cancelled, `0` or `1`. |
+| `trash` | Fire when a lead is moved to trash, `0` or `1`. |
+| `async` | Send the postback through the queue, `0` or `1`. |
+| `nolog` | Do not record the delivery in the log, `0` or `1`. |
+| `auth` | Send an [authorization request](#auth) before the postback, `0` or `1`. |
+| `user` | ID of the user who owns the postback, `0` for a team or system postback. |
+| `gang` | ID of the team that owns the postback, `0` for a user or system postback. |
+| `goal` | List of goal numbers (array), empty for any leads. |
+| `url` | Request URL. For Telegram, the bot token. |
+| `post` | Request body. For Telegram, the message text. |
+| `format` | [Request body format](#formats). |
+| `header` | Request headers. For Telegram, the chat ID. |
+| `proxy` | [Proxy](#send) to send the postback through. |
+| `aurl` | URL of the authorization request. |
+| `apost` | Body of the authorization request. |
+| `aformat` | [Body format](#formats) of the authorization request. |
+| `aheader` | Headers of the authorization request. |
+| `apath` | Path to the token in the response. |
+| `avalid` | How many minutes to keep using the received token. |
 
-Error codes:
+<a id="list"></a>
+## p2b/list - Postback list
 
-- `scope` - the workspace is not available to you.
+**Method**: GET, POST
 
-**Request example:**
+- User: `https://domain.com/api/p2b/list.json?id={token}`
+- Team: `https://domain.com/api/p2b/list.json?id={token}&scope=gang`
+- Administrator: `https://domain.com/api/p2b/list.json?id={token}&scope=admin`
+
+Returns the list of postbacks sorted by name.
+
+<a id="list-params"></a>
+### Parameters
+
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `search` | string | — | Words to search for in the postback name. |
+| `filter` | string | — | Code of the [tag](#tags) that the postback uses to select leads. |
+| `value` | string | — | Tag value in the postback settings. |
+| `event` | int | — | Number of an [event](#events) selected in the postback. |
+| `type` | int | — | [Delivery type](#types): `0` - HTTP request, `1` - Telegram message. |
+| `page` | int | — | Page number, default `1`. |
+| `show` | int | — | Postbacks per page, default `50`. Pass `0` to get all postbacks at once. |
+| `user` | int | — | Administrator only: ID of the user who owns the postback. |
+| `gang` | int | — | Administrator only: ID of the team that owns the postback. |
+
+<a id="list-request"></a>
+### Request
 
 ```bash
-curl "https://domain.com/api/p2b/list.json?id={token}&event=3"
+curl 'https://domain.com/api/p2b/list.json?id={token}' \
+  --data-urlencode 'event=3'
 ```
 
-**Successful response example:**
+<a id="list-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok",
-    "data": {
-        "21": {
-            "id": 21,
-            "active": 1,
-            "name": "Approve to tracker",
-            "type": 0,
-            "filter": "utms",
-            "value": "fb",
-            "global": 0,
-            "new": 0,
-            "hold": 0,
-            "approve": 1,
-            "cancel": 0,
-            "trash": 0,
-            "async": 1,
-            "nolog": 0,
-            "auth": 0
-        }
-    },
-    "nav": {
-        "total": 1,
-        "page": 1,
-        "pages": 1,
-        "show": 50
+  "status": "ok",
+  "data": {
+    "21": {
+      "id": 21,
+      "active": 1,
+      "name": "Approve to tracker",
+      "type": 0,
+      "filter": "utms",
+      "value": "fb",
+      "global": 0,
+      "new": 0,
+      "hold": 0,
+      "approve": 1,
+      "cancel": 0,
+      "trash": 0,
+      "async": 1,
+      "nolog": 0,
+      "auth": 0
     }
+  },
+  "nav": {
+    "total": 1,
+    "page": 1,
+    "pages": 1,
+    "show": 50
+  }
 }
 ```
 
-**Error response example:**
+| Field | Description |
+| --- | --- |
+| `data` | The postbacks, keyed by numeric postback ID. The fields are described in [Postback data](#record). |
+| `nav` | Pagination data, the fields are listed below. Not returned if `show` is `0`. |
 
-```json
-{
-    "status": "error",
-    "error": "scope"
-}
-```
+Inside `nav`, the data is an object with these fields:
+
+| Field | Description |
+| --- | --- |
+| `total` | Total number of postbacks found. |
+| `page` | Number of the current page. |
+| `pages` | Number of pages. |
+| `show` | Postbacks per page. |
 
 <a id="show"></a>
-## Get a postback
+## p2b/show - Get a postback
 
-**User URL**: `https://domain.com/api/p2b/show.json?id={token}&pb={pb}`
+**Method**: GET, POST
 
-**Team URL**: `https://domain.com/api/p2b/show.json?id={token}&pb={pb}&scope=gang`
-
-**Admin URL**: `https://domain.com/api/p2b/show.json?id={token}&pb={pb}&scope=admin&user={user}`
-
-**Method**: GET or POST.
+- User: `https://domain.com/api/p2b/show.json?id={token}`
+- Team: `https://domain.com/api/p2b/show.json?id={token}&scope=gang`
+- Administrator: `https://domain.com/api/p2b/show.json?id={token}&scope=admin`
 
 Returns all settings of one postback.
 
-Request parameters:
+<a id="show-params"></a>
+### Parameters
 
-| Field | Description |
-| --- | --- |
-| `pb` | Required. Postback ID. |
-| `scope` | Workspace: `user` (default), `gang` or `admin`, see [Workspaces and permissions](api.md#scope). |
-| `user` | For `scope=admin`: ID of the owner user. |
-| `gang` | For `scope=admin`: ID of the owner team. |
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `pb` | int | yes | Numeric postback ID. |
+| `user` | int | — | Administrator only: ID of the user who owns the postback. |
+| `gang` | int | — | Administrator only: ID of the team that owns the postback. |
 
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | The full postback record: all fields of the [list](#list) and the fields below. |
-
-Additional fields of `data`:
-
-| Field | Description |
-| --- | --- |
-| `user` | ID of the owner user, `0` for a team or system postback. |
-| `gang` | ID of the owner team, `0` for a personal or system one. |
-| `goal` | Array of goal numbers, empty for any. |
-| `url` | Request address, the bot token for Telegram. |
-| `post` | Request body, the message text for Telegram. |
-| `format` | Body format, see [Body formats](#formats). |
-| `header` | Request headers, the chat ID for Telegram. |
-| `proxy` | Postback proxy, an empty string if not set. |
-| `aurl` | Authorization request address. |
-| `apost` | Authorization request body. |
-| `aformat` | Body format of the authorization request. |
-| `aheader` | Authorization request headers. |
-| `apath` | Path to the token in the response. |
-| `avalid` | How many minutes to keep the token. |
-
-Error codes:
-
-- `scope` - the workspace is not available to you.
-- `no-id` - `pb` is not passed.
-- `not-found` - there is no such postback.
-- `access` - the postback belongs to another owner.
-
-**Request example:**
+<a id="show-request"></a>
+### Request
 
 ```bash
-curl "https://domain.com/api/p2b/show.json?id={token}&pb=21"
+curl 'https://domain.com/api/p2b/show.json?id={token}' \
+  --data-urlencode 'pb=21'
 ```
 
-**Successful response example:**
+<a id="show-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok",
-    "data": {
-        "id": 21,
-        "active": 1,
-        "name": "Approve to tracker",
-        "type": 0,
-        "filter": "utms",
-        "value": "fb",
-        "global": 0,
-        "new": 0,
-        "hold": 0,
-        "approve": 1,
-        "cancel": 0,
-        "trash": 0,
-        "async": 1,
-        "nolog": 0,
-        "auth": 0,
-        "user": 13,
-        "gang": 0,
-        "goal": [],
-        "url": "https://example.com/pb?click={click}&status={status}&payout={price}",
-        "post": "",
-        "format": 0,
-        "header": "",
-        "proxy": "",
-        "aurl": "",
-        "apost": "",
-        "aformat": 0,
-        "aheader": "",
-        "apath": "",
-        "avalid": 60
-    }
+  "status": "ok",
+  "data": {
+    "id": 21,
+    "active": 1,
+    "name": "Approve to tracker",
+    "type": 0,
+    "filter": "utms",
+    "value": "fb",
+    "global": 0,
+    "new": 0,
+    "hold": 0,
+    "approve": 1,
+    "cancel": 0,
+    "trash": 0,
+    "async": 1,
+    "nolog": 0,
+    "auth": 0,
+    "user": 13,
+    "gang": 0,
+    "goal": [],
+    "url": "https://example.com/pb?click={click}&status={status}&payout={price}",
+    "post": "",
+    "format": 0,
+    "header": "",
+    "proxy": "",
+    "aurl": "",
+    "apost": "",
+    "aformat": 0,
+    "aheader": "",
+    "apath": "",
+    "avalid": 60
+  }
 }
 ```
 
-**Error response example:**
+| Field | Description |
+| --- | --- |
+| `data` | [Postback data](#record). |
 
-```json
-{
-    "status": "error",
-    "error": "not-found"
-}
-```
+<a id="show-errors"></a>
+### Errors
+
+| Code | What happened |
+|---|---|
+| `no-id` | The postback ID is missing. |
+| `not-found` | There is no postback with this ID. |
+| `access` | The postback belongs to another owner. |
 
 <a id="add"></a>
-## Create a postback
+## p2b/add - Create a postback
 
-**User URL**: `https://domain.com/api/p2b/add.json?id={token}`
+**Method**: GET, POST
 
-**Team URL**: `https://domain.com/api/p2b/add.json?id={token}&scope=gang`
+- User: `https://domain.com/api/p2b/add.json?id={token}`
+- Team: `https://domain.com/api/p2b/add.json?id={token}&scope=gang`
+- Administrator: `https://domain.com/api/p2b/add.json?id={token}&scope=admin`
 
-**Admin URL**: `https://domain.com/api/p2b/add.json?id={token}&scope=admin&user={user}`
+Creates a new postback and enables it right away. Remember to select at least one event, otherwise the postback will not fire.
 
-**Method**: GET or POST.
+<a id="add-params"></a>
+### Parameters
 
-Creates a postback, enabled at once. Check at least one event, or it never fires.
+**Sending**
 
-Request parameters:
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `name` | string | yes | Postback name. |
+| `type` | int | — | [Delivery type](#types): `0` - HTTP request (default), `1` - Telegram message. |
+| `url` | string | yes | Request URL. For Telegram, the bot token. |
+| `post` | string | — | Request body. For Telegram, the message text, which is required. |
+| `header` | string | — | Request headers, one per line. For Telegram, the chat ID, which is required. |
+| `format` | int | — | [Request body format](#formats), default `0`. |
+| `proxy` | string | — | [Proxy](#send) to send the postback through. |
+| `async` | bool | — | Send the postback through the queue, default `1`. With `0`, it is sent immediately. |
+| `nolog` | bool | — | Do not record the delivery in the log, default `0`. |
 
-| Field | Description |
-| --- | --- |
-| `name` | Required. Name. |
-| `url` | Required. Request address, the bot token for Telegram. |
-| `type` | `0` - HTTP, `1` - Telegram. Default: `0`. |
-| `post` | Request body, the message text for Telegram. Required when `type=1`. |
-| `header` | Headers, one per line, the chat ID for Telegram. Required when `type=1`. |
-| `format` | Body format, see [Body formats](#formats). Default: `0`. |
-| `global`, `new`, `hold`, `approve`, `cancel`, `trash` | `1` to check the event. Default: `0`. |
-| `filter` | A field code from the [Tags](#tags) function. Empty for no selection. |
-| `value` | Tag value, see [When it fires](#rules). |
-| `goal` | Goal numbers: an array or a comma-separated string. Pass "no goal" alone as an array: `goal[]=0`. |
-| `async` | `1` - send through the queue, `0` - at once. Default: `1`. |
-| `nolog` | `1` - do not log the sends. Default: `0`. |
-| `proxy` | Proxy, see [How it is sent](#send). |
-| `auth` | `1` - authorization before sending, see [Authorization before sending](#auth). Default: `0`. |
-| `aurl`, `apost`, `aheader`, `apath` | Settings of the authorization request. |
-| `aformat` | Body format of the authorization request. Default: `0`. |
-| `avalid` | How many minutes to keep the token, a negative number means `0`. Default: `60`. |
-| `scope` | Workspace: `user` (default), `gang` or `admin`, see [Workspaces and permissions](api.md#scope). |
-| `user` | For `scope=admin`: ID of the owner user. |
-| `gang` | For `scope=admin`: ID of the owner team. |
+**Events**
 
-The values of `url`, `type` and `format` are not checked on saving. In text fields HTML tags are removed, and quotes are stored as `&#34;` and `&#39;`. On sending, `&#34;` in a body of format `0` or `3` becomes a double quote again, while a single quote goes out as `&#39;`. In Telegram text both are restored.
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `global` | bool | — | Fire when a lead is created or changed in any way, default `0`. |
+| `new` | bool | — | Fire when a lead is created or returned to the "New" status, default `0`. |
+| `hold` | bool | — | Fire when a lead is put on hold, default `0`. |
+| `approve` | bool | — | Fire when a lead is approved, default `0`. |
+| `cancel` | bool | — | Fire when a lead is cancelled, default `0`. |
+| `trash` | bool | — | Fire when a lead is moved to trash, default `0`. |
 
-The function returns:
+**Lead selection**
 
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | [Full record](#show) of the new postback. |
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `filter` | string | — | Code of the [tag](#tags) used to select leads. All leads by default. |
+| `value` | string | — | [Tag value](#when) for selection. |
+| `goal` | list | — | List of [goal](#goals) numbers as an array or a comma-separated string. Any leads by default. To select only leads without a goal, pass an array: `goal[]=0`. |
 
-Error codes:
+**Authorization before sending**
 
-- `scope` - the workspace is not available to you.
-- `no-name` - `name` is not passed.
-- `no-url` - `url` is not passed.
-- `no-post` - `post` is not passed with `type=1`.
-- `no-header` - `header` is not passed with `type=1`.
-- `bad-filter` - the code is not among the [Tags](#tags).
-- `db` - the postback could not be saved.
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `auth` | bool | — | Send an authorization request before the postback, default `0`. |
+| `aurl` | string | — | URL of the authorization request. |
+| `apost` | string | — | Body of the authorization request. |
+| `aheader` | string | — | Headers of the authorization request, one per line. |
+| `aformat` | int | — | [Body format](#formats) of the authorization request, default `0`. |
+| `apath` | string | — | Path to the token in the JSON response in dot notation, for example `data.access_token`. |
+| `avalid` | int | — | How many minutes to keep using the received token, default `60`. With `0`, a token is requested before every delivery. |
 
-**Request example, HTTP postback on approval:**
+**Owner**
+
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `user` | int | — | Administrator only: ID of the user to create the postback for. |
+| `gang` | int | — | Administrator only: ID of the team to create the postback for. |
+
+<a id="add-request"></a>
+### Request
+
+HTTP request
 
 ```bash
-curl "https://domain.com/api/p2b/add.json?id={token}" \
-  --data-urlencode "name=Approve to tracker" \
-  --data-urlencode "url=https://example.com/pb?click={click}&status={status}&payout={price}" \
-  -d approve=1 -d filter=utms -d value=fb
+curl 'https://domain.com/api/p2b/add.json?id={token}' \
+  --data-urlencode 'name=Approve to tracker' \
+  --data-urlencode 'url=https://example.com/pb?click={click}&status={status}&payout={price}' \
+  --data-urlencode 'approve=1' \
+  --data-urlencode 'filter=utms' \
+  --data-urlencode 'value=fb'
 ```
 
-**Request example, a Telegram message about a new lead:**
+Telegram message
 
 ```bash
-curl "https://domain.com/api/p2b/add.json?id={token}" \
-  --data-urlencode "name=New lead to chat" \
-  -d type=1 -d url=123456:bot-token -d header=-1001234567890 \
-  --data-urlencode "post=New lead #{id}: {flowname}, {geo}" \
-  -d new=1
+curl 'https://domain.com/api/p2b/add.json?id={token}' \
+  --data-urlencode 'name=New lead to chat' \
+  --data-urlencode 'type=1' \
+  --data-urlencode 'url=123456:bot-token' \
+  --data-urlencode 'header=-1001234567890' \
+  --data-urlencode 'post=New lead #{id}: {flowname}, {geo}' \
+  --data-urlencode 'new=1'
 ```
 
-**Error response example:**
+<a id="add-response"></a>
+### Response
 
-```json
-{
-    "status": "error",
-    "error": "no-url"
-}
-```
+Returns the [data of the new postback](#record) in the same format as [Get a postback](#show).
+
+<a id="add-errors"></a>
+### Errors
+
+| Code | What happened | What to do |
+|---|---|---|
+| `no-name` | The postback name is missing. |  |
+| `no-url` | The request URL or bot token is missing. |  |
+| `no-post` | The message text for Telegram is missing. |  |
+| `no-header` | The chat ID for Telegram is missing. |  |
+| `bad-filter` | There is no tag with this code. | Choose a code from the list of [tags](#tags). |
+| `db` | A system database error occurred. |  |
 
 <a id="edit"></a>
-## Edit a postback
+## p2b/edit - Edit a postback
 
-**User URL**: `https://domain.com/api/p2b/edit.json?id={token}&pb={pb}`
+**Method**: GET, POST
 
-**Team URL**: `https://domain.com/api/p2b/edit.json?id={token}&pb={pb}&scope=gang`
+- User: `https://domain.com/api/p2b/edit.json?id={token}`
+- Team: `https://domain.com/api/p2b/edit.json?id={token}&scope=gang`
+- Administrator: `https://domain.com/api/p2b/edit.json?id={token}&scope=admin`
 
-**Admin URL**: `https://domain.com/api/p2b/edit.json?id={token}&pb={pb}&scope=admin&user={user}`
+Changes the postback settings, pauses it or enables it again. Pass only the parameters you want to change: the others keep their values. To remove the selection by tag or goal, pass an empty string in `filter` or `goal`.
 
-**Method**: GET or POST.
+<a id="edit-params"></a>
+### Parameters
 
-Changes only the fields you pass, and without any returns the postback as it is. The same function enables and pauses a postback. The owner cannot be changed.
+**Postback and sending**
 
-Request parameters:
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `pb` | int | yes | Numeric postback ID. |
+| `active` | bool | — | Enable the postback. With `0`, it is paused. |
+| `name` | string | — | Postback name. |
+| `type` | int | — | [Delivery type](#types): `0` - HTTP request, `1` - Telegram message. |
+| `url` | string | — | Request URL. For Telegram, the bot token. |
+| `post` | string | — | Request body. For Telegram, the message text. |
+| `header` | string | — | Request headers, one per line. For Telegram, the chat ID. |
+| `format` | int | — | [Request body format](#formats). |
+| `proxy` | string | — | [Proxy](#send) to send the postback through. |
+| `async` | bool | — | Send the postback through the queue. With `0`, it is sent immediately. |
+| `nolog` | bool | — | Do not record the delivery in the log. |
 
-| Field | Description |
-| --- | --- |
-| `pb` | Required. Postback ID. |
-| `active` | `1` - enable, `0` - pause. |
-| `name`, `type`, `url`, `post`, `header`, `format` | As in [Create a postback](#add). Required fields are not checked on change. |
-| `global`, `new`, `hold`, `approve`, `cancel`, `trash` | Only the passed events change. |
-| `filter`, `value`, `goal` | As in [Create a postback](#add). An empty `filter` or `goal` removes the selection. |
-| `async`, `nolog`, `proxy` | As in [Create a postback](#add). |
-| `auth`, `aurl`, `apost`, `aformat`, `aheader`, `apath`, `avalid` | As in [Create a postback](#add). |
-| `scope` | Workspace: `user` (default), `gang` or `admin`, see [Workspaces and permissions](api.md#scope). |
-| `user` | For `scope=admin`: ID of the owner user. |
-| `gang` | For `scope=admin`: ID of the owner team. |
+**Events**
 
-The function returns:
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `global` | bool | — | Fire when a lead is created or changed in any way. |
+| `new` | bool | — | Fire when a lead is created or returned to the "New" status. |
+| `hold` | bool | — | Fire when a lead is put on hold. |
+| `approve` | bool | — | Fire when a lead is approved. |
+| `cancel` | bool | — | Fire when a lead is cancelled. |
+| `trash` | bool | — | Fire when a lead is moved to trash. |
 
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | [Full record](#show) of the postback after the change. |
+**Lead selection**
 
-Error codes:
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `filter` | string | — | Code of the [tag](#tags) used to select leads. |
+| `value` | string | — | [Tag value](#when) for selection. |
+| `goal` | list | — | List of [goal](#goals) numbers as an array or a comma-separated string. To select only leads without a goal, pass an array: `goal[]=0`. |
 
-- `scope` - the workspace is not available to you.
-- `no-id` - `pb` is not passed.
-- `not-found` - there is no such postback.
-- `access` - the postback belongs to another owner.
-- `bad-filter` - the code is not among the [Tags](#tags).
-- `db` - the postback could not be saved.
+**Authorization before sending**
 
-**Request example, pause:**
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `auth` | bool | — | Send an authorization request before the postback. |
+| `aurl` | string | — | URL of the authorization request. |
+| `apost` | string | — | Body of the authorization request. |
+| `aheader` | string | — | Headers of the authorization request, one per line. |
+| `aformat` | int | — | [Body format](#formats) of the authorization request. |
+| `apath` | string | — | Path to the token in the JSON response in dot notation, for example `data.access_token`. |
+| `avalid` | int | — | How many minutes to keep using the received token. With `0`, a token is requested before every delivery. |
+
+**Owner**
+
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `user` | int | — | Administrator only: ID of the user who owns the postback. |
+| `gang` | int | — | Administrator only: ID of the team that owns the postback. |
+
+<a id="edit-request"></a>
+### Request
 
 ```bash
-curl "https://domain.com/api/p2b/edit.json?id={token}&pb=21" -d active=0
+curl 'https://domain.com/api/p2b/edit.json?id={token}' \
+  --data-urlencode 'pb=21' \
+  --data-urlencode 'active=0'
 ```
+
+<a id="edit-response"></a>
+### Response
+
+Returns the updated [postback data](#record) in the same format as [Get a postback](#show).
+
+<a id="edit-errors"></a>
+### Errors
+
+| Code | What happened | What to do |
+|---|---|---|
+| `no-id` | The postback ID is missing. |  |
+| `not-found` | There is no postback with this ID. |  |
+| `access` | The postback belongs to another owner. |  |
+| `bad-filter` | There is no tag with this code. | Choose a code from the list of [tags](#tags). |
+| `db` | A system database error occurred. |  |
 
 <a id="clone"></a>
-## Clone a postback
+## p2b/clone - Clone a postback
 
-**User URL**: `https://domain.com/api/p2b/clone.json?id={token}&pb={pb}`
+**Method**: GET, POST
 
-**Team URL**: `https://domain.com/api/p2b/clone.json?id={token}&pb={pb}&scope=gang`
+- User: `https://domain.com/api/p2b/clone.json?id={token}`
+- Team: `https://domain.com/api/p2b/clone.json?id={token}&scope=gang`
+- Administrator: `https://domain.com/api/p2b/clone.json?id={token}&scope=admin`
 
-**Admin URL**: `https://domain.com/api/p2b/clone.json?id={token}&pb={pb}&scope=admin&user={user}`
+Creates a copy of a postback with all its settings. The copy is enabled right away, even if the original postback is paused.
 
-**Method**: GET or POST.
+<a id="clone-params"></a>
+### Parameters
 
-Creates a copy of a postback with all its settings. The copy is always enabled, even if the source postback is paused.
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `pb` | int | yes | Numeric ID of the original postback. |
+| `name` | string | yes | Name of the copy. |
+| `user` | int | — | Administrator only: ID of the user who owns the postback. |
+| `gang` | int | — | Administrator only: ID of the team that owns the postback. |
 
-Request parameters:
-
-| Field | Description |
-| --- | --- |
-| `pb` | Required. ID of the source postback. |
-| `name` | Required. Name of the copy. |
-| `scope` | Workspace: `user` (default), `gang` or `admin`, see [Workspaces and permissions](api.md#scope). |
-| `user` | For `scope=admin`: ID of the owner user. |
-| `gang` | For `scope=admin`: ID of the owner team. |
-
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | [Full record](#show) of the copy. |
-
-Error codes:
-
-- `scope` - the workspace is not available to you.
-- `no-id` - `pb` is not passed.
-- `not-found` - there is no source postback.
-- `access` - the postback belongs to another owner.
-- `no-name` - `name` is not passed.
-- `db` - the copy could not be saved.
-
-**Request example:**
+<a id="clone-request"></a>
+### Request
 
 ```bash
-curl "https://domain.com/api/p2b/clone.json?id={token}&pb=21" --data-urlencode "name=Approve to tracker 2"
+curl 'https://domain.com/api/p2b/clone.json?id={token}' \
+  --data-urlencode 'pb=21' \
+  --data-urlencode 'name=Approve to tracker 2'
 ```
+
+<a id="clone-response"></a>
+### Response
+
+Returns the [data of the copy](#record) in the same format as [Get a postback](#show).
+
+<a id="clone-errors"></a>
+### Errors
+
+| Code | What happened |
+|---|---|
+| `no-id` | The ID of the original postback is missing. |
+| `not-found` | There is no postback with this ID. |
+| `access` | The postback belongs to another owner. |
+| `no-name` | The name of the copy is missing. |
+| `db` | A system database error occurred. |
 
 <a id="del"></a>
-## Delete a postback
+## p2b/del - Delete a postback
 
-**User URL**: `https://domain.com/api/p2b/del.json?id={token}&pb={pb}`
+**Method**: GET, POST
 
-**Team URL**: `https://domain.com/api/p2b/del.json?id={token}&pb={pb}&scope=gang`
+- User: `https://domain.com/api/p2b/del.json?id={token}`
+- Team: `https://domain.com/api/p2b/del.json?id={token}&scope=gang`
+- Administrator: `https://domain.com/api/p2b/del.json?id={token}&scope=admin`
 
-**Admin URL**: `https://domain.com/api/p2b/del.json?id={token}&pb={pb}&scope=admin&user={user}`
+Deletes a postback together with its deliveries still waiting in the queue. A deleted postback cannot be restored.
 
-**Method**: GET or POST.
+<a id="del-params"></a>
+### Parameters
 
-Deletes a postback together with its sends waiting in the queue.
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `pb` | int | yes | Numeric postback ID. |
+| `user` | int | — | Administrator only: ID of the user who owns the postback. |
+| `gang` | int | — | Administrator only: ID of the team that owns the postback. |
 
-Request parameters:
-
-| Field | Description |
-| --- | --- |
-| `pb` | Required. Postback ID. |
-| `scope` | Workspace: `user` (default), `gang` or `admin`, see [Workspaces and permissions](api.md#scope). |
-| `user` | For `scope=admin`: ID of the owner user. |
-| `gang` | For `scope=admin`: ID of the owner team. |
-
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | Object with the `id` of the deleted postback. |
-
-Error codes:
-
-- `scope` - the workspace is not available to you.
-- `no-id` - `pb` is not passed.
-- `not-found` - there is no such postback.
-- `access` - the postback belongs to another owner.
-- `db` - the postback could not be deleted.
-
-**Request example:**
+<a id="del-request"></a>
+### Request
 
 ```bash
-curl "https://domain.com/api/p2b/del.json?id={token}&pb=21"
+curl 'https://domain.com/api/p2b/del.json?id={token}' \
+  --data-urlencode 'pb=21'
 ```
 
-**Successful response example:**
+<a id="del-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok",
-    "data": {
-        "id": 21
-    }
+  "status": "ok",
+  "data": {
+    "id": 21
+  }
 }
 ```
 
+| Field | Description |
+| --- | --- |
+| `data` | An object where `id` is the ID of the deleted postback. |
+
+<a id="del-errors"></a>
+### Errors
+
+| Code | What happened |
+|---|---|
+| `no-id` | The postback ID is missing. |
+| `not-found` | There is no postback with this ID. |
+| `access` | The postback belongs to another owner. |
+| `db` | A system database error occurred. |
+
 <a id="events"></a>
-## Events
+## p2b/events - Events
+
+**Method**: GET, POST
 
 **URL**: `https://domain.com/api/p2b/events.json?id={token}`
 
-**Method**: GET or POST.
+Returns the list of events with names in your interface language. To learn when each event fires, see [When it fires](#when).
 
-Returns the six postback events. The names come in your interface language.
-
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok`. |
-| `data` | Array of events: `id` - number for the `event` filter, `key` - name of the event field, `name` - title. |
-
-**Successful response example:**
+<a id="events-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok",
-    "data": [
-        {"id": 0, "key": "global", "name": "Global"},
-        {"id": 1, "key": "new", "name": "New"},
-        {"id": 2, "key": "hold", "name": "Hold"},
-        {"id": 3, "key": "approve", "name": "Approve"},
-        {"id": 4, "key": "cancel", "name": "Cancel"},
-        {"id": 5, "key": "trash", "name": "Trash"}
-    ]
+  "status": "ok",
+  "data": [
+    {
+      "id": 0,
+      "key": "global",
+      "name": "Global"
+    },
+    {
+      "id": 1,
+      "key": "new",
+      "name": "New"
+    },
+    {
+      "id": 2,
+      "key": "hold",
+      "name": "Hold"
+    },
+    {
+      "id": 3,
+      "key": "approve",
+      "name": "Approve"
+    },
+    {
+      "id": 4,
+      "key": "cancel",
+      "name": "Cancel"
+    },
+    {
+      "id": 5,
+      "key": "trash",
+      "name": "Trash"
+    }
+  ]
 }
 ```
 
+| Field | Description |
+| --- | --- |
+| `data` | Array of events, the fields are listed below. |
+
+Inside `data`, each event is an object with these fields:
+
+| Field | Description |
+| --- | --- |
+| `id` | Event number for the `event` parameter of the [postback list](#list). |
+| `key` | Name of the parameter that selects the event in a postback. |
+| `name` | Event name. |
+
 <a id="tags"></a>
-## Tags
+## p2b/tags - Tags
+
+**Method**: GET, POST
 
 **URL**: `https://domain.com/api/p2b/tags.json?id={token}`
 
-**Method**: GET or POST.
+Returns the lead fields that a postback can use to select leads. Pass the field code in the `filter` parameter.
 
-Returns the codes of the lead fields you can set in `filter`.
-
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok`. |
-| `data` | Object: field code and its name in your interface language. |
-
-**Successful response example:**
+<a id="tags-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok",
-    "data": {
-        "utms": "UTM Source",
-        "utmc": "UTM Campaign",
-        "utmn": "UTM Content",
-        "utmt": "UTM Term",
-        "utmm": "UTM Medium",
-        "utmd": "Domain",
-        "utmu": "Customer",
-        "subid": "SubID",
-        "lead_data1": "Data-1",
-        "lead_data2": "Data-2",
-        "lead_data3": "Data-3",
-        "lead_data4": "Data-4",
-        "lead_data5": "Data-5",
-        "flow_id": "Flow ID",
-        "way_id": "Way ID"
-    }
+  "status": "ok",
+  "data": {
+    "utms": "UTM Source",
+    "utmc": "UTM Campaign",
+    "utmn": "UTM Content",
+    "utmt": "UTM Term",
+    "utmm": "UTM Medium",
+    "utmd": "Domain",
+    "utmu": "Customer",
+    "subid": "SubID",
+    "lead_data1": "Data-1",
+    "lead_data2": "Data-2",
+    "lead_data3": "Data-3",
+    "lead_data4": "Data-4",
+    "lead_data5": "Data-5",
+    "flow_id": "Flow ID",
+    "way_id": "Way ID"
+  }
 }
 ```
+
+| Field | Description |
+| --- | --- |
+| `data` | List of fields: the key is the field code, the value is its name in your interface language. |
 
 <a id="goals"></a>
-## Goals
+## p2b/goals - Goals
 
-**User URL**: `https://domain.com/api/p2b/goals.json?id={token}`
+**Method**: GET, POST
 
-**Team URL**: `https://domain.com/api/p2b/goals.json?id={token}&scope=gang`
+- User: `https://domain.com/api/p2b/goals.json?id={token}`
+- Team: `https://domain.com/api/p2b/goals.json?id={token}&scope=gang`
+- Administrator: `https://domain.com/api/p2b/goals.json?id={token}&scope=admin`
 
-**Admin URL**: `https://domain.com/api/p2b/goals.json?id={token}&scope=admin&user={user}`
+Returns the user's enabled [goals](goal.md). Pass the goal number in the `goal` parameter. For a team, the list is empty because each member sets their own goals, but in a team postback you can specify goal numbers from 1 to 5.
 
-**Method**: GET or POST.
+<a id="goals-params"></a>
+### Parameters
 
-Returns the owner's enabled goals for the `goal` parameter. Position `0` in the array means "no goal". If the numbers have gaps, an object keyed by number comes instead of the array.
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `user` | int | — | Administrator only: ID of the user whose goals you need. |
 
-The list is empty if there are no goals, in the team workspace and for an administrator without `user`. The `goal` of a team postback still accepts goal numbers from `1` to `5`.
-
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`. |
-| `data` | Array of goal names, the position is the goal number. |
-
-Error codes:
-
-- `scope` - the workspace is not available to you.
-
-**Successful response example:**
+<a id="goals-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok",
-    "data": ["No goal", "Registration", "Deposit"]
+  "status": "ok",
+  "data": [
+    "No goal",
+    "Registration",
+    "Deposit"
+  ]
 }
 ```
 
+| Field | Description |
+| --- | --- |
+| `data` | Goal names keyed by goal number, `0` is a lead without a goal. If the enabled goals are not consecutive, you get an object instead of an array. |
+
 <a id="formats"></a>
-## Body formats
+## p2b/formats - Body formats
+
+**Method**: GET, POST
 
 **URL**: `https://domain.com/api/p2b/formats.json?id={token}`
 
-**Method**: GET or POST.
+Returns the names of the formats you can send the request body in. Pass the format code in the `format` and `aformat` parameters:
 
-Returns the body formats for `format` and `aformat`. The format codes:
-
-- `0` - a `key=value&foo=bar` string, `form-urlencoded`.
-- `1` - one "key value" pair per line, sent as `form-urlencoded`.
-- `2` - one "key value" pair per line, sent as `multipart/form-data`.
-- `3` - JSON as it is, with the `Content-type: application/json` header.
-
-The function returns:
-
-| Field | Description |
+| Value | Description |
 | --- | --- |
-| `status` | `ok`. |
-| `data` | Array of format names, the position is the format code. |
+| `0` | A `key=value&foo=bar` string, sent as `form-urlencoded` (default). |
+| `1` | Field name and value separated by a space, one field per line, sent as `form-urlencoded`. |
+| `2` | Field name and value separated by a space, one field per line, sent as `multipart/form-data`. |
+| `3` | JSON, sent with the `Content-type: application/json` header. |
 
-**Successful response example:**
+<a id="formats-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok",
-    "data": [
-        "Normal: key=value&foo=bar in form-urlencoded format",
-        "Fields: key and value separated by space, one per line, in form-urlencoded format",
-        "Fields: key and value separated by space, one per line, in multipart format",
-        "JSON: raw data plus Content-type header"
-    ]
+  "status": "ok",
+  "data": [
+    "Normal: key=value&foo=bar in form-urlencoded format",
+    "Fields: key and value separated by space, one per line, in form-urlencoded format",
+    "Fields: key and value separated by space, one per line, in multipart format",
+    "JSON: raw data plus Content-type header"
+  ]
 }
 ```
 
+| Field | Description |
+| --- | --- |
+| `data` | Array of names keyed by format code. |
+
 <a id="types"></a>
-## Send types
+## p2b/types - Delivery types
+
+**Method**: GET, POST
 
 **URL**: `https://domain.com/api/p2b/types.json?id={token}`
 
-**Method**: GET or POST.
+Returns the delivery types: `0` - HTTP request, `1` - Telegram message. Pass the type code in the `type` parameter.
 
-Returns the types for the `type` field: `0` - HTTP postback, `1` - Telegram.
-
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok`. |
-| `data` | Array of type names, the position is the type code. |
-
-**Successful response example:**
+<a id="types-response"></a>
+### Response
 
 ```json
 {
-    "status": "ok",
-    "data": ["PB", "TG"]
+  "status": "ok",
+  "data": [
+    "PB",
+    "TG"
+  ]
 }
 ```
+
+| Field | Description |
+| --- | --- |
+| `data` | Array of short names keyed by type code. |
+
+<a id="macros"></a>
+## Macros
+
+You can use macros in the URLs, body and headers of the postback and of the authorization request. All [flow postback macros](tags.md#macros) are supported, plus these:
+
+| Value | Description |
+| --- | --- |
+| `{fid}` | Numeric flow ID. |
+| `{flowname}` | Flow name. |
+| `{url}` | Flow link. |
+| `{wayname}` | Way name. |
+| `{sitename}` | Site name. |
+| `{siteurl}` | Site URL. |
+| `{customer}` | **Customer** tag. |
+| `{cost}` | Order amount of the lead (not the payout!). |
+| `{costcur}` | Currency of the order amount. |
+| `{gbraid}`, `{wbraid}`, `{ttclid}`, `{msclkid}`, `{yclid}` | Ad click ID, the same value as `{adid}`. |
+| `{token}` | Token obtained during [authorization](#auth). |

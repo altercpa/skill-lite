@@ -3,7 +3,7 @@
  "info": {
   "title": "AlterCPA Lite API: p2b",
   "version": "1.0.0",
-  "description": "Generated from the reference pages. A parameter without a type has none stated there; nested response fields are described only in the reference. Outside /api a failure may come with HTTP status 200: read `status` and `error`."
+  "description": "Generated from the reference pages. Nested response fields and the error codes common to all functions are described only in the references. Outside /api a failure may come with HTTP status 200: read `status` and `error`."
  },
  "servers": [
   {
@@ -26,68 +26,66 @@
    "get": {
     "operationId": "p2bListGet",
     "summary": "Postback list",
-    "description": "Returns the postbacks of the selected owner, sorted by name.\n\nReference: references/api-p2b.md#list",
+    "description": "Returns the list of postbacks sorted by name.\n\nReference: references/api-p2b.md#list",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and permissions."
-     },
-     {
-      "name": "user",
-      "in": "query",
-      "description": "For `scope=admin`: ID of the owner user.",
-      "schema": {}
-     },
-     {
-      "name": "gang",
-      "in": "query",
-      "description": "For `scope=admin`: ID of the owner team.",
-      "schema": {}
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "search",
       "in": "query",
-      "description": "Search by name.",
-      "schema": {}
+      "description": "Words to search for in the postback name.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "filter",
       "in": "query",
-      "description": "Only postbacks with this tag, see Tags.",
-      "schema": {}
+      "description": "Code of the tag that the postback uses to select leads.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "value",
       "in": "query",
-      "description": "Only postbacks with this tag value.",
-      "schema": {}
+      "description": "Tag value in the postback settings.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "event",
       "in": "query",
-      "description": "Only with this event, a number from the Events function.",
-      "schema": {}
+      "description": "Number of an event selected in the postback.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "type",
       "in": "query",
-      "description": "`0` - HTTP, `1` - Telegram.",
-      "schema": {}
+      "description": "Delivery type: `0` - HTTP request, `1` - Telegram message.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "page",
       "in": "query",
-      "description": "Page number, starting from `1`. Default: `1`.",
+      "description": "Page number, default `1`.",
       "schema": {
        "type": "integer"
       }
@@ -95,8 +93,26 @@
      {
       "name": "show",
       "in": "query",
-      "description": "Postbacks per page, `0` for all at once. Default: `50`.",
-      "schema": {}
+      "description": "Postbacks per page, default `50`. Pass `0` to get all postbacks at once.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Administrator only: ID of the user who owns the postback.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "Administrator only: ID of the team that owns the postback.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -114,10 +130,10 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Postbacks keyed by postback ID. An empty list `[]` if nothing is found."
+           "description": "The postbacks, keyed by numeric postback ID. The fields are described in Postback data."
           },
           "nav": {
-           "description": "Pagination: `total`, `page`, `pages`, `show`. Absent when `show=0`."
+           "description": "Pagination data, the fields are listed below. Not returned if `show` is `0`."
           }
          }
         },
@@ -153,7 +169,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -167,40 +183,48 @@
    "post": {
     "operationId": "p2bListPost",
     "summary": "Postback list",
-    "description": "Returns the postbacks of the selected owner, sorted by name.\n\nReference: references/api-p2b.md#list",
+    "description": "Returns the list of postbacks sorted by name.\n\nReference: references/api-p2b.md#list",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
        "schema": {
         "type": "object",
         "properties": {
-         "user": {
-          "description": "For `scope=admin`: ID of the owner user."
-         },
-         "gang": {
-          "description": "For `scope=admin`: ID of the owner team."
-         },
          "search": {
-          "description": "Search by name."
+          "type": "string",
+          "description": "Words to search for in the postback name."
          },
          "filter": {
-          "description": "Only postbacks with this tag, see Tags."
+          "type": "string",
+          "description": "Code of the tag that the postback uses to select leads."
          },
          "value": {
-          "description": "Only postbacks with this tag value."
+          "type": "string",
+          "description": "Tag value in the postback settings."
          },
          "event": {
-          "description": "Only with this event, a number from the Events function."
+          "type": "integer",
+          "description": "Number of an event selected in the postback."
          },
          "type": {
-          "description": "`0` - HTTP, `1` - Telegram."
+          "type": "integer",
+          "description": "Delivery type: `0` - HTTP request, `1` - Telegram message."
          },
          "page": {
           "type": "integer",
-          "description": "Page number, starting from `1`. Default: `1`."
+          "description": "Page number, default `1`."
          },
          "show": {
-          "description": "Postbacks per page, `0` for all at once. Default: `50`."
+          "type": "integer",
+          "description": "Postbacks per page, default `50`. Pass `0` to get all postbacks at once."
+         },
+         "user": {
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the postback."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the postback."
          }
         }
        }
@@ -209,33 +233,41 @@
        "schema": {
         "type": "object",
         "properties": {
-         "user": {
-          "description": "For `scope=admin`: ID of the owner user."
-         },
-         "gang": {
-          "description": "For `scope=admin`: ID of the owner team."
-         },
          "search": {
-          "description": "Search by name."
+          "type": "string",
+          "description": "Words to search for in the postback name."
          },
          "filter": {
-          "description": "Only postbacks with this tag, see Tags."
+          "type": "string",
+          "description": "Code of the tag that the postback uses to select leads."
          },
          "value": {
-          "description": "Only postbacks with this tag value."
+          "type": "string",
+          "description": "Tag value in the postback settings."
          },
          "event": {
-          "description": "Only with this event, a number from the Events function."
+          "type": "integer",
+          "description": "Number of an event selected in the postback."
          },
          "type": {
-          "description": "`0` - HTTP, `1` - Telegram."
+          "type": "integer",
+          "description": "Delivery type: `0` - HTTP request, `1` - Telegram message."
          },
          "page": {
           "type": "integer",
-          "description": "Page number, starting from `1`. Default: `1`."
+          "description": "Page number, default `1`."
          },
          "show": {
-          "description": "Postbacks per page, `0` for all at once. Default: `50`."
+          "type": "integer",
+          "description": "Postbacks per page, default `50`. Pass `0` to get all postbacks at once."
+         },
+         "user": {
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the postback."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the postback."
          }
         }
        }
@@ -246,16 +278,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -273,10 +305,10 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Postbacks keyed by postback ID. An empty list `[]` if nothing is found."
+           "description": "The postbacks, keyed by numeric postback ID. The fields are described in Postback data."
           },
           "nav": {
-           "description": "Pagination: `total`, `page`, `pages`, `show`. Absent when `show=0`."
+           "description": "Pagination data, the fields are listed below. Not returned if `show` is `0`."
           }
          }
         },
@@ -312,7 +344,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -333,35 +365,41 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "pb",
       "in": "query",
       "required": true,
-      "description": "Required. Postback ID.",
-      "schema": {}
+      "description": "Numeric postback ID.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "user",
       "in": "query",
-      "description": "For `scope=admin`: ID of the owner user.",
-      "schema": {}
+      "description": "Administrator only: ID of the user who owns the postback.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "gang",
       "in": "query",
-      "description": "For `scope=admin`: ID of the owner team.",
-      "schema": {}
+      "description": "Administrator only: ID of the team that owns the postback.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -379,7 +417,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The full postback record: all fields of the list and the fields below."
+           "description": "Postback data."
           }
          }
         },
@@ -421,7 +459,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`.",
+      "description": "An error. Error codes: `no-id`, `not-found`, `access`.",
       "content": {
        "application/json": {
         "schema": {
@@ -443,13 +481,16 @@
         "type": "object",
         "properties": {
          "pb": {
-          "description": "Required. Postback ID."
+          "type": "integer",
+          "description": "Numeric postback ID."
          },
          "user": {
-          "description": "For `scope=admin`: ID of the owner user."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the postback."
          },
          "gang": {
-          "description": "For `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the postback."
          }
         },
         "required": [
@@ -462,13 +503,16 @@
         "type": "object",
         "properties": {
          "pb": {
-          "description": "Required. Postback ID."
+          "type": "integer",
+          "description": "Numeric postback ID."
          },
          "user": {
-          "description": "For `scope=admin`: ID of the owner user."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the postback."
          },
          "gang": {
-          "description": "For `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the postback."
          }
         },
         "required": [
@@ -482,16 +526,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -509,7 +553,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The full postback record: all fields of the list and the fields below."
+           "description": "Postback data."
           }
          }
         },
@@ -551,7 +595,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`.",
+      "description": "An error. Error codes: `no-id`, `not-found`, `access`.",
       "content": {
        "application/json": {
         "schema": {
@@ -567,185 +611,278 @@
    "get": {
     "operationId": "p2bAddGet",
     "summary": "Create a postback",
-    "description": "Creates a postback, enabled at once. Check at least one event, or it never fires.\n\nReference: references/api-p2b.md#add",
+    "description": "Creates a new postback and enables it right away. Remember to select at least one event, otherwise the postback will not fire.\n\nReference: references/api-p2b.md#add",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "name",
       "in": "query",
       "required": true,
-      "description": "Required. Name.",
-      "schema": {}
+      "description": "Postback name.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "type",
+      "in": "query",
+      "description": "Delivery type: `0` - HTTP request (default), `1` - Telegram message.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "url",
       "in": "query",
       "required": true,
-      "description": "Required. Request address, the bot token for Telegram.",
-      "schema": {}
-     },
-     {
-      "name": "type",
-      "in": "query",
-      "description": "`0` - HTTP, `1` - Telegram. Default: `0`.",
-      "schema": {}
+      "description": "Request URL. For Telegram, the bot token.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "post",
       "in": "query",
-      "description": "Request body, the message text for Telegram. Required when `type=1`.",
-      "schema": {}
+      "description": "Request body. For Telegram, the message text, which is required.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "header",
       "in": "query",
-      "description": "Headers, one per line, the chat ID for Telegram. Required when `type=1`.",
-      "schema": {}
+      "description": "Request headers, one per line. For Telegram, the chat ID, which is required.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "format",
       "in": "query",
-      "description": "Body format, see Body formats. Default: `0`.",
-      "schema": {}
-     },
-     {
-      "name": "global",
-      "in": "query",
-      "description": "`1` to check the event. Default: `0`.",
-      "schema": {}
-     },
-     {
-      "name": "new",
-      "in": "query",
-      "description": "`1` to check the event. Default: `0`.",
-      "schema": {}
-     },
-     {
-      "name": "hold",
-      "in": "query",
-      "description": "`1` to check the event. Default: `0`.",
-      "schema": {}
-     },
-     {
-      "name": "approve",
-      "in": "query",
-      "description": "`1` to check the event. Default: `0`.",
-      "schema": {}
-     },
-     {
-      "name": "cancel",
-      "in": "query",
-      "description": "`1` to check the event. Default: `0`.",
-      "schema": {}
-     },
-     {
-      "name": "trash",
-      "in": "query",
-      "description": "`1` to check the event. Default: `0`.",
-      "schema": {}
-     },
-     {
-      "name": "filter",
-      "in": "query",
-      "description": "A field code from the Tags function. Empty for no selection.",
-      "schema": {}
-     },
-     {
-      "name": "value",
-      "in": "query",
-      "description": "Tag value, see When it fires.",
-      "schema": {}
-     },
-     {
-      "name": "goal",
-      "in": "query",
-      "description": "Goal numbers: an array or a comma-separated string. Pass \"no goal\" alone as an array: `goal[]=0`.",
-      "schema": {}
-     },
-     {
-      "name": "async",
-      "in": "query",
-      "description": "`1` - send through the queue, `0` - at once. Default: `1`.",
-      "schema": {}
-     },
-     {
-      "name": "nolog",
-      "in": "query",
-      "description": "`1` - do not log the sends. Default: `0`.",
-      "schema": {}
+      "description": "Request body format, default `0`.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "proxy",
       "in": "query",
-      "description": "Proxy, see How it is sent.",
-      "schema": {}
+      "description": "Proxy to send the postback through.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "async",
+      "in": "query",
+      "description": "Send the postback through the queue, default `1`. With `0`, it is sent immediately.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "nolog",
+      "in": "query",
+      "description": "Do not record the delivery in the log, default `0`.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "global",
+      "in": "query",
+      "description": "Fire when a lead is created or changed in any way, default `0`.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "new",
+      "in": "query",
+      "description": "Fire when a lead is created or returned to the \"New\" status, default `0`.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "hold",
+      "in": "query",
+      "description": "Fire when a lead is put on hold, default `0`.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "approve",
+      "in": "query",
+      "description": "Fire when a lead is approved, default `0`.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "cancel",
+      "in": "query",
+      "description": "Fire when a lead is cancelled, default `0`.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "trash",
+      "in": "query",
+      "description": "Fire when a lead is moved to trash, default `0`.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "filter",
+      "in": "query",
+      "description": "Code of the tag used to select leads. All leads by default.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "value",
+      "in": "query",
+      "description": "Tag value for selection.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "goal",
+      "in": "query",
+      "description": "List of goal numbers as an array or a comma-separated string. Any leads by default. To select only leads without a goal, pass an array: `goal[]=0`.",
+      "schema": {
+       "type": "array",
+       "items": {}
+      },
+      "style": "form",
+      "explode": false
      },
      {
       "name": "auth",
       "in": "query",
-      "description": "`1` - authorization before sending, see Authorization before sending. Default: `0`.",
-      "schema": {}
+      "description": "Send an authorization request before the postback, default `0`.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
      },
      {
       "name": "aurl",
       "in": "query",
-      "description": "Settings of the authorization request.",
-      "schema": {}
+      "description": "URL of the authorization request.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "apost",
       "in": "query",
-      "description": "Settings of the authorization request.",
-      "schema": {}
+      "description": "Body of the authorization request.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "aheader",
       "in": "query",
-      "description": "Settings of the authorization request.",
-      "schema": {}
-     },
-     {
-      "name": "apath",
-      "in": "query",
-      "description": "Settings of the authorization request.",
-      "schema": {}
+      "description": "Headers of the authorization request, one per line.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "aformat",
       "in": "query",
-      "description": "Body format of the authorization request. Default: `0`.",
-      "schema": {}
+      "description": "Body format of the authorization request, default `0`.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "apath",
+      "in": "query",
+      "description": "Path to the token in the JSON response in dot notation, for example `data.access_token`.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "avalid",
       "in": "query",
-      "description": "How many minutes to keep the token, a negative number means `0`. Default: `60`.",
-      "schema": {}
+      "description": "How many minutes to keep using the received token, default `60`. With `0`, a token is requested before every delivery.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "user",
       "in": "query",
-      "description": "For `scope=admin`: ID of the owner user.",
-      "schema": {}
+      "description": "Administrator only: ID of the user to create the postback for.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "gang",
       "in": "query",
-      "description": "For `scope=admin`: ID of the owner team.",
-      "schema": {}
+      "description": "Administrator only: ID of the team to create the postback for.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -763,15 +900,49 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Full record of the new postback."
+           "description": "Postback data."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 21,
+          "active": 1,
+          "name": "Approve to tracker",
+          "type": 0,
+          "filter": "utms",
+          "value": "fb",
+          "global": 0,
+          "new": 0,
+          "hold": 0,
+          "approve": 1,
+          "cancel": 0,
+          "trash": 0,
+          "async": 1,
+          "nolog": 0,
+          "auth": 0,
+          "user": 13,
+          "gang": 0,
+          "goal": [],
+          "url": "https://example.com/pb?click={click}&status={status}&payout={price}",
+          "post": "",
+          "format": 0,
+          "header": "",
+          "proxy": "",
+          "aurl": "",
+          "apost": "",
+          "aformat": 0,
+          "aheader": "",
+          "apath": "",
+          "avalid": 60
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-name`, `no-url`, `no-post`, `no-header`, `bad-filter`, `db`.",
+      "description": "An error. Error codes: `no-name`, `no-url`, `no-post`, `no-header`, `bad-filter`, `db`.",
       "content": {
        "application/json": {
         "schema": {
@@ -785,7 +956,7 @@
    "post": {
     "operationId": "p2bAddPost",
     "summary": "Create a postback",
-    "description": "Creates a postback, enabled at once. Check at least one event, or it never fires.\n\nReference: references/api-p2b.md#add",
+    "description": "Creates a new postback and enables it right away. Remember to select at least one event, otherwise the postback will not fire.\n\nReference: references/api-p2b.md#add",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -793,91 +964,161 @@
         "type": "object",
         "properties": {
          "name": {
-          "description": "Required. Name."
-         },
-         "url": {
-          "description": "Required. Request address, the bot token for Telegram."
+          "type": "string",
+          "description": "Postback name."
          },
          "type": {
-          "description": "`0` - HTTP, `1` - Telegram. Default: `0`."
+          "type": "integer",
+          "description": "Delivery type: `0` - HTTP request (default), `1` - Telegram message."
+         },
+         "url": {
+          "type": "string",
+          "description": "Request URL. For Telegram, the bot token."
          },
          "post": {
-          "description": "Request body, the message text for Telegram. Required when `type=1`."
+          "type": "string",
+          "description": "Request body. For Telegram, the message text, which is required."
          },
          "header": {
-          "description": "Headers, one per line, the chat ID for Telegram. Required when `type=1`."
+          "type": "string",
+          "description": "Request headers, one per line. For Telegram, the chat ID, which is required."
          },
          "format": {
-          "description": "Body format, see Body formats. Default: `0`."
-         },
-         "global": {
-          "description": "`1` to check the event. Default: `0`."
-         },
-         "new": {
-          "description": "`1` to check the event. Default: `0`."
-         },
-         "hold": {
-          "description": "`1` to check the event. Default: `0`."
-         },
-         "approve": {
-          "description": "`1` to check the event. Default: `0`."
-         },
-         "cancel": {
-          "description": "`1` to check the event. Default: `0`."
-         },
-         "trash": {
-          "description": "`1` to check the event. Default: `0`."
-         },
-         "filter": {
-          "description": "A field code from the Tags function. Empty for no selection."
-         },
-         "value": {
-          "description": "Tag value, see When it fires."
-         },
-         "goal": {
-          "description": "Goal numbers: an array or a comma-separated string. Pass \"no goal\" alone as an array: `goal[]=0`."
-         },
-         "async": {
-          "description": "`1` - send through the queue, `0` - at once. Default: `1`."
-         },
-         "nolog": {
-          "description": "`1` - do not log the sends. Default: `0`."
+          "type": "integer",
+          "description": "Request body format, default `0`."
          },
          "proxy": {
-          "description": "Proxy, see How it is sent."
+          "type": "string",
+          "description": "Proxy to send the postback through."
+         },
+         "async": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Send the postback through the queue, default `1`. With `0`, it is sent immediately."
+         },
+         "nolog": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Do not record the delivery in the log, default `0`."
+         },
+         "global": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Fire when a lead is created or changed in any way, default `0`."
+         },
+         "new": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Fire when a lead is created or returned to the \"New\" status, default `0`."
+         },
+         "hold": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Fire when a lead is put on hold, default `0`."
+         },
+         "approve": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Fire when a lead is approved, default `0`."
+         },
+         "cancel": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Fire when a lead is cancelled, default `0`."
+         },
+         "trash": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Fire when a lead is moved to trash, default `0`."
+         },
+         "filter": {
+          "type": "string",
+          "description": "Code of the tag used to select leads. All leads by default."
+         },
+         "value": {
+          "type": "string",
+          "description": "Tag value for selection."
+         },
+         "goal": {
+          "type": "array",
+          "items": {},
+          "description": "List of goal numbers as an array or a comma-separated string. Any leads by default. To select only leads without a goal, pass an array: `goal[]=0`."
          },
          "auth": {
-          "description": "`1` - authorization before sending, see Authorization before sending. Default: `0`."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Send an authorization request before the postback, default `0`."
          },
          "aurl": {
-          "description": "Settings of the authorization request."
+          "type": "string",
+          "description": "URL of the authorization request."
          },
          "apost": {
-          "description": "Settings of the authorization request."
+          "type": "string",
+          "description": "Body of the authorization request."
          },
          "aheader": {
-          "description": "Settings of the authorization request."
-         },
-         "apath": {
-          "description": "Settings of the authorization request."
+          "type": "string",
+          "description": "Headers of the authorization request, one per line."
          },
          "aformat": {
-          "description": "Body format of the authorization request. Default: `0`."
+          "type": "integer",
+          "description": "Body format of the authorization request, default `0`."
+         },
+         "apath": {
+          "type": "string",
+          "description": "Path to the token in the JSON response in dot notation, for example `data.access_token`."
          },
          "avalid": {
-          "description": "How many minutes to keep the token, a negative number means `0`. Default: `60`."
+          "type": "integer",
+          "description": "How many minutes to keep using the received token, default `60`. With `0`, a token is requested before every delivery."
          },
          "user": {
-          "description": "For `scope=admin`: ID of the owner user."
+          "type": "integer",
+          "description": "Administrator only: ID of the user to create the postback for."
          },
          "gang": {
-          "description": "For `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the team to create the postback for."
          }
         },
         "required": [
          "name",
          "url"
         ]
+       },
+       "encoding": {
+        "goal": {
+         "style": "form",
+         "explode": false
+        }
        }
       },
       "application/json": {
@@ -885,85 +1126,149 @@
         "type": "object",
         "properties": {
          "name": {
-          "description": "Required. Name."
-         },
-         "url": {
-          "description": "Required. Request address, the bot token for Telegram."
+          "type": "string",
+          "description": "Postback name."
          },
          "type": {
-          "description": "`0` - HTTP, `1` - Telegram. Default: `0`."
+          "type": "integer",
+          "description": "Delivery type: `0` - HTTP request (default), `1` - Telegram message."
+         },
+         "url": {
+          "type": "string",
+          "description": "Request URL. For Telegram, the bot token."
          },
          "post": {
-          "description": "Request body, the message text for Telegram. Required when `type=1`."
+          "type": "string",
+          "description": "Request body. For Telegram, the message text, which is required."
          },
          "header": {
-          "description": "Headers, one per line, the chat ID for Telegram. Required when `type=1`."
+          "type": "string",
+          "description": "Request headers, one per line. For Telegram, the chat ID, which is required."
          },
          "format": {
-          "description": "Body format, see Body formats. Default: `0`."
-         },
-         "global": {
-          "description": "`1` to check the event. Default: `0`."
-         },
-         "new": {
-          "description": "`1` to check the event. Default: `0`."
-         },
-         "hold": {
-          "description": "`1` to check the event. Default: `0`."
-         },
-         "approve": {
-          "description": "`1` to check the event. Default: `0`."
-         },
-         "cancel": {
-          "description": "`1` to check the event. Default: `0`."
-         },
-         "trash": {
-          "description": "`1` to check the event. Default: `0`."
-         },
-         "filter": {
-          "description": "A field code from the Tags function. Empty for no selection."
-         },
-         "value": {
-          "description": "Tag value, see When it fires."
-         },
-         "goal": {
-          "description": "Goal numbers: an array or a comma-separated string. Pass \"no goal\" alone as an array: `goal[]=0`."
-         },
-         "async": {
-          "description": "`1` - send through the queue, `0` - at once. Default: `1`."
-         },
-         "nolog": {
-          "description": "`1` - do not log the sends. Default: `0`."
+          "type": "integer",
+          "description": "Request body format, default `0`."
          },
          "proxy": {
-          "description": "Proxy, see How it is sent."
+          "type": "string",
+          "description": "Proxy to send the postback through."
+         },
+         "async": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Send the postback through the queue, default `1`. With `0`, it is sent immediately."
+         },
+         "nolog": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Do not record the delivery in the log, default `0`."
+         },
+         "global": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Fire when a lead is created or changed in any way, default `0`."
+         },
+         "new": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Fire when a lead is created or returned to the \"New\" status, default `0`."
+         },
+         "hold": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Fire when a lead is put on hold, default `0`."
+         },
+         "approve": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Fire when a lead is approved, default `0`."
+         },
+         "cancel": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Fire when a lead is cancelled, default `0`."
+         },
+         "trash": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Fire when a lead is moved to trash, default `0`."
+         },
+         "filter": {
+          "type": "string",
+          "description": "Code of the tag used to select leads. All leads by default."
+         },
+         "value": {
+          "type": "string",
+          "description": "Tag value for selection."
+         },
+         "goal": {
+          "type": "array",
+          "items": {},
+          "description": "List of goal numbers as an array or a comma-separated string. Any leads by default. To select only leads without a goal, pass an array: `goal[]=0`."
          },
          "auth": {
-          "description": "`1` - authorization before sending, see Authorization before sending. Default: `0`."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Send an authorization request before the postback, default `0`."
          },
          "aurl": {
-          "description": "Settings of the authorization request."
+          "type": "string",
+          "description": "URL of the authorization request."
          },
          "apost": {
-          "description": "Settings of the authorization request."
+          "type": "string",
+          "description": "Body of the authorization request."
          },
          "aheader": {
-          "description": "Settings of the authorization request."
-         },
-         "apath": {
-          "description": "Settings of the authorization request."
+          "type": "string",
+          "description": "Headers of the authorization request, one per line."
          },
          "aformat": {
-          "description": "Body format of the authorization request. Default: `0`."
+          "type": "integer",
+          "description": "Body format of the authorization request, default `0`."
+         },
+         "apath": {
+          "type": "string",
+          "description": "Path to the token in the JSON response in dot notation, for example `data.access_token`."
          },
          "avalid": {
-          "description": "How many minutes to keep the token, a negative number means `0`. Default: `60`."
+          "type": "integer",
+          "description": "How many minutes to keep using the received token, default `60`. With `0`, a token is requested before every delivery."
          },
          "user": {
-          "description": "For `scope=admin`: ID of the owner user."
+          "type": "integer",
+          "description": "Administrator only: ID of the user to create the postback for."
          },
          "gang": {
-          "description": "For `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the team to create the postback for."
          }
         },
         "required": [
@@ -978,16 +1283,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1005,15 +1310,49 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Full record of the new postback."
+           "description": "Postback data."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 21,
+          "active": 1,
+          "name": "Approve to tracker",
+          "type": 0,
+          "filter": "utms",
+          "value": "fb",
+          "global": 0,
+          "new": 0,
+          "hold": 0,
+          "approve": 1,
+          "cancel": 0,
+          "trash": 0,
+          "async": 1,
+          "nolog": 0,
+          "auth": 0,
+          "user": 13,
+          "gang": 0,
+          "goal": [],
+          "url": "https://example.com/pb?click={click}&status={status}&payout={price}",
+          "post": "",
+          "format": 0,
+          "header": "",
+          "proxy": "",
+          "aurl": "",
+          "apost": "",
+          "aformat": 0,
+          "aheader": "",
+          "apath": "",
+          "avalid": 60
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-name`, `no-url`, `no-post`, `no-header`, `bad-filter`, `db`.",
+      "description": "An error. Error codes: `no-name`, `no-url`, `no-post`, `no-header`, `bad-filter`, `db`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1029,196 +1368,297 @@
    "get": {
     "operationId": "p2bEditGet",
     "summary": "Edit a postback",
-    "description": "Changes only the fields you pass, and without any returns the postback as it is. The same function enables and pauses a postback. The owner cannot be changed.\n\nReference: references/api-p2b.md#edit",
+    "description": "Changes the postback settings, pauses it or enables it again. Pass only the parameters you want to change: the others keep their values. To remove the selection by tag or goal, pass an empty string in `filter` or `goal`.\n\nReference: references/api-p2b.md#edit",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "pb",
       "in": "query",
       "required": true,
-      "description": "Required. Postback ID.",
-      "schema": {}
+      "description": "Numeric postback ID.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "active",
       "in": "query",
-      "description": "`1` - enable, `0` - pause.",
-      "schema": {}
+      "description": "Enable the postback. With `0`, it is paused.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
      },
      {
       "name": "name",
       "in": "query",
-      "description": "As in Create a postback. Required fields are not checked on change.",
-      "schema": {}
+      "description": "Postback name.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "type",
       "in": "query",
-      "description": "As in Create a postback. Required fields are not checked on change.",
-      "schema": {}
+      "description": "Delivery type: `0` - HTTP request, `1` - Telegram message.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "url",
       "in": "query",
-      "description": "As in Create a postback. Required fields are not checked on change.",
-      "schema": {}
+      "description": "Request URL. For Telegram, the bot token.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "post",
       "in": "query",
-      "description": "As in Create a postback. Required fields are not checked on change.",
-      "schema": {}
+      "description": "Request body. For Telegram, the message text.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "header",
       "in": "query",
-      "description": "As in Create a postback. Required fields are not checked on change.",
-      "schema": {}
+      "description": "Request headers, one per line. For Telegram, the chat ID.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "format",
       "in": "query",
-      "description": "As in Create a postback. Required fields are not checked on change.",
-      "schema": {}
-     },
-     {
-      "name": "global",
-      "in": "query",
-      "description": "Only the passed events change.",
-      "schema": {}
-     },
-     {
-      "name": "new",
-      "in": "query",
-      "description": "Only the passed events change.",
-      "schema": {}
-     },
-     {
-      "name": "hold",
-      "in": "query",
-      "description": "Only the passed events change.",
-      "schema": {}
-     },
-     {
-      "name": "approve",
-      "in": "query",
-      "description": "Only the passed events change.",
-      "schema": {}
-     },
-     {
-      "name": "cancel",
-      "in": "query",
-      "description": "Only the passed events change.",
-      "schema": {}
-     },
-     {
-      "name": "trash",
-      "in": "query",
-      "description": "Only the passed events change.",
-      "schema": {}
-     },
-     {
-      "name": "filter",
-      "in": "query",
-      "description": "As in Create a postback. An empty `filter` or `goal` removes the selection.",
-      "schema": {}
-     },
-     {
-      "name": "value",
-      "in": "query",
-      "description": "As in Create a postback. An empty `filter` or `goal` removes the selection.",
-      "schema": {}
-     },
-     {
-      "name": "goal",
-      "in": "query",
-      "description": "As in Create a postback. An empty `filter` or `goal` removes the selection.",
-      "schema": {}
-     },
-     {
-      "name": "async",
-      "in": "query",
-      "description": "As in Create a postback.",
-      "schema": {}
-     },
-     {
-      "name": "nolog",
-      "in": "query",
-      "description": "As in Create a postback.",
-      "schema": {}
+      "description": "Request body format.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "proxy",
       "in": "query",
-      "description": "As in Create a postback.",
-      "schema": {}
+      "description": "Proxy to send the postback through.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "async",
+      "in": "query",
+      "description": "Send the postback through the queue. With `0`, it is sent immediately.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "nolog",
+      "in": "query",
+      "description": "Do not record the delivery in the log.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "global",
+      "in": "query",
+      "description": "Fire when a lead is created or changed in any way.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "new",
+      "in": "query",
+      "description": "Fire when a lead is created or returned to the \"New\" status.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "hold",
+      "in": "query",
+      "description": "Fire when a lead is put on hold.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "approve",
+      "in": "query",
+      "description": "Fire when a lead is approved.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "cancel",
+      "in": "query",
+      "description": "Fire when a lead is cancelled.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "trash",
+      "in": "query",
+      "description": "Fire when a lead is moved to trash.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "filter",
+      "in": "query",
+      "description": "Code of the tag used to select leads.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "value",
+      "in": "query",
+      "description": "Tag value for selection.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "goal",
+      "in": "query",
+      "description": "List of goal numbers as an array or a comma-separated string. To select only leads without a goal, pass an array: `goal[]=0`.",
+      "schema": {
+       "type": "array",
+       "items": {}
+      },
+      "style": "form",
+      "explode": false
      },
      {
       "name": "auth",
       "in": "query",
-      "description": "As in Create a postback.",
-      "schema": {}
+      "description": "Send an authorization request before the postback.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
      },
      {
       "name": "aurl",
       "in": "query",
-      "description": "As in Create a postback.",
-      "schema": {}
+      "description": "URL of the authorization request.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "apost",
       "in": "query",
-      "description": "As in Create a postback.",
-      "schema": {}
-     },
-     {
-      "name": "aformat",
-      "in": "query",
-      "description": "As in Create a postback.",
-      "schema": {}
+      "description": "Body of the authorization request.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "aheader",
       "in": "query",
-      "description": "As in Create a postback.",
-      "schema": {}
+      "description": "Headers of the authorization request, one per line.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "aformat",
+      "in": "query",
+      "description": "Body format of the authorization request.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "apath",
       "in": "query",
-      "description": "As in Create a postback.",
-      "schema": {}
+      "description": "Path to the token in the JSON response in dot notation, for example `data.access_token`.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "avalid",
       "in": "query",
-      "description": "As in Create a postback.",
-      "schema": {}
+      "description": "How many minutes to keep using the received token. With `0`, a token is requested before every delivery.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "user",
       "in": "query",
-      "description": "For `scope=admin`: ID of the owner user.",
-      "schema": {}
+      "description": "Administrator only: ID of the user who owns the postback.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "gang",
       "in": "query",
-      "description": "For `scope=admin`: ID of the owner team.",
-      "schema": {}
+      "description": "Administrator only: ID of the team that owns the postback.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -1236,15 +1676,49 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Full record of the postback after the change."
+           "description": "Postback data."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 21,
+          "active": 1,
+          "name": "Approve to tracker",
+          "type": 0,
+          "filter": "utms",
+          "value": "fb",
+          "global": 0,
+          "new": 0,
+          "hold": 0,
+          "approve": 1,
+          "cancel": 0,
+          "trash": 0,
+          "async": 1,
+          "nolog": 0,
+          "auth": 0,
+          "user": 13,
+          "gang": 0,
+          "goal": [],
+          "url": "https://example.com/pb?click={click}&status={status}&payout={price}",
+          "post": "",
+          "format": 0,
+          "header": "",
+          "proxy": "",
+          "aurl": "",
+          "apost": "",
+          "aformat": 0,
+          "aheader": "",
+          "apath": "",
+          "avalid": 60
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `bad-filter`, `db`.",
+      "description": "An error. Error codes: `no-id`, `not-found`, `access`, `bad-filter`, `db`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1258,7 +1732,7 @@
    "post": {
     "operationId": "p2bEditPost",
     "summary": "Edit a postback",
-    "description": "Changes only the fields you pass, and without any returns the postback as it is. The same function enables and pauses a postback. The owner cannot be changed.\n\nReference: references/api-p2b.md#edit",
+    "description": "Changes the postback settings, pauses it or enables it again. Pass only the parameters you want to change: the others keep their values. To remove the selection by tag or goal, pass an empty string in `filter` or `goal`.\n\nReference: references/api-p2b.md#edit",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -1266,96 +1740,172 @@
         "type": "object",
         "properties": {
          "pb": {
-          "description": "Required. Postback ID."
+          "type": "integer",
+          "description": "Numeric postback ID."
          },
          "active": {
-          "description": "`1` - enable, `0` - pause."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Enable the postback. With `0`, it is paused."
          },
          "name": {
-          "description": "As in Create a postback. Required fields are not checked on change."
+          "type": "string",
+          "description": "Postback name."
          },
          "type": {
-          "description": "As in Create a postback. Required fields are not checked on change."
+          "type": "integer",
+          "description": "Delivery type: `0` - HTTP request, `1` - Telegram message."
          },
          "url": {
-          "description": "As in Create a postback. Required fields are not checked on change."
+          "type": "string",
+          "description": "Request URL. For Telegram, the bot token."
          },
          "post": {
-          "description": "As in Create a postback. Required fields are not checked on change."
+          "type": "string",
+          "description": "Request body. For Telegram, the message text."
          },
          "header": {
-          "description": "As in Create a postback. Required fields are not checked on change."
+          "type": "string",
+          "description": "Request headers, one per line. For Telegram, the chat ID."
          },
          "format": {
-          "description": "As in Create a postback. Required fields are not checked on change."
-         },
-         "global": {
-          "description": "Only the passed events change."
-         },
-         "new": {
-          "description": "Only the passed events change."
-         },
-         "hold": {
-          "description": "Only the passed events change."
-         },
-         "approve": {
-          "description": "Only the passed events change."
-         },
-         "cancel": {
-          "description": "Only the passed events change."
-         },
-         "trash": {
-          "description": "Only the passed events change."
-         },
-         "filter": {
-          "description": "As in Create a postback. An empty `filter` or `goal` removes the selection."
-         },
-         "value": {
-          "description": "As in Create a postback. An empty `filter` or `goal` removes the selection."
-         },
-         "goal": {
-          "description": "As in Create a postback. An empty `filter` or `goal` removes the selection."
-         },
-         "async": {
-          "description": "As in Create a postback."
-         },
-         "nolog": {
-          "description": "As in Create a postback."
+          "type": "integer",
+          "description": "Request body format."
          },
          "proxy": {
-          "description": "As in Create a postback."
+          "type": "string",
+          "description": "Proxy to send the postback through."
+         },
+         "async": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Send the postback through the queue. With `0`, it is sent immediately."
+         },
+         "nolog": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Do not record the delivery in the log."
+         },
+         "global": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Fire when a lead is created or changed in any way."
+         },
+         "new": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Fire when a lead is created or returned to the \"New\" status."
+         },
+         "hold": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Fire when a lead is put on hold."
+         },
+         "approve": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Fire when a lead is approved."
+         },
+         "cancel": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Fire when a lead is cancelled."
+         },
+         "trash": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Fire when a lead is moved to trash."
+         },
+         "filter": {
+          "type": "string",
+          "description": "Code of the tag used to select leads."
+         },
+         "value": {
+          "type": "string",
+          "description": "Tag value for selection."
+         },
+         "goal": {
+          "type": "array",
+          "items": {},
+          "description": "List of goal numbers as an array or a comma-separated string. To select only leads without a goal, pass an array: `goal[]=0`."
          },
          "auth": {
-          "description": "As in Create a postback."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Send an authorization request before the postback."
          },
          "aurl": {
-          "description": "As in Create a postback."
+          "type": "string",
+          "description": "URL of the authorization request."
          },
          "apost": {
-          "description": "As in Create a postback."
-         },
-         "aformat": {
-          "description": "As in Create a postback."
+          "type": "string",
+          "description": "Body of the authorization request."
          },
          "aheader": {
-          "description": "As in Create a postback."
+          "type": "string",
+          "description": "Headers of the authorization request, one per line."
+         },
+         "aformat": {
+          "type": "integer",
+          "description": "Body format of the authorization request."
          },
          "apath": {
-          "description": "As in Create a postback."
+          "type": "string",
+          "description": "Path to the token in the JSON response in dot notation, for example `data.access_token`."
          },
          "avalid": {
-          "description": "As in Create a postback."
+          "type": "integer",
+          "description": "How many minutes to keep using the received token. With `0`, a token is requested before every delivery."
          },
          "user": {
-          "description": "For `scope=admin`: ID of the owner user."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the postback."
          },
          "gang": {
-          "description": "For `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the postback."
          }
         },
         "required": [
          "pb"
         ]
+       },
+       "encoding": {
+        "goal": {
+         "style": "form",
+         "explode": false
+        }
        }
       },
       "application/json": {
@@ -1363,91 +1913,161 @@
         "type": "object",
         "properties": {
          "pb": {
-          "description": "Required. Postback ID."
+          "type": "integer",
+          "description": "Numeric postback ID."
          },
          "active": {
-          "description": "`1` - enable, `0` - pause."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Enable the postback. With `0`, it is paused."
          },
          "name": {
-          "description": "As in Create a postback. Required fields are not checked on change."
+          "type": "string",
+          "description": "Postback name."
          },
          "type": {
-          "description": "As in Create a postback. Required fields are not checked on change."
+          "type": "integer",
+          "description": "Delivery type: `0` - HTTP request, `1` - Telegram message."
          },
          "url": {
-          "description": "As in Create a postback. Required fields are not checked on change."
+          "type": "string",
+          "description": "Request URL. For Telegram, the bot token."
          },
          "post": {
-          "description": "As in Create a postback. Required fields are not checked on change."
+          "type": "string",
+          "description": "Request body. For Telegram, the message text."
          },
          "header": {
-          "description": "As in Create a postback. Required fields are not checked on change."
+          "type": "string",
+          "description": "Request headers, one per line. For Telegram, the chat ID."
          },
          "format": {
-          "description": "As in Create a postback. Required fields are not checked on change."
-         },
-         "global": {
-          "description": "Only the passed events change."
-         },
-         "new": {
-          "description": "Only the passed events change."
-         },
-         "hold": {
-          "description": "Only the passed events change."
-         },
-         "approve": {
-          "description": "Only the passed events change."
-         },
-         "cancel": {
-          "description": "Only the passed events change."
-         },
-         "trash": {
-          "description": "Only the passed events change."
-         },
-         "filter": {
-          "description": "As in Create a postback. An empty `filter` or `goal` removes the selection."
-         },
-         "value": {
-          "description": "As in Create a postback. An empty `filter` or `goal` removes the selection."
-         },
-         "goal": {
-          "description": "As in Create a postback. An empty `filter` or `goal` removes the selection."
-         },
-         "async": {
-          "description": "As in Create a postback."
-         },
-         "nolog": {
-          "description": "As in Create a postback."
+          "type": "integer",
+          "description": "Request body format."
          },
          "proxy": {
-          "description": "As in Create a postback."
+          "type": "string",
+          "description": "Proxy to send the postback through."
+         },
+         "async": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Send the postback through the queue. With `0`, it is sent immediately."
+         },
+         "nolog": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Do not record the delivery in the log."
+         },
+         "global": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Fire when a lead is created or changed in any way."
+         },
+         "new": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Fire when a lead is created or returned to the \"New\" status."
+         },
+         "hold": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Fire when a lead is put on hold."
+         },
+         "approve": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Fire when a lead is approved."
+         },
+         "cancel": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Fire when a lead is cancelled."
+         },
+         "trash": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Fire when a lead is moved to trash."
+         },
+         "filter": {
+          "type": "string",
+          "description": "Code of the tag used to select leads."
+         },
+         "value": {
+          "type": "string",
+          "description": "Tag value for selection."
+         },
+         "goal": {
+          "type": "array",
+          "items": {},
+          "description": "List of goal numbers as an array or a comma-separated string. To select only leads without a goal, pass an array: `goal[]=0`."
          },
          "auth": {
-          "description": "As in Create a postback."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Send an authorization request before the postback."
          },
          "aurl": {
-          "description": "As in Create a postback."
+          "type": "string",
+          "description": "URL of the authorization request."
          },
          "apost": {
-          "description": "As in Create a postback."
-         },
-         "aformat": {
-          "description": "As in Create a postback."
+          "type": "string",
+          "description": "Body of the authorization request."
          },
          "aheader": {
-          "description": "As in Create a postback."
+          "type": "string",
+          "description": "Headers of the authorization request, one per line."
+         },
+         "aformat": {
+          "type": "integer",
+          "description": "Body format of the authorization request."
          },
          "apath": {
-          "description": "As in Create a postback."
+          "type": "string",
+          "description": "Path to the token in the JSON response in dot notation, for example `data.access_token`."
          },
          "avalid": {
-          "description": "As in Create a postback."
+          "type": "integer",
+          "description": "How many minutes to keep using the received token. With `0`, a token is requested before every delivery."
          },
          "user": {
-          "description": "For `scope=admin`: ID of the owner user."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the postback."
          },
          "gang": {
-          "description": "For `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the postback."
          }
         },
         "required": [
@@ -1461,16 +2081,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1488,15 +2108,49 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Full record of the postback after the change."
+           "description": "Postback data."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 21,
+          "active": 1,
+          "name": "Approve to tracker",
+          "type": 0,
+          "filter": "utms",
+          "value": "fb",
+          "global": 0,
+          "new": 0,
+          "hold": 0,
+          "approve": 1,
+          "cancel": 0,
+          "trash": 0,
+          "async": 1,
+          "nolog": 0,
+          "auth": 0,
+          "user": 13,
+          "gang": 0,
+          "goal": [],
+          "url": "https://example.com/pb?click={click}&status={status}&payout={price}",
+          "post": "",
+          "format": 0,
+          "header": "",
+          "proxy": "",
+          "aurl": "",
+          "apost": "",
+          "aformat": 0,
+          "aheader": "",
+          "apath": "",
+          "avalid": 60
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `bad-filter`, `db`.",
+      "description": "An error. Error codes: `no-id`, `not-found`, `access`, `bad-filter`, `db`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1512,47 +2166,55 @@
    "get": {
     "operationId": "p2bCloneGet",
     "summary": "Clone a postback",
-    "description": "Creates a copy of a postback with all its settings. The copy is always enabled, even if the source postback is paused.\n\nReference: references/api-p2b.md#clone",
+    "description": "Creates a copy of a postback with all its settings. The copy is enabled right away, even if the original postback is paused.\n\nReference: references/api-p2b.md#clone",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "pb",
       "in": "query",
       "required": true,
-      "description": "Required. ID of the source postback.",
-      "schema": {}
+      "description": "Numeric ID of the original postback.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "name",
       "in": "query",
       "required": true,
-      "description": "Required. Name of the copy.",
-      "schema": {}
+      "description": "Name of the copy.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "user",
       "in": "query",
-      "description": "For `scope=admin`: ID of the owner user.",
-      "schema": {}
+      "description": "Administrator only: ID of the user who owns the postback.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "gang",
       "in": "query",
-      "description": "For `scope=admin`: ID of the owner team.",
-      "schema": {}
+      "description": "Administrator only: ID of the team that owns the postback.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -1570,15 +2232,49 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Full record of the copy."
+           "description": "Postback data."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 21,
+          "active": 1,
+          "name": "Approve to tracker",
+          "type": 0,
+          "filter": "utms",
+          "value": "fb",
+          "global": 0,
+          "new": 0,
+          "hold": 0,
+          "approve": 1,
+          "cancel": 0,
+          "trash": 0,
+          "async": 1,
+          "nolog": 0,
+          "auth": 0,
+          "user": 13,
+          "gang": 0,
+          "goal": [],
+          "url": "https://example.com/pb?click={click}&status={status}&payout={price}",
+          "post": "",
+          "format": 0,
+          "header": "",
+          "proxy": "",
+          "aurl": "",
+          "apost": "",
+          "aformat": 0,
+          "aheader": "",
+          "apath": "",
+          "avalid": 60
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `no-name`, `db`.",
+      "description": "An error. Error codes: `no-id`, `not-found`, `access`, `no-name`, `db`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1592,7 +2288,7 @@
    "post": {
     "operationId": "p2bClonePost",
     "summary": "Clone a postback",
-    "description": "Creates a copy of a postback with all its settings. The copy is always enabled, even if the source postback is paused.\n\nReference: references/api-p2b.md#clone",
+    "description": "Creates a copy of a postback with all its settings. The copy is enabled right away, even if the original postback is paused.\n\nReference: references/api-p2b.md#clone",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -1600,16 +2296,20 @@
         "type": "object",
         "properties": {
          "pb": {
-          "description": "Required. ID of the source postback."
+          "type": "integer",
+          "description": "Numeric ID of the original postback."
          },
          "name": {
-          "description": "Required. Name of the copy."
+          "type": "string",
+          "description": "Name of the copy."
          },
          "user": {
-          "description": "For `scope=admin`: ID of the owner user."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the postback."
          },
          "gang": {
-          "description": "For `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the postback."
          }
         },
         "required": [
@@ -1623,16 +2323,20 @@
         "type": "object",
         "properties": {
          "pb": {
-          "description": "Required. ID of the source postback."
+          "type": "integer",
+          "description": "Numeric ID of the original postback."
          },
          "name": {
-          "description": "Required. Name of the copy."
+          "type": "string",
+          "description": "Name of the copy."
          },
          "user": {
-          "description": "For `scope=admin`: ID of the owner user."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the postback."
          },
          "gang": {
-          "description": "For `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the postback."
          }
         },
         "required": [
@@ -1647,16 +2351,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1674,15 +2378,49 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Full record of the copy."
+           "description": "Postback data."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 21,
+          "active": 1,
+          "name": "Approve to tracker",
+          "type": 0,
+          "filter": "utms",
+          "value": "fb",
+          "global": 0,
+          "new": 0,
+          "hold": 0,
+          "approve": 1,
+          "cancel": 0,
+          "trash": 0,
+          "async": 1,
+          "nolog": 0,
+          "auth": 0,
+          "user": 13,
+          "gang": 0,
+          "goal": [],
+          "url": "https://example.com/pb?click={click}&status={status}&payout={price}",
+          "post": "",
+          "format": 0,
+          "header": "",
+          "proxy": "",
+          "aurl": "",
+          "apost": "",
+          "aformat": 0,
+          "aheader": "",
+          "apath": "",
+          "avalid": 60
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `no-name`, `db`.",
+      "description": "An error. Error codes: `no-id`, `not-found`, `access`, `no-name`, `db`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1698,40 +2436,46 @@
    "get": {
     "operationId": "p2bDelGet",
     "summary": "Delete a postback",
-    "description": "Deletes a postback together with its sends waiting in the queue.\n\nReference: references/api-p2b.md#del",
+    "description": "Deletes a postback together with its deliveries still waiting in the queue. A deleted postback cannot be restored.\n\nReference: references/api-p2b.md#del",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "pb",
       "in": "query",
       "required": true,
-      "description": "Required. Postback ID.",
-      "schema": {}
+      "description": "Numeric postback ID.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "user",
       "in": "query",
-      "description": "For `scope=admin`: ID of the owner user.",
-      "schema": {}
+      "description": "Administrator only: ID of the user who owns the postback.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "gang",
       "in": "query",
-      "description": "For `scope=admin`: ID of the owner team.",
-      "schema": {}
+      "description": "Administrator only: ID of the team that owns the postback.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -1749,7 +2493,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Object with the `id` of the deleted postback."
+           "description": "An object where `id` is the ID of the deleted postback."
           }
          }
         },
@@ -1763,7 +2507,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `db`.",
+      "description": "An error. Error codes: `no-id`, `not-found`, `access`, `db`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1777,7 +2521,7 @@
    "post": {
     "operationId": "p2bDelPost",
     "summary": "Delete a postback",
-    "description": "Deletes a postback together with its sends waiting in the queue.\n\nReference: references/api-p2b.md#del",
+    "description": "Deletes a postback together with its deliveries still waiting in the queue. A deleted postback cannot be restored.\n\nReference: references/api-p2b.md#del",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -1785,13 +2529,16 @@
         "type": "object",
         "properties": {
          "pb": {
-          "description": "Required. Postback ID."
+          "type": "integer",
+          "description": "Numeric postback ID."
          },
          "user": {
-          "description": "For `scope=admin`: ID of the owner user."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the postback."
          },
          "gang": {
-          "description": "For `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the postback."
          }
         },
         "required": [
@@ -1804,13 +2551,16 @@
         "type": "object",
         "properties": {
          "pb": {
-          "description": "Required. Postback ID."
+          "type": "integer",
+          "description": "Numeric postback ID."
          },
          "user": {
-          "description": "For `scope=admin`: ID of the owner user."
+          "type": "integer",
+          "description": "Administrator only: ID of the user who owns the postback."
          },
          "gang": {
-          "description": "For `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the team that owns the postback."
          }
         },
         "required": [
@@ -1824,16 +2574,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace: `user` (default), `gang` or `admin`, see Workspaces and permissions."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1851,7 +2601,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Object with the `id` of the deleted postback."
+           "description": "An object where `id` is the ID of the deleted postback."
           }
          }
         },
@@ -1865,7 +2615,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `no-id`, `not-found`, `access`, `db`.",
+      "description": "An error. Error codes: `no-id`, `not-found`, `access`, `db`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1881,7 +2631,7 @@
    "get": {
     "operationId": "p2bEventsGet",
     "summary": "Events",
-    "description": "Returns the six postback events. The names come in your interface language.\n\nReference: references/api-p2b.md#events",
+    "description": "Returns the list of events with names in your interface language. To learn when each event fires, see When it fires.\n\nReference: references/api-p2b.md#events",
     "responses": {
      "200": {
       "description": "Success.",
@@ -1891,10 +2641,13 @@
          "type": "object",
          "properties": {
           "status": {
-           "description": "`ok`."
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Array of events: `id` - number for the `event` filter, `key` - name of the event field, `name` - title."
+           "description": "Array of events, the fields are listed below."
           }
          }
         },
@@ -1951,7 +2704,7 @@
    "post": {
     "operationId": "p2bEventsPost",
     "summary": "Events",
-    "description": "Returns the six postback events. The names come in your interface language.\n\nReference: references/api-p2b.md#events",
+    "description": "Returns the list of events with names in your interface language. To learn when each event fires, see When it fires.\n\nReference: references/api-p2b.md#events",
     "responses": {
      "200": {
       "description": "Success.",
@@ -1961,10 +2714,13 @@
          "type": "object",
          "properties": {
           "status": {
-           "description": "`ok`."
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Array of events: `id` - number for the `event` filter, `key` - name of the event field, `name` - title."
+           "description": "Array of events, the fields are listed below."
           }
          }
         },
@@ -2023,7 +2779,7 @@
    "get": {
     "operationId": "p2bTagsGet",
     "summary": "Tags",
-    "description": "Returns the codes of the lead fields you can set in `filter`.\n\nReference: references/api-p2b.md#tags",
+    "description": "Returns the lead fields that a postback can use to select leads. Pass the field code in the `filter` parameter.\n\nReference: references/api-p2b.md#tags",
     "responses": {
      "200": {
       "description": "Success.",
@@ -2033,10 +2789,13 @@
          "type": "object",
          "properties": {
           "status": {
-           "description": "`ok`."
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Object: field code and its name in your interface language."
+           "description": "List of fields: the key is the field code, the value is its name in your interface language."
           }
          }
         },
@@ -2078,7 +2837,7 @@
    "post": {
     "operationId": "p2bTagsPost",
     "summary": "Tags",
-    "description": "Returns the codes of the lead fields you can set in `filter`.\n\nReference: references/api-p2b.md#tags",
+    "description": "Returns the lead fields that a postback can use to select leads. Pass the field code in the `filter` parameter.\n\nReference: references/api-p2b.md#tags",
     "responses": {
      "200": {
       "description": "Success.",
@@ -2088,10 +2847,13 @@
          "type": "object",
          "properties": {
           "status": {
-           "description": "`ok`."
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Object: field code and its name in your interface language."
+           "description": "List of fields: the key is the field code, the value is its name in your interface language."
           }
          }
         },
@@ -2135,33 +2897,29 @@
    "get": {
     "operationId": "p2bGoalsGet",
     "summary": "Goals",
-    "description": "Returns the owner's enabled goals for the `goal` parameter. Position `0` in the array means \"no goal\". If the numbers have gaps, an object keyed by number comes instead of the array.\n\nReference: references/api-p2b.md#goals",
+    "description": "Returns the user's enabled goals. Pass the goal number in the `goal` parameter. For a team, the list is empty because each member sets their own goals, but in a team postback you can specify goal numbers from 1 to 5.\n\nReference: references/api-p2b.md#goals",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "user",
       "in": "query",
-      "description": "With `scope=admin`: ID of the owner user.",
-      "schema": {}
-     },
-     {
-      "name": "gang",
-      "in": "query",
-      "description": "With `scope=admin`: ID of the owner team.",
-      "schema": {}
+      "description": "Administrator only: ID of the user whose goals you need.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -2179,7 +2937,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Array of goal names, the position is the goal number."
+           "description": "Goal names keyed by goal number, `0` is a lead without a goal. If the enabled goals are not consecutive, you get an object instead of an array."
           }
          }
         },
@@ -2195,7 +2953,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -2209,7 +2967,7 @@
    "post": {
     "operationId": "p2bGoalsPost",
     "summary": "Goals",
-    "description": "Returns the owner's enabled goals for the `goal` parameter. Position `0` in the array means \"no goal\". If the numbers have gaps, an object keyed by number comes instead of the array.\n\nReference: references/api-p2b.md#goals",
+    "description": "Returns the user's enabled goals. Pass the goal number in the `goal` parameter. For a team, the list is empty because each member sets their own goals, but in a team postback you can specify goal numbers from 1 to 5.\n\nReference: references/api-p2b.md#goals",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -2217,10 +2975,8 @@
         "type": "object",
         "properties": {
          "user": {
-          "description": "With `scope=admin`: ID of the owner user."
-         },
-         "gang": {
-          "description": "With `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the user whose goals you need."
          }
         }
        }
@@ -2230,10 +2986,8 @@
         "type": "object",
         "properties": {
          "user": {
-          "description": "With `scope=admin`: ID of the owner user."
-         },
-         "gang": {
-          "description": "With `scope=admin`: ID of the owner team."
+          "type": "integer",
+          "description": "Administrator only: ID of the user whose goals you need."
          }
         }
        }
@@ -2244,16 +2998,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -2271,7 +3025,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Array of goal names, the position is the goal number."
+           "description": "Goal names keyed by goal number, `0` is a lead without a goal. If the enabled goals are not consecutive, you get an object instead of an array."
           }
          }
         },
@@ -2287,7 +3041,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -2303,7 +3057,7 @@
    "get": {
     "operationId": "p2bFormatsGet",
     "summary": "Body formats",
-    "description": "Returns the body formats for `format` and `aformat`. The format codes:\n\nReference: references/api-p2b.md#formats",
+    "description": "Returns the names of the formats you can send the request body in. Pass the format code in the `format` and `aformat` parameters:\n\nReference: references/api-p2b.md#formats",
     "responses": {
      "200": {
       "description": "Success.",
@@ -2313,10 +3067,13 @@
          "type": "object",
          "properties": {
           "status": {
-           "description": "`ok`."
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Array of format names, the position is the format code."
+           "description": "Array of names keyed by format code."
           }
          }
         },
@@ -2347,7 +3104,7 @@
    "post": {
     "operationId": "p2bFormatsPost",
     "summary": "Body formats",
-    "description": "Returns the body formats for `format` and `aformat`. The format codes:\n\nReference: references/api-p2b.md#formats",
+    "description": "Returns the names of the formats you can send the request body in. Pass the format code in the `format` and `aformat` parameters:\n\nReference: references/api-p2b.md#formats",
     "responses": {
      "200": {
       "description": "Success.",
@@ -2357,10 +3114,13 @@
          "type": "object",
          "properties": {
           "status": {
-           "description": "`ok`."
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Array of format names, the position is the format code."
+           "description": "Array of names keyed by format code."
           }
          }
         },
@@ -2392,8 +3152,8 @@
   "/api/p2b/types.json": {
    "get": {
     "operationId": "p2bTypesGet",
-    "summary": "Send types",
-    "description": "Returns the types for the `type` field: `0` - HTTP postback, `1` - Telegram.\n\nReference: references/api-p2b.md#types",
+    "summary": "Delivery types",
+    "description": "Returns the delivery types: `0` - HTTP request, `1` - Telegram message. Pass the type code in the `type` parameter.\n\nReference: references/api-p2b.md#types",
     "responses": {
      "200": {
       "description": "Success.",
@@ -2403,10 +3163,13 @@
          "type": "object",
          "properties": {
           "status": {
-           "description": "`ok`."
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Array of type names, the position is the type code."
+           "description": "Array of short names keyed by type code."
           }
          }
         },
@@ -2434,8 +3197,8 @@
    },
    "post": {
     "operationId": "p2bTypesPost",
-    "summary": "Send types",
-    "description": "Returns the types for the `type` field: `0` - HTTP postback, `1` - Telegram.\n\nReference: references/api-p2b.md#types",
+    "summary": "Delivery types",
+    "description": "Returns the delivery types: `0` - HTTP request, `1` - Telegram message. Pass the type code in the `type` parameter.\n\nReference: references/api-p2b.md#types",
     "responses": {
      "200": {
       "description": "Success.",
@@ -2445,10 +3208,13 @@
          "type": "object",
          "properties": {
           "status": {
-           "description": "`ok`."
+           "description": "`ok` on success, `error` on failure."
+          },
+          "error": {
+           "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Array of type names, the position is the type code."
+           "description": "Array of short names keyed by type code."
           }
          }
         },

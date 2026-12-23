@@ -1,280 +1,275 @@
 # Logs API
 
-The logs API gives read access to two tracker logs: the log of incoming API requests and the log of outgoing postbacks. Entries come in pages, newest first. The functions do not depend on your plan: they never return `unpaid`. The token, request format, errors and workspaces are described in [API interface](api.md).
+The log functions show which API requests the tracker received and which postbacks it sent. In your account, the "Logs" section shows the postbacks from these logs: [incoming postbacks](../docs/en/postback.md#log) and [outgoing postbacks](../docs/en/tags.md#log).
 
-In the interface, the logs are in the "Logs" section. The "Outgoing postbacks" subsection shows the outgoing postbacks log, see [Postbacks log](../docs/en/tags.md#log). The "Incoming postbacks" subsection shows the postbacks from the API requests log, see [Postbacks log](../docs/en/postback.md#log).
+The token, request format, errors and workspaces are described on the [API interface](api.md) page.
 
-Whose entries you get depends on the workspace:
+<a id="functions"></a>
+## Functions
 
-- `user` (default) - your own entries.
-- `team` or `gang` - entries of all members of your team. The `user` parameter narrows the list to one member.
-- `admin` or `sys` - entries of all users. The `user` parameter selects one user, `gang` selects all members of one team.
+| Function | What it does |
+| --- | --- |
+| [API request log](#requests) | View API requests and the postbacks the tracker received |
+| [Outgoing postbacks log](#postbacks) | Check which postbacks the tracker sent and what the recipient replied |
 
 <a id="requests"></a>
-## API requests log
+## logs/requests - API request log
 
-**User URL**: `https://domain.com/api/logs/requests.json?id={token}`
+**Method**: GET, POST
 
-**Team URL**: `https://domain.com/api/logs/requests.json?id={token}&scope=gang`
+- User: `https://domain.com/api/logs/requests.json?id={token}`
+- Team: `https://domain.com/api/logs/requests.json?id={token}&scope=gang`
+- Administrator: `https://domain.com/api/logs/requests.json?id={token}&scope=admin`
 
-**Admin URL**: `https://domain.com/api/logs/requests.json?id={token}&scope=admin`
+The function returns the log of API requests, including the postbacks that the tracker received. Entries are listed from newest to oldest. Each entry contains the full response to the request, so avoid requesting too many entries at once.
 
-**Method**: GET or POST.
+The tracker administrator turns on request logging on the "API requests" page of the "Control" section. Entries are kept for 15 days by default.
 
-Returns the log of incoming API requests to any application and function, not only postbacks. To have requests logged, the administrator turns on API request logging on the "API requests" page of the "Control" section. Entries are kept for a limited time, 15 days by default.
+<a id="requests-params"></a>
+### Parameters
 
-Request parameters:
+**Period and result**
+
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `from` | date | — | Start date of the period in the `YYYY-MM-DD` format and the tracker time zone. |
+| `to` | date | — | End date of the period in the `YYYY-MM-DD` format and the tracker time zone. |
+| `err` | string | — | Request result. |
+
+Request result `err`:
+
+| Value | Description |
+| --- | --- |
+| `-1` | Requests completed without errors. |
+| `-2` | Requests that ended with any error. |
+| Error code | Requests that ended with this error, for example `bad-click`. |
+
+**Lead, click, flow and site**
+
+These parameters find the requests that contained the given ID, for example all postbacks for one click.
+
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `click` | string | — | Click ID or numeric click ID. |
+| `lead` | int | — | Numeric lead ID. |
+| `flow` | string | — | Flow character code or numeric flow ID. |
+| `site` | int | — | Numeric site ID. |
+
+**Pages and workspace**
+
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `show` | int | — | Number of entries per page, from 1 to 1000, `30` by default. |
+| `page` | int | — | Page number, `1` by default. |
+| `user` | int | — | Team and administrator only: ID of the user whose requests you need. |
+| `gang` | int | — | Administrator only: ID of the team whose members' requests you need. |
+
+<a id="requests-request"></a>
+### Request
+
+```bash
+curl 'https://domain.com/api/logs/requests.json?id={token}' \
+  --data-urlencode 'click=ca1337' \
+  --data-urlencode 'show=10'
+```
+
+<a id="requests-response"></a>
+### Response
+
+```json
+{
+  "status": "ok",
+  "total": 1,
+  "page": 1,
+  "show": 10,
+  "data": {
+    "1042": {
+      "id": 1042,
+      "user": 13,
+      "time": 1760698500,
+      "app": "tracker",
+      "func": "postback",
+      "ok": true,
+      "error": false,
+      "get": {
+        "id": "123-abdce",
+        "click": "ca1337",
+        "status": "approve"
+      },
+      "post": [],
+      "files": [],
+      "result": {
+        "status": "ok",
+        "id": 77,
+        "create": false,
+        "stage": "approve"
+      },
+      "stage": "approve",
+      "ip": "203.0.113.7",
+      "geo": "de",
+      "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36",
+      "os": "Linux",
+      "browser": "Chrome",
+      "site": 0,
+      "click": "ca1337",
+      "lead": 77,
+      "flow": "ef1c"
+    }
+  }
+}
+```
 
 | Field | Description |
 | --- | --- |
-| `scope` | Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see [Workspaces and permissions](api.md#scope). |
-| `user` | With `scope=gang`, a team member ID; with `scope=admin`, a user ID. |
-| `gang` | With `scope=admin`, a team ID: entries of all its members. Ignored when `user` is set. |
-| `from` | Start date in `YYYY-MM-DD` format, from 00:00:00 inclusive. |
-| `to` | End date in `YYYY-MM-DD` format, until 23:59:59 inclusive. |
-| `site` | Numeric site ID. |
-| `click` | Click ID, for example `ca1337`. A numeric click ID works too. |
-| `lead` | Numeric lead ID. |
-| `flow` | Flow character code, for example `ef1c`, or the numeric flow ID. |
-| `err` | Result filter, see below. |
-| `page` | Page number, starting from `1`. Default: `1`. |
-| `show` | Entries per page, `1` to `1000`. A value outside this range is clamped to the nearest bound. Default: `30`. |
+| `total` | Total number of entries that match the request. |
+| `page` | Page number. |
+| `show` | Number of entries per page. |
+| `data` | List of entries, the key is the entry ID. The fields are described below. |
 
-Values of `err`:
-
-- `-1` - only requests that finished without an error.
-- `-2` - only requests that finished with any error.
-- any other value - only requests with this exact error code, for example `bad-click`.
-
-The `site`, `click`, `lead` and `flow` filters find requests that carried these IDs, such as postbacks. Other requests have these fields empty. So a `click` or `flow` value that is not a valid ID selects exactly the requests that carried no such ID.
-
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`, see the list below. |
-| `total` | Total number of entries matching the filters. |
-| `page` | Current page number. |
-| `show` | Entries per page. |
-| `data` | Entries of the page, newest first, keyed by entry ID. An empty list if nothing is found. The entry fields are described below. |
-
-Error codes:
-
-- `scope` - the workspace is not available to you: with `scope=gang` you are not a team lead or have no team, with `scope=admin` you are not an administrator. The same error comes if, with `scope=gang`, `user` names someone outside your team.
-- `key` - the token is wrong.
-- `ban` - the account is banned or inactive.
-
-Fields of a `data` item:
+Inside `data`, each entry is an object with these fields:
 
 | Field | Description |
 | --- | --- |
 | `id` | Numeric entry ID. |
 | `user` | ID of the user who made the request. |
-| `time` | Request time in UNIX Timestamp format. |
-| `app` | Called application. |
-| `func` | Called function. |
-| `ok` | `true` if the response had no error, `false` otherwise. |
-| `error` | Error code from the response, `false` if there was none. |
-| `get` | GET parameters of the request, an object. |
-| `post` | POST parameters of the request, an object; an empty list if there were none. |
-| `files` | Information about uploaded files; an empty list if there were none. |
-| `result` | The response to the request: an object for a JSON response, a string for a text one. |
-| `stage` | Lead stage from the response to a postback, `false` if the response has none. |
-| `ip` | Client IP address, `false` if unknown. |
-| `geo` | Country code, two lower-case letters. `zz` - country not determined, `false` - unknown. |
-| `ua` | Client User Agent, `false` if unknown. |
-| `os` | Client operating system name, `false` if unknown. |
-| `browser` | Client browser name, `false` if unknown. |
-| `site` | Numeric site ID, `0` if the request had none. |
-| `click` | Click ID, `false` if the request had none. |
-| `lead` | Numeric lead ID, `0` if the request had none. |
-| `flow` | Flow character code, `false` if the request had none. |
-
-> [!NOTE]
-> Each entry holds the whole response to the logged request, so a page can be large. Keep `show` small and narrow the list with filters. If your JSON parser sorts the keys of `data`, restore the order of entries by `id`.
-
-**Request example:**
-
-```bash
-curl "https://domain.com/api/logs/requests.json?id={token}&click=ca1337&show=10"
-```
-
-**Successful response example:**
-
-```json
-{
-    "status": "ok",
-    "total": 1,
-    "page": 1,
-    "show": 10,
-    "data": {
-        "1042": {
-            "id": 1042,
-            "user": 13,
-            "time": 1760698500,
-            "app": "tracker",
-            "func": "postback",
-            "ok": true,
-            "error": false,
-            "get": {
-                "id": "123-abdce",
-                "click": "ca1337",
-                "status": "approve"
-            },
-            "post": [],
-            "files": [],
-            "result": {
-                "status": "ok",
-                "id": 77,
-                "create": false,
-                "stage": "approve"
-            },
-            "stage": "approve",
-            "ip": "203.0.113.7",
-            "geo": "de",
-            "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36",
-            "os": "Linux",
-            "browser": "Chrome",
-            "site": 0,
-            "click": "ca1337",
-            "lead": 77,
-            "flow": "ef1c"
-        }
-    }
-}
-```
-
-**Error response example:**
-
-```json
-{
-    "status": "error",
-    "error": "scope"
-}
-```
+| `time` | Time of the request as a Unix timestamp. |
+| `app` | API section, for example `tracker`. |
+| `func` | Function name, for example `postback`. |
+| `ok` | `true` if the request completed without errors, `false` if it ended with an error. |
+| `error` | Error code, or `false` if there was no error. |
+| `get` | Parameters from the request address. |
+| `post` | Parameters from the request body. |
+| `files` | Information about the uploaded files. |
+| `result` | Response to the request: an object or a string. |
+| `stage` | [Lead status](api.md#statuses) after the postback was processed, or `false` if the response has none. |
+| `ip` | IP address the request came from. |
+| `geo` | Two-letter ISO code of the country, `zz` - country not determined. |
+| `ua` | User Agent of the sender. |
+| `os` | Operating system name, `Other` - system not recognized, `false` - User Agent unknown. |
+| `browser` | Browser name, `Other` - browser not recognized, `false` - User Agent unknown. |
+| `site` | Numeric site ID, `0` - not given. |
+| `click` | Click ID, or `false` if not given. |
+| `lead` | Numeric lead ID, `0` - not given. |
+| `flow` | Flow character code, or `false` if not given. |
 
 <a id="postbacks"></a>
-## Outgoing postbacks log
+## logs/postbacks - Outgoing postbacks log
 
-**User URL**: `https://domain.com/api/logs/postbacks.json?id={token}`
+**Method**: GET, POST
 
-**Team URL**: `https://domain.com/api/logs/postbacks.json?id={token}&scope=gang`
+- User: `https://domain.com/api/logs/postbacks.json?id={token}`
+- Team: `https://domain.com/api/logs/postbacks.json?id={token}&scope=gang`
+- Administrator: `https://domain.com/api/logs/postbacks.json?id={token}&scope=admin`
 
-**Admin URL**: `https://domain.com/api/logs/postbacks.json?id={token}&scope=admin`
+The function returns the log of postbacks that the tracker sent [on lead events](../docs/en/tags.md#postback), together with the replies of the recipients. Entries are listed from newest to oldest. They are kept for 90 days by default.
 
-**Method**: GET or POST.
+<a id="postbacks-params"></a>
+### Parameters
 
-Returns the log of outgoing postbacks: requests the tracker sent to external addresses when a lead was created or its status changed, see [Available events](../docs/en/tags.md#postback). Entries are kept for a limited time, 90 days by default.
+**Period and event**
 
-Request parameters:
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `from` | date | — | Start date of the period in the `YYYY-MM-DD` format and the tracker time zone. |
+| `to` | date | — | End date of the period in the `YYYY-MM-DD` format and the tracker time zone. |
+| `event` | int | — | Postback event. |
+
+Postback event `event`:
+
+| Value | Description |
+| --- | --- |
+| `1` | Global postback: any lead change. |
+| `2` | New lead. |
+| `3` | Lead put on hold. |
+| `4` | Lead approved. |
+| `5` | Lead cancelled. |
+| `6` | Lead marked as trash. |
+
+**Lead, click, flow and site**
+
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `lead` | int | — | Numeric lead ID. |
+| `click` | string | — | Click ID. |
+| `flow` | string | — | Flow character code. |
+| `site` | int | — | Numeric site ID. |
+
+**Pages and workspace**
+
+| Parameter | Type | Req. | Description |
+|---|---|---|---|
+| `show` | int | — | Number of entries per page, from 1 to 1000, `30` by default. |
+| `page` | int | — | Page number, `1` by default. |
+| `user` | int | — | Team and administrator only: ID of the user whose postbacks you need. |
+| `gang` | int | — | Administrator only: ID of the team whose members' postbacks you need. |
+
+<a id="postbacks-request"></a>
+### Request
+
+```bash
+curl 'https://domain.com/api/logs/postbacks.json?id={token}' \
+  --data-urlencode 'click=ca1337' \
+  --data-urlencode 'event=4'
+```
+
+<a id="postbacks-response"></a>
+### Response
+
+```json
+{
+  "status": "ok",
+  "total": 1,
+  "page": 1,
+  "show": 30,
+  "data": {
+    "518": {
+      "id": 518,
+      "user": 13,
+      "time": 1760698510,
+      "flow": "ef1c",
+      "click": "ca1337",
+      "lead": 77,
+      "site": 0,
+      "event": 4,
+      "eventname": "Approve",
+      "url": "https://example.com/pb?click=ca1337&status=approve",
+      "post": false,
+      "header": false,
+      "result": "OK",
+      "code": 200,
+      "ok": true,
+      "timer": 0.412,
+      "json": false
+    }
+  }
+}
+```
 
 | Field | Description |
 | --- | --- |
-| `scope` | Workspace: `user` (default), `gang`/`team` or `admin`/`sys`, see [Workspaces and permissions](api.md#scope). |
-| `user` | With `scope=gang`, a team member ID; with `scope=admin`, a user ID. |
-| `gang` | With `scope=admin`, a team ID: entries of all its members. Ignored when `user` is set. |
-| `from` | Start date in `YYYY-MM-DD` format, from 00:00:00 inclusive. |
-| `to` | End date in `YYYY-MM-DD` format, until 23:59:59 inclusive. |
-| `lead` | Numeric lead ID. |
-| `site` | Numeric site ID. |
-| `event` | Postback event, see below. |
-| `flow` | Flow character code, for example `ef1c`. An invalid value is ignored, a numeric ID included. |
-| `click` | Click ID, for example `ca1337`. An invalid value is ignored, a numeric ID included. |
-| `page` | Page number, starting from `1`. Default: `1`. |
-| `show` | Entries per page, `1` to `1000`. A value outside this range is clamped to the nearest bound. Default: `30`. |
+| `total` | Total number of entries that match the request. |
+| `page` | Page number. |
+| `show` | Number of entries per page. |
+| `data` | List of entries, the key is the entry ID. The fields are described below. |
 
-Values of `event`:
-
-- `1` - Global.
-- `2` - New.
-- `3` - Hold.
-- `4` - Approve.
-- `5` - Cancel.
-- `6` - Trash.
-
-The function returns:
-
-| Field | Description |
-| --- | --- |
-| `status` | `ok` on success, `error` on failure. |
-| `error` | Error code, only when `status` is `error`, see the list below. |
-| `total` | Total number of entries matching the filters. |
-| `page` | Current page number. |
-| `show` | Entries per page. |
-| `data` | Entries of the page, newest first, keyed by entry ID. An empty list if nothing is found. The entry fields are described below. |
-
-Error codes:
-
-- `scope` - the workspace is not available to you: with `scope=gang` you are not a team lead or have no team, with `scope=admin` you are not an administrator. The same error comes if, with `scope=gang`, `user` names someone outside your team.
-- `key` - the token is wrong.
-- `ban` - the account is banned or inactive.
-
-Fields of a `data` item:
+Inside `data`, each entry is an object with these fields:
 
 | Field | Description |
 | --- | --- |
 | `id` | Numeric entry ID. |
-| `user` | ID of the lead owner. |
-| `time` | Time the postback was sent, in UNIX Timestamp format. |
-| `flow` | Flow character code, `false` if there is none. |
-| `click` | Click ID, `false` if there is none. |
+| `user` | ID of the user who owns the lead. |
+| `time` | Time when the postback was sent, as a Unix timestamp. |
+| `flow` | Flow character code, or `false` if there is none. |
+| `click` | Click ID, or `false` if there is none. |
 | `lead` | Numeric lead ID. |
-| `site` | Numeric site ID. |
-| `event` | Postback event, see above. |
-| `eventname` | Event name in your interface language, `false` if unknown. |
-| `url` | Address the postback was sent to. |
-| `post` | Request body as it was sent: an object for form fields and JSON, a string otherwise, see [POST request](../docs/en/tags.md#post). `false` if there was no body. |
-| `header` | Additional request headers, one per line; `false` if there were none. |
-| `result` | Remote server response: an object if it is JSON, a string otherwise. |
-| `code` | HTTP status of the remote server response; `0` if there was no response. |
-| `ok` | `true` if the status is from `200` to `399`, `false` otherwise. |
+| `site` | Numeric site ID, `0` - no site. |
+| `event` | Postback event (see the table of events in the parameters). |
+| `eventname` | Event name in the language set in the profile of the token owner, or `false` if it is unavailable. |
+| `url` | Link the postback was sent to. |
+| `post` | Data of the [POST request](../docs/en/tags.md#post): an object or a string, `false` - the postback was sent without it. |
+| `header` | Additional request headers, one per line, or `false` if there were none. |
+| `result` | Reply of the recipient: an object if the server answered in JSON format, otherwise a string. |
+| `code` | HTTP status of the reply, `0` - the server did not answer. |
+| `ok` | `true` if the HTTP status is from 200 to 399, `false` otherwise. |
 | `timer` | Request duration in seconds. |
-| `json` | `true` if the request body was sent as JSON. |
-
-**Request example:**
-
-```bash
-curl "https://domain.com/api/logs/postbacks.json?id={token}&click=ca1337&event=4"
-```
-
-**Successful response example:**
-
-```json
-{
-    "status": "ok",
-    "total": 1,
-    "page": 1,
-    "show": 30,
-    "data": {
-        "518": {
-            "id": 518,
-            "user": 13,
-            "time": 1760698510,
-            "flow": "ef1c",
-            "click": "ca1337",
-            "lead": 77,
-            "site": 0,
-            "event": 4,
-            "eventname": "Approve",
-            "url": "https://example.com/pb?click=ca1337&status=approve",
-            "post": false,
-            "header": false,
-            "result": "OK",
-            "code": 200,
-            "ok": true,
-            "timer": 0.412,
-            "json": false
-        }
-    }
-}
-```
-
-**Error response example:**
-
-```json
-{
-    "status": "error",
-    "error": "scope"
-}
-```
+| `json` | `true` if the data was sent in JSON format, `false` otherwise. |

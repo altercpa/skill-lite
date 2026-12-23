@@ -3,7 +3,7 @@
  "info": {
   "title": "AlterCPA Lite API: flows",
   "version": "1.0.0",
-  "description": "Generated from the reference pages. A parameter without a type has none stated there; nested response fields are described only in the reference. Outside /api a failure may come with HTTP status 200: read `status` and `error`."
+  "description": "Generated from the reference pages. Nested response fields and the error codes common to all functions are described only in the references. Outside /api a failure may come with HTTP status 200: read `status` and `error`."
  },
  "servers": [
   {
@@ -26,58 +26,42 @@
    "get": {
     "operationId": "flowsListGet",
     "summary": "Flow list",
-    "description": "Returns the list of flows page by page, newest first. The list can be filtered. In the administrator workspace without the `user` and `gang` filters, you get every flow on the server.\n\nReference: references/api-flows.md#list",
+    "description": "Returns a list of flows with their settings and metrics, newest first. The list does not include the ways of the flows; use Get a flow to get them.\n\nReference: references/api-flows.md#list",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "flow",
       "in": "query",
-      "description": "Flow character code: return only this flow.",
-      "schema": {}
+      "description": "Flow character code.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "fid",
       "in": "query",
-      "description": "Numeric flow ID: return only this flow.",
+      "description": "Numeric flow ID. Aliases: uid",
       "schema": {
        "type": "integer"
       }
      },
      {
-      "name": "uid",
-      "in": "query",
-      "description": "The same as `fid`.",
-      "schema": {}
-     },
-     {
-      "name": "user",
-      "in": "query",
-      "description": "Filter by owner. In the team workspace, a member of your team; any other user gives the `scope` error. In the administrator workspace, any user. Ignored in the user workspace.",
-      "schema": {}
-     },
-     {
-      "name": "gang",
-      "in": "query",
-      "description": "Filter by team. Administrator workspace only.",
-      "schema": {}
-     },
-     {
       "name": "domain",
       "in": "query",
-      "description": "Numeric ID of a parked domain: only the flows that use this domain.",
+      "description": "ID of the parked domain whose flows you need.",
       "schema": {
        "type": "integer"
       }
@@ -86,12 +70,26 @@
       "name": "search",
       "in": "query",
       "description": "Words to look for in the flow name.",
-      "schema": {}
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "short",
+      "in": "query",
+      "description": "Return only the main flow fields, `0` by default.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
      },
      {
       "name": "page",
       "in": "query",
-      "description": "Page number, from 1. Default: 1.",
+      "description": "Page number, `1` by default.",
       "schema": {
        "type": "integer"
       }
@@ -99,14 +97,26 @@
      {
       "name": "show",
       "in": "query",
-      "description": "Flows per page. Zero or a negative number means 100. Default: 100.",
-      "schema": {}
+      "description": "Number of flows per page, `100` by default.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
-      "name": "short",
+      "name": "user",
       "in": "query",
-      "description": "`1` - only the main fields of a flow, see below. Default: the full format.",
-      "schema": {}
+      "description": "Team and administrator only: ID of the user whose flows you need.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "Administrator only: ID of the team whose members' flows you need.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -124,17 +134,16 @@
            "description": "Error code, only when `status` is `error`."
           },
           "total": {
-           "type": "integer",
-           "description": "Number of flows that match the filters."
+           "description": "Total number of flows found."
           },
           "page": {
-           "description": "Current page."
+           "description": "Current page number."
           },
           "show": {
-           "description": "Page size."
+           "description": "Number of flows per page."
           },
           "data": {
-           "description": "Flows: an object keyed by numeric flow ID. If nothing is found, an empty list `[]`. Item fields are described below."
+           "description": "List of flows where the key is the numeric flow ID."
           }
          }
         },
@@ -146,12 +155,12 @@
          "data": {
           "12345": {
            "id": 12345,
-           "user": 7,
+           "user": 123,
            "gang": 0,
-           "name": "My flow",
+           "name": "Facebook",
            "domain": 0,
            "code": "a1b2c3d4e5f60718",
-           "url": "https://click.domain.com/a1b2c3d4e5f60718?utm_source=fb&utm_campaign=spring&subid=s1&cpc=0.4",
+           "url": "https://click.domain.com/a1b2c3d4e5f60718?utm_source=facebook&cpc=0.4",
            "algo": 3,
            "direct": 50,
            "rotor": 0,
@@ -160,7 +169,7 @@
            "simple": false,
            "autourl": true,
            "nocookie": 0,
-           "pixel": true,
+           "pixel": false,
            "filter": {
             "filter": 0,
             "bots": true,
@@ -169,21 +178,21 @@
             "lang": false,
             "adid": false,
             "geos": [
-             "us",
-             "ca"
+             "ru",
+             "kz"
             ],
-            "url": false,
+            "url": "https://my-site.com/",
             "site": 0,
             "spath": false,
             "method": 0
            },
            "tags": {
-            "source": "fb",
-            "campaign": "spring",
+            "source": "facebook",
+            "campaign": false,
             "content": false,
             "term": false,
             "medium": false,
-            "subid": "s1",
+            "subid": false,
             "data1": false,
             "data2": false,
             "cpc": "0.4",
@@ -197,7 +206,7 @@
            },
            "postback": {
             "global": false,
-            "new": "https://tracker.example.com/pb?lead={click}",
+            "new": "https://my-network.com/postback?click={adid}",
             "hold": false,
             "approve": false,
             "cancel": false,
@@ -210,7 +219,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -224,7 +233,7 @@
    "post": {
     "operationId": "flowsListPost",
     "summary": "Flow list",
-    "description": "Returns the list of flows page by page, newest first. The list can be filtered. In the administrator workspace without the `user` and `gang` filters, you get every flow on the server.\n\nReference: references/api-flows.md#list",
+    "description": "Returns a list of flows with their settings and metrics, newest first. The list does not include the ways of the flows; use Get a flow to get them.\n\nReference: references/api-flows.md#list",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -232,37 +241,44 @@
         "type": "object",
         "properties": {
          "flow": {
-          "description": "Flow character code: return only this flow."
+          "type": "string",
+          "description": "Flow character code."
          },
          "fid": {
           "type": "integer",
-          "description": "Numeric flow ID: return only this flow."
-         },
-         "uid": {
-          "description": "The same as `fid`."
-         },
-         "user": {
-          "description": "Filter by owner. In the team workspace, a member of your team; any other user gives the `scope` error. In the administrator workspace, any user. Ignored in the user workspace."
-         },
-         "gang": {
-          "description": "Filter by team. Administrator workspace only."
+          "description": "Numeric flow ID. Aliases: uid"
          },
          "domain": {
           "type": "integer",
-          "description": "Numeric ID of a parked domain: only the flows that use this domain."
+          "description": "ID of the parked domain whose flows you need."
          },
          "search": {
+          "type": "string",
           "description": "Words to look for in the flow name."
+         },
+         "short": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Return only the main flow fields, `0` by default."
          },
          "page": {
           "type": "integer",
-          "description": "Page number, from 1. Default: 1."
+          "description": "Page number, `1` by default."
          },
          "show": {
-          "description": "Flows per page. Zero or a negative number means 100. Default: 100."
+          "type": "integer",
+          "description": "Number of flows per page, `100` by default."
          },
-         "short": {
-          "description": "`1` - only the main fields of a flow, see below. Default: the full format."
+         "user": {
+          "type": "integer",
+          "description": "Team and administrator only: ID of the user whose flows you need."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team whose members' flows you need."
          }
         }
        }
@@ -272,37 +288,44 @@
         "type": "object",
         "properties": {
          "flow": {
-          "description": "Flow character code: return only this flow."
+          "type": "string",
+          "description": "Flow character code."
          },
          "fid": {
           "type": "integer",
-          "description": "Numeric flow ID: return only this flow."
-         },
-         "uid": {
-          "description": "The same as `fid`."
-         },
-         "user": {
-          "description": "Filter by owner. In the team workspace, a member of your team; any other user gives the `scope` error. In the administrator workspace, any user. Ignored in the user workspace."
-         },
-         "gang": {
-          "description": "Filter by team. Administrator workspace only."
+          "description": "Numeric flow ID. Aliases: uid"
          },
          "domain": {
           "type": "integer",
-          "description": "Numeric ID of a parked domain: only the flows that use this domain."
+          "description": "ID of the parked domain whose flows you need."
          },
          "search": {
+          "type": "string",
           "description": "Words to look for in the flow name."
+         },
+         "short": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Return only the main flow fields, `0` by default."
          },
          "page": {
           "type": "integer",
-          "description": "Page number, from 1. Default: 1."
+          "description": "Page number, `1` by default."
          },
          "show": {
-          "description": "Flows per page. Zero or a negative number means 100. Default: 100."
+          "type": "integer",
+          "description": "Number of flows per page, `100` by default."
          },
-         "short": {
-          "description": "`1` - only the main fields of a flow, see below. Default: the full format."
+         "user": {
+          "type": "integer",
+          "description": "Team and administrator only: ID of the user whose flows you need."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team whose members' flows you need."
          }
         }
        }
@@ -313,16 +336,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -340,17 +363,16 @@
            "description": "Error code, only when `status` is `error`."
           },
           "total": {
-           "type": "integer",
-           "description": "Number of flows that match the filters."
+           "description": "Total number of flows found."
           },
           "page": {
-           "description": "Current page."
+           "description": "Current page number."
           },
           "show": {
-           "description": "Page size."
+           "description": "Number of flows per page."
           },
           "data": {
-           "description": "Flows: an object keyed by numeric flow ID. If nothing is found, an empty list `[]`. Item fields are described below."
+           "description": "List of flows where the key is the numeric flow ID."
           }
          }
         },
@@ -362,12 +384,12 @@
          "data": {
           "12345": {
            "id": 12345,
-           "user": 7,
+           "user": 123,
            "gang": 0,
-           "name": "My flow",
+           "name": "Facebook",
            "domain": 0,
            "code": "a1b2c3d4e5f60718",
-           "url": "https://click.domain.com/a1b2c3d4e5f60718?utm_source=fb&utm_campaign=spring&subid=s1&cpc=0.4",
+           "url": "https://click.domain.com/a1b2c3d4e5f60718?utm_source=facebook&cpc=0.4",
            "algo": 3,
            "direct": 50,
            "rotor": 0,
@@ -376,7 +398,7 @@
            "simple": false,
            "autourl": true,
            "nocookie": 0,
-           "pixel": true,
+           "pixel": false,
            "filter": {
             "filter": 0,
             "bots": true,
@@ -385,21 +407,21 @@
             "lang": false,
             "adid": false,
             "geos": [
-             "us",
-             "ca"
+             "ru",
+             "kz"
             ],
-            "url": false,
+            "url": "https://my-site.com/",
             "site": 0,
             "spath": false,
             "method": 0
            },
            "tags": {
-            "source": "fb",
-            "campaign": "spring",
+            "source": "facebook",
+            "campaign": false,
             "content": false,
             "term": false,
             "medium": false,
-            "subid": "s1",
+            "subid": false,
             "data1": false,
             "data2": false,
             "cpc": "0.4",
@@ -413,7 +435,7 @@
            },
            "postback": {
             "global": false,
-            "new": "https://tracker.example.com/pb?lead={click}",
+            "new": "https://my-network.com/postback?click={adid}",
             "hold": false,
             "approve": false,
             "cancel": false,
@@ -426,7 +448,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`.",
+      "description": "An error.",
       "content": {
        "application/json": {
         "schema": {
@@ -441,33 +463,35 @@
   "/api/flows/get.json": {
    "get": {
     "operationId": "flowsGetGet",
-    "summary": "Get flow",
-    "description": "Returns a flow with all its settings and all its ways.\n\nReference: references/api-flows.md#get",
+    "summary": "Get a flow",
+    "description": "Returns all settings of a flow and the list of its ways.\n\nReference: references/api-flows.md#get",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "flow",
       "in": "query",
-      "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used.",
-      "schema": {}
+      "description": "Flow character code.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "fid",
       "in": "query",
-      "description": "Numeric flow ID. Required unless `flow` is given.",
+      "description": "Numeric flow ID, passed instead of `flow`.",
       "schema": {
        "type": "integer"
       }
@@ -475,8 +499,10 @@
      {
       "name": "user",
       "in": "query",
-      "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error.",
-      "schema": {}
+      "description": "Team only: ID of the member who owns the flow.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -494,7 +520,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The flow with its ways, see below."
+           "description": "Flow data, the ways are in the `ways` field."
           }
          }
         },
@@ -502,12 +528,12 @@
          "status": "ok",
          "data": {
           "id": 12345,
-          "user": 7,
+          "user": 123,
           "gang": 0,
-          "name": "My flow",
+          "name": "Facebook",
           "domain": 0,
           "code": "a1b2c3d4e5f60718",
-          "url": "https://click.domain.com/a1b2c3d4e5f60718?utm_source=fb&utm_campaign=spring&subid=s1&cpc=0.4",
+          "url": "https://click.domain.com/a1b2c3d4e5f60718?utm_source=facebook&cpc=0.4",
           "gif": "<img src=\"https://click.domain.com/a1b2c3d4e5f60718/pixel.gif\" alt=\"\" width=\"1\" height=\"1\" />",
           "algo": 3,
           "direct": 50,
@@ -517,7 +543,7 @@
           "simple": false,
           "autourl": true,
           "nocookie": 0,
-          "pixel": true,
+          "pixel": false,
           "filter": {
            "filter": 0,
            "bots": true,
@@ -526,21 +552,21 @@
            "lang": false,
            "adid": false,
            "geos": [
-            "us",
-            "ca"
+            "ru",
+            "kz"
            ],
-           "url": false,
+           "url": "https://my-site.com/",
            "site": 0,
            "spath": false,
            "method": 0
           },
           "tags": {
-           "source": "fb",
-           "campaign": "spring",
+           "source": "facebook",
+           "campaign": false,
            "content": false,
            "term": false,
            "medium": false,
-           "subid": "s1",
+           "subid": false,
            "data1": false,
            "data2": false,
            "data3": false,
@@ -563,7 +589,7 @@
           },
           "postback": {
            "global": false,
-           "new": "https://tracker.example.com/pb?lead={click}",
+           "new": "https://my-network.com/postback?click={adid}",
            "hold": false,
            "approve": false,
            "cancel": false,
@@ -578,12 +604,12 @@
             "prio": 1,
             "site": 0,
             "spath": false,
-            "url": "https://reserve.example.com/offer",
-            "method": 1,
+            "url": "https://my-reserve.com/offer",
+            "method": 2,
             "nxsite": 0,
             "nxpath": false,
-            "nxurl": "https://reserve.example.com/next",
-            "nxmethod": 2,
+            "nxurl": "https://my-reserve.com/order",
+            "nxmethod": 0,
             "pos": 30,
             "w1": true,
             "w2": true,
@@ -594,41 +620,39 @@
             "w7": false,
             "from": 900,
             "to": 1830,
-            "tz": "America/New_York",
-            "shift": 0,
-            "limit": 1,
+            "tz": "Europe/Berlin",
+            "limit": 2,
             "cap": 50,
-            "goal": 1,
+            "goal": 0,
             "status": 3,
             "geo": [
-             "us",
-             "ca"
+             "ru",
+             "kz"
             ],
-            "nogeo": [
-             "ru"
-            ],
+            "nogeo": [],
             "mobile": 1,
             "bots": true,
             "adid": false,
-            "filter": false,
             "filters": false,
             "lang": false,
             "uwl": [
-             "promo"
+             "promo",
+             [
+              "sale",
+              "summer"
+             ]
             ],
-            "ubl": [
-             "test"
-            ],
-            "cr": 3.1,
-            "epc": 0.22,
-            "appr": 58.3,
-            "money": 312.8,
+            "ubl": false,
+            "cr": "3.1",
+            "epc": "0.22",
+            "appr": "58.3",
+            "money": "312.8",
             "crg": {
-             "us": 3.4,
-             "ca": 2.2
+             "ru": 3.4,
+             "kz": 2.2
             },
             "epcg": {
-             "us": 0.25
+             "ru": 0.25
             },
             "hide1": false,
             "hide2": false,
@@ -644,7 +668,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `access-denied`, `wrong-user`.",
       "content": {
        "application/json": {
         "schema": {
@@ -657,8 +681,8 @@
    },
    "post": {
     "operationId": "flowsGetPost",
-    "summary": "Get flow",
-    "description": "Returns a flow with all its settings and all its ways.\n\nReference: references/api-flows.md#get",
+    "summary": "Get a flow",
+    "description": "Returns all settings of a flow and the list of its ways.\n\nReference: references/api-flows.md#get",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -666,14 +690,16 @@
         "type": "object",
         "properties": {
          "flow": {
-          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+          "type": "string",
+          "description": "Flow character code."
          },
          "fid": {
           "type": "integer",
-          "description": "Numeric flow ID. Required unless `flow` is given."
+          "description": "Numeric flow ID, passed instead of `flow`."
          },
          "user": {
-          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+          "type": "integer",
+          "description": "Team only: ID of the member who owns the flow."
          }
         }
        }
@@ -683,14 +709,16 @@
         "type": "object",
         "properties": {
          "flow": {
-          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+          "type": "string",
+          "description": "Flow character code."
          },
          "fid": {
           "type": "integer",
-          "description": "Numeric flow ID. Required unless `flow` is given."
+          "description": "Numeric flow ID, passed instead of `flow`."
          },
          "user": {
-          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+          "type": "integer",
+          "description": "Team only: ID of the member who owns the flow."
          }
         }
        }
@@ -701,16 +729,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -728,7 +756,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The flow with its ways, see below."
+           "description": "Flow data, the ways are in the `ways` field."
           }
          }
         },
@@ -736,12 +764,12 @@
          "status": "ok",
          "data": {
           "id": 12345,
-          "user": 7,
+          "user": 123,
           "gang": 0,
-          "name": "My flow",
+          "name": "Facebook",
           "domain": 0,
           "code": "a1b2c3d4e5f60718",
-          "url": "https://click.domain.com/a1b2c3d4e5f60718?utm_source=fb&utm_campaign=spring&subid=s1&cpc=0.4",
+          "url": "https://click.domain.com/a1b2c3d4e5f60718?utm_source=facebook&cpc=0.4",
           "gif": "<img src=\"https://click.domain.com/a1b2c3d4e5f60718/pixel.gif\" alt=\"\" width=\"1\" height=\"1\" />",
           "algo": 3,
           "direct": 50,
@@ -751,7 +779,7 @@
           "simple": false,
           "autourl": true,
           "nocookie": 0,
-          "pixel": true,
+          "pixel": false,
           "filter": {
            "filter": 0,
            "bots": true,
@@ -760,21 +788,21 @@
            "lang": false,
            "adid": false,
            "geos": [
-            "us",
-            "ca"
+            "ru",
+            "kz"
            ],
-           "url": false,
+           "url": "https://my-site.com/",
            "site": 0,
            "spath": false,
            "method": 0
           },
           "tags": {
-           "source": "fb",
-           "campaign": "spring",
+           "source": "facebook",
+           "campaign": false,
            "content": false,
            "term": false,
            "medium": false,
-           "subid": "s1",
+           "subid": false,
            "data1": false,
            "data2": false,
            "data3": false,
@@ -797,7 +825,7 @@
           },
           "postback": {
            "global": false,
-           "new": "https://tracker.example.com/pb?lead={click}",
+           "new": "https://my-network.com/postback?click={adid}",
            "hold": false,
            "approve": false,
            "cancel": false,
@@ -812,12 +840,12 @@
             "prio": 1,
             "site": 0,
             "spath": false,
-            "url": "https://reserve.example.com/offer",
-            "method": 1,
+            "url": "https://my-reserve.com/offer",
+            "method": 2,
             "nxsite": 0,
             "nxpath": false,
-            "nxurl": "https://reserve.example.com/next",
-            "nxmethod": 2,
+            "nxurl": "https://my-reserve.com/order",
+            "nxmethod": 0,
             "pos": 30,
             "w1": true,
             "w2": true,
@@ -828,41 +856,39 @@
             "w7": false,
             "from": 900,
             "to": 1830,
-            "tz": "America/New_York",
-            "shift": 0,
-            "limit": 1,
+            "tz": "Europe/Berlin",
+            "limit": 2,
             "cap": 50,
-            "goal": 1,
+            "goal": 0,
             "status": 3,
             "geo": [
-             "us",
-             "ca"
+             "ru",
+             "kz"
             ],
-            "nogeo": [
-             "ru"
-            ],
+            "nogeo": [],
             "mobile": 1,
             "bots": true,
             "adid": false,
-            "filter": false,
             "filters": false,
             "lang": false,
             "uwl": [
-             "promo"
+             "promo",
+             [
+              "sale",
+              "summer"
+             ]
             ],
-            "ubl": [
-             "test"
-            ],
-            "cr": 3.1,
-            "epc": 0.22,
-            "appr": 58.3,
-            "money": 312.8,
+            "ubl": false,
+            "cr": "3.1",
+            "epc": "0.22",
+            "appr": "58.3",
+            "money": "312.8",
             "crg": {
-             "us": 3.4,
-             "ca": 2.2
+             "ru": 3.4,
+             "kz": 2.2
             },
             "epcg": {
-             "us": 0.25
+             "ru": 0.25
             },
             "hide1": false,
             "hide2": false,
@@ -878,7 +904,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `access-denied`, `wrong-user`.",
       "content": {
        "application/json": {
         "schema": {
@@ -894,32 +920,34 @@
    "get": {
     "operationId": "flowsFileGet",
     "summary": "Client file",
-    "description": "Creates the flow's client file `index.php` for you to put on your own server. The file holds the client library and a call to the `tds()` function with the flow address. This call asks the tracker which way to show the visitor and shows it from your server, see Link and local file. If the flow has a trafficback (a site or a link), the file keeps it as a fallback and shows it when the tracker does not answer.\n\nReference: references/api-flows.md#file",
+    "description": "Returns the client file of the flow, `index.php`. Put it on your own server or hosting: the tracker decides what to show, and your server shows the content of the way. To learn more about this setup, see Link and local file.\n\nReference: references/api-flows.md#file",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "flow",
       "in": "query",
-      "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used.",
-      "schema": {}
+      "description": "Flow character code.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "fid",
       "in": "query",
-      "description": "Numeric flow ID. Required unless `flow` is given.",
+      "description": "Numeric flow ID, passed instead of `flow`.",
       "schema": {
        "type": "integer"
       }
@@ -927,8 +955,10 @@
      {
       "name": "user",
       "in": "query",
-      "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error.",
-      "schema": {}
+      "description": "Team only: ID of the member who owns the flow.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -946,19 +976,19 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Text of the PHP file."
+           "description": "Full text of the PHP file. The example shows only its last line, the one that calls the flow."
           }
          }
         },
         "example": {
          "status": "ok",
-         "data": "<?php\n\n/* ... */\n\n...\n\ntds( 'https://domain.com/track-tds/a1b2c3d4e5f60718' );"
+         "data": "tds( 'https://domain.com/track-tds/a1b2c3d4e5f60718', [ 'method' => 'http302', 'url' => 'https://my-site.com/' ] );"
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `access-denied`, `wrong-user`.",
       "content": {
        "application/json": {
         "schema": {
@@ -972,7 +1002,7 @@
    "post": {
     "operationId": "flowsFilePost",
     "summary": "Client file",
-    "description": "Creates the flow's client file `index.php` for you to put on your own server. The file holds the client library and a call to the `tds()` function with the flow address. This call asks the tracker which way to show the visitor and shows it from your server, see Link and local file. If the flow has a trafficback (a site or a link), the file keeps it as a fallback and shows it when the tracker does not answer.\n\nReference: references/api-flows.md#file",
+    "description": "Returns the client file of the flow, `index.php`. Put it on your own server or hosting: the tracker decides what to show, and your server shows the content of the way. To learn more about this setup, see Link and local file.\n\nReference: references/api-flows.md#file",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -980,14 +1010,16 @@
         "type": "object",
         "properties": {
          "flow": {
-          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+          "type": "string",
+          "description": "Flow character code."
          },
          "fid": {
           "type": "integer",
-          "description": "Numeric flow ID. Required unless `flow` is given."
+          "description": "Numeric flow ID, passed instead of `flow`."
          },
          "user": {
-          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+          "type": "integer",
+          "description": "Team only: ID of the member who owns the flow."
          }
         }
        }
@@ -997,14 +1029,16 @@
         "type": "object",
         "properties": {
          "flow": {
-          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+          "type": "string",
+          "description": "Flow character code."
          },
          "fid": {
           "type": "integer",
-          "description": "Numeric flow ID. Required unless `flow` is given."
+          "description": "Numeric flow ID, passed instead of `flow`."
          },
          "user": {
-          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+          "type": "integer",
+          "description": "Team only: ID of the member who owns the flow."
          }
         }
        }
@@ -1015,16 +1049,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1042,19 +1076,19 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Text of the PHP file."
+           "description": "Full text of the PHP file. The example shows only its last line, the one that calls the flow."
           }
          }
         },
         "example": {
          "status": "ok",
-         "data": "<?php\n\n/* ... */\n\n...\n\ntds( 'https://domain.com/track-tds/a1b2c3d4e5f60718' );"
+         "data": "tds( 'https://domain.com/track-tds/a1b2c3d4e5f60718', [ 'method' => 'http302', 'url' => 'https://my-site.com/' ] );"
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `access-denied`, `wrong-user`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1070,32 +1104,34 @@
    "get": {
     "operationId": "flowsBundleGet",
     "summary": "Flow archive",
-    "description": "Builds a ZIP archive with everything the flow needs on your own server. The archive holds the client file `index.php`, the same as in Client file, and the files of every storage site the flow uses: the trafficback site, the way sites and the sites of their second steps.\n\nReference: references/api-flows.md#bundle",
+    "description": "Downloads a ZIP archive with everything the flow needs to run on your server. It contains the client file `index.php` and all storage sites used in the ways, in the second step and in the trafficback.\n\nReference: references/api-flows.md#bundle",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "flow",
       "in": "query",
-      "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used.",
-      "schema": {}
+      "description": "Flow character code.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "fid",
       "in": "query",
-      "description": "Numeric flow ID. Required unless `flow` is given.",
+      "description": "Numeric flow ID, passed instead of `flow`.",
       "schema": {
        "type": "integer"
       }
@@ -1103,25 +1139,29 @@
      {
       "name": "site",
       "in": "query",
-      "description": "ID of the storage site to put in the archive root. It must be one of the flow's sites, otherwise it is ignored. By default, the flow's trafficback site, or one of its way sites if there is none.",
-      "schema": {}
+      "description": "ID of the main site, which must be one of the flow sites. The default is the trafficback site or, if the trafficback has no site, one of the way sites.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "user",
       "in": "query",
-      "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error.",
-      "schema": {}
+      "description": "Team only: ID of the member who owns the flow.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
      "200": {
-      "description": "The response or the file the reference describes.",
+      "description": "The file `bundle.zip`; a failure answers with the JSON error.",
       "content": {
        "*/*": {}
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `failed`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `access-denied`, `wrong-user`, `failed`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1135,7 +1175,7 @@
    "post": {
     "operationId": "flowsBundlePost",
     "summary": "Flow archive",
-    "description": "Builds a ZIP archive with everything the flow needs on your own server. The archive holds the client file `index.php`, the same as in Client file, and the files of every storage site the flow uses: the trafficback site, the way sites and the sites of their second steps.\n\nReference: references/api-flows.md#bundle",
+    "description": "Downloads a ZIP archive with everything the flow needs to run on your server. It contains the client file `index.php` and all storage sites used in the ways, in the second step and in the trafficback.\n\nReference: references/api-flows.md#bundle",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -1143,17 +1183,20 @@
         "type": "object",
         "properties": {
          "flow": {
-          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+          "type": "string",
+          "description": "Flow character code."
          },
          "fid": {
           "type": "integer",
-          "description": "Numeric flow ID. Required unless `flow` is given."
+          "description": "Numeric flow ID, passed instead of `flow`."
          },
          "site": {
-          "description": "ID of the storage site to put in the archive root. It must be one of the flow's sites, otherwise it is ignored. By default, the flow's trafficback site, or one of its way sites if there is none."
+          "type": "integer",
+          "description": "ID of the main site, which must be one of the flow sites. The default is the trafficback site or, if the trafficback has no site, one of the way sites."
          },
          "user": {
-          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+          "type": "integer",
+          "description": "Team only: ID of the member who owns the flow."
          }
         }
        }
@@ -1163,17 +1206,20 @@
         "type": "object",
         "properties": {
          "flow": {
-          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+          "type": "string",
+          "description": "Flow character code."
          },
          "fid": {
           "type": "integer",
-          "description": "Numeric flow ID. Required unless `flow` is given."
+          "description": "Numeric flow ID, passed instead of `flow`."
          },
          "site": {
-          "description": "ID of the storage site to put in the archive root. It must be one of the flow's sites, otherwise it is ignored. By default, the flow's trafficback site, or one of its way sites if there is none."
+          "type": "integer",
+          "description": "ID of the main site, which must be one of the flow sites. The default is the trafficback site or, if the trafficback has no site, one of the way sites."
          },
          "user": {
-          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+          "type": "integer",
+          "description": "Team only: ID of the member who owns the flow."
          }
         }
        }
@@ -1184,27 +1230,27 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
      "200": {
-      "description": "The response or the file the reference describes.",
+      "description": "The file `bundle.zip`; a failure answers with the JSON error.",
       "content": {
        "*/*": {}
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `failed`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `access-denied`, `wrong-user`, `failed`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1220,32 +1266,34 @@
    "get": {
     "operationId": "flowsCapsGet",
     "summary": "Way caps",
-    "description": "Returns the cap state of every way of a flow: how many leads each way has in the current period and whether it can still take traffic. Leads are recounted at most once a minute, so you can call the function often.\n\nReference: references/api-flows.md#caps",
+    "description": "Returns the state of the caps of every way of a flow: how many leads it has received in the current period and whether it can accept new ones. The lead counts are updated once a minute.\n\nReference: references/api-flows.md#caps",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "flow",
       "in": "query",
-      "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used.",
-      "schema": {}
+      "description": "Flow character code.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "fid",
       "in": "query",
-      "description": "Numeric flow ID. Required unless `flow` is given.",
+      "description": "Numeric flow ID, passed instead of `flow`.",
       "schema": {
        "type": "integer"
       }
@@ -1253,8 +1301,10 @@
      {
       "name": "user",
       "in": "query",
-      "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error.",
-      "schema": {}
+      "description": "Team only: ID of the member who owns the flow.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -1272,7 +1322,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Ways: an object keyed by numeric way ID. Item fields are described below."
+           "description": "List of ways where the key is the numeric way ID."
           }
          }
         },
@@ -1281,11 +1331,11 @@
          "data": {
           "678": {
            "id": 678,
-           "name": "Main",
+           "name": "Facebook",
            "active": true,
            "available": true,
-           "cap": 100,
-           "leads": 47
+           "cap": 0,
+           "leads": 0
           },
           "679": {
            "id": 679,
@@ -1301,7 +1351,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `access-denied`, `wrong-user`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1315,7 +1365,7 @@
    "post": {
     "operationId": "flowsCapsPost",
     "summary": "Way caps",
-    "description": "Returns the cap state of every way of a flow: how many leads each way has in the current period and whether it can still take traffic. Leads are recounted at most once a minute, so you can call the function often.\n\nReference: references/api-flows.md#caps",
+    "description": "Returns the state of the caps of every way of a flow: how many leads it has received in the current period and whether it can accept new ones. The lead counts are updated once a minute.\n\nReference: references/api-flows.md#caps",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -1323,14 +1373,16 @@
         "type": "object",
         "properties": {
          "flow": {
-          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+          "type": "string",
+          "description": "Flow character code."
          },
          "fid": {
           "type": "integer",
-          "description": "Numeric flow ID. Required unless `flow` is given."
+          "description": "Numeric flow ID, passed instead of `flow`."
          },
          "user": {
-          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+          "type": "integer",
+          "description": "Team only: ID of the member who owns the flow."
          }
         }
        }
@@ -1340,14 +1392,16 @@
         "type": "object",
         "properties": {
          "flow": {
-          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+          "type": "string",
+          "description": "Flow character code."
          },
          "fid": {
           "type": "integer",
-          "description": "Numeric flow ID. Required unless `flow` is given."
+          "description": "Numeric flow ID, passed instead of `flow`."
          },
          "user": {
-          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+          "type": "integer",
+          "description": "Team only: ID of the member who owns the flow."
          }
         }
        }
@@ -1358,16 +1412,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1385,7 +1439,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Ways: an object keyed by numeric way ID. Item fields are described below."
+           "description": "List of ways where the key is the numeric way ID."
           }
          }
         },
@@ -1394,11 +1448,11 @@
          "data": {
           "678": {
            "id": 678,
-           "name": "Main",
+           "name": "Facebook",
            "active": true,
            "available": true,
-           "cap": 100,
-           "leads": 47
+           "cap": 0,
+           "leads": 0
           },
           "679": {
            "id": 679,
@@ -1414,7 +1468,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `access-denied`, `wrong-user`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1429,59 +1483,75 @@
   "/api/flows/create.json": {
    "get": {
     "operationId": "flowsCreateGet",
-    "summary": "Create flow",
-    "description": "Creates a flow with one way. The owner depends on the workspace: in the user workspace it is you, in the team and administrator workspaces it is the user given in `user`. Set the other flow settings afterwards with Change flow, and the way settings with Edit way.\n\nReference: references/api-flows.md#create",
+    "summary": "Create a flow",
+    "description": "Creates a new flow with one way. For the way, pass a link in the `url` field or a storage site in the `site` field. Use Change a flow and Edit a way for the other settings.\n\nReference: references/api-flows.md#create",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "name",
       "in": "query",
       "required": true,
-      "description": "Required. Flow name; the first way gets the same name.",
-      "schema": {}
+      "description": "Flow name. The first way gets the same name.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "url",
       "in": "query",
-      "description": "Link of the first way. Required if `site` is not given.",
-      "schema": {}
+      "description": "Link of the first way or a file path, you can use macros.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "site",
       "in": "query",
-      "description": "ID of a storage site for the first way. Required if `url` is not given. The site must belong to the owner or the owner's team. Someone else's site is ignored without an error, and without `url` the way is created empty.",
-      "schema": {}
-     },
-     {
-      "name": "user",
-      "in": "query",
-      "description": "Owner ID. Required in the team and administrator workspaces, ignored in the user workspace.",
-      "schema": {}
+      "description": "ID of the storage site for the first way, used instead of the link.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "method",
       "in": "query",
-      "description": "Working method of the first way, see below. Default: `0`.",
-      "schema": {}
+      "description": "Working method for the link, `0` by default.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "simple",
       "in": "query",
-      "description": "`1` - simplified mode, the only way is named `Default`. Default: `0`.",
-      "schema": {}
+      "description": "Create the flow in simplified mode with a single way, `0` by default. The way is named `Default`.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "description": "Team and administrator only: ID of the owner of the new flow, required.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -1499,7 +1569,28 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The new flow, with the first way in `ways`. The fields are those of Get flow."
+           "description": "Data of the new flow, the first way is in the `ways` field. The example shows the main fields."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12345,
+          "user": 123,
+          "gang": 0,
+          "name": "Facebook",
+          "code": "a1b2c3d4e5f60718",
+          "url": "https://click.domain.com/a1b2c3d4e5f60718",
+          "ways": {
+           "678": {
+            "id": 678,
+            "name": "Facebook",
+            "active": true,
+            "site": 0,
+            "url": "https://my-landing.com/offer?click={click}",
+            "method": 0
+           }
           }
          }
         }
@@ -1507,7 +1598,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `user-required`, `limit-reached`, `no-name`, `no-way`, `create`.",
+      "description": "An error. Error codes: `user-required`, `no-name`, `no-way`, `limit-reached`, `create`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1520,8 +1611,8 @@
    },
    "post": {
     "operationId": "flowsCreatePost",
-    "summary": "Create flow",
-    "description": "Creates a flow with one way. The owner depends on the workspace: in the user workspace it is you, in the team and administrator workspaces it is the user given in `user`. Set the other flow settings afterwards with Change flow, and the way settings with Edit way.\n\nReference: references/api-flows.md#create",
+    "summary": "Create a flow",
+    "description": "Creates a new flow with one way. For the way, pass a link in the `url` field or a storage site in the `site` field. Use Change a flow and Edit a way for the other settings.\n\nReference: references/api-flows.md#create",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -1529,22 +1620,32 @@
         "type": "object",
         "properties": {
          "name": {
-          "description": "Required. Flow name; the first way gets the same name."
+          "type": "string",
+          "description": "Flow name. The first way gets the same name."
          },
          "url": {
-          "description": "Link of the first way. Required if `site` is not given."
+          "type": "string",
+          "description": "Link of the first way or a file path, you can use macros."
          },
          "site": {
-          "description": "ID of a storage site for the first way. Required if `url` is not given. The site must belong to the owner or the owner's team. Someone else's site is ignored without an error, and without `url` the way is created empty."
-         },
-         "user": {
-          "description": "Owner ID. Required in the team and administrator workspaces, ignored in the user workspace."
+          "type": "integer",
+          "description": "ID of the storage site for the first way, used instead of the link."
          },
          "method": {
-          "description": "Working method of the first way, see below. Default: `0`."
+          "type": "integer",
+          "description": "Working method for the link, `0` by default."
          },
          "simple": {
-          "description": "`1` - simplified mode, the only way is named `Default`. Default: `0`."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Create the flow in simplified mode with a single way, `0` by default. The way is named `Default`."
+         },
+         "user": {
+          "type": "integer",
+          "description": "Team and administrator only: ID of the owner of the new flow, required."
          }
         },
         "required": [
@@ -1557,22 +1658,32 @@
         "type": "object",
         "properties": {
          "name": {
-          "description": "Required. Flow name; the first way gets the same name."
+          "type": "string",
+          "description": "Flow name. The first way gets the same name."
          },
          "url": {
-          "description": "Link of the first way. Required if `site` is not given."
+          "type": "string",
+          "description": "Link of the first way or a file path, you can use macros."
          },
          "site": {
-          "description": "ID of a storage site for the first way. Required if `url` is not given. The site must belong to the owner or the owner's team. Someone else's site is ignored without an error, and without `url` the way is created empty."
-         },
-         "user": {
-          "description": "Owner ID. Required in the team and administrator workspaces, ignored in the user workspace."
+          "type": "integer",
+          "description": "ID of the storage site for the first way, used instead of the link."
          },
          "method": {
-          "description": "Working method of the first way, see below. Default: `0`."
+          "type": "integer",
+          "description": "Working method for the link, `0` by default."
          },
          "simple": {
-          "description": "`1` - simplified mode, the only way is named `Default`. Default: `0`."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Create the flow in simplified mode with a single way, `0` by default. The way is named `Default`."
+         },
+         "user": {
+          "type": "integer",
+          "description": "Team and administrator only: ID of the owner of the new flow, required."
          }
         },
         "required": [
@@ -1586,16 +1697,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1613,7 +1724,28 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The new flow, with the first way in `ways`. The fields are those of Get flow."
+           "description": "Data of the new flow, the first way is in the `ways` field. The example shows the main fields."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12345,
+          "user": 123,
+          "gang": 0,
+          "name": "Facebook",
+          "code": "a1b2c3d4e5f60718",
+          "url": "https://click.domain.com/a1b2c3d4e5f60718",
+          "ways": {
+           "678": {
+            "id": 678,
+            "name": "Facebook",
+            "active": true,
+            "site": 0,
+            "url": "https://my-landing.com/offer?click={click}",
+            "method": 0
+           }
           }
          }
         }
@@ -1621,7 +1753,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `user-required`, `limit-reached`, `no-name`, `no-way`, `create`.",
+      "description": "An error. Error codes: `user-required`, `no-name`, `no-way`, `limit-reached`, `create`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1636,33 +1768,35 @@
   "/api/flows/clone.json": {
    "get": {
     "operationId": "flowsCloneGet",
-    "summary": "Clone flow",
-    "description": "Creates a copy of a flow with all its ways and settings. The copy belongs to the owner of the source flow and gets a new code. Its statistics, and those of its ways, start from zero.\n\nReference: references/api-flows.md#clone",
+    "summary": "Clone a flow",
+    "description": "Creates a new flow with the same settings and ways as an existing one, but without its accumulated conversion rate, EPC, approval rate and earnings. The new flow belongs to the owner of the source flow, even if a team lead or an administrator clones it.\n\nReference: references/api-flows.md#clone",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "flow",
       "in": "query",
-      "description": "Character code of the source flow. Required unless `fid` is given. If both are given, `flow` is used.",
-      "schema": {}
+      "description": "Flow character code.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "fid",
       "in": "query",
-      "description": "Numeric ID of the source flow. Required unless `flow` is given.",
+      "description": "Numeric flow ID, passed instead of `flow`.",
       "schema": {
        "type": "integer"
       }
@@ -1671,14 +1805,18 @@
       "name": "name",
       "in": "query",
       "required": true,
-      "description": "Required. Name of the new flow.",
-      "schema": {}
+      "description": "Name of the new flow.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "user",
       "in": "query",
-      "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error.",
-      "schema": {}
+      "description": "Team only: ID of the member who owns the flow.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -1696,7 +1834,28 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The new flow, with all its ways in `ways`. The fields are those of Get flow."
+           "description": "Data of the new flow, the ways are in the `ways` field. The example shows the main fields."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12346,
+          "user": 123,
+          "gang": 0,
+          "name": "Facebook 2",
+          "code": "b2c3d4e5f6071829",
+          "url": "https://click.domain.com/b2c3d4e5f6071829?utm_source=facebook&cpc=0.4",
+          "ways": {
+           "680": {
+            "id": 680,
+            "name": "Facebook",
+            "active": true,
+            "site": 0,
+            "url": "https://my-landing.com/offer?click={click}",
+            "method": 0
+           }
           }
          }
         }
@@ -1704,7 +1863,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `limit-reached`, `no-name`, `create`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `access-denied`, `wrong-user`, `no-name`, `limit-reached`, `create`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1717,8 +1876,8 @@
    },
    "post": {
     "operationId": "flowsClonePost",
-    "summary": "Clone flow",
-    "description": "Creates a copy of a flow with all its ways and settings. The copy belongs to the owner of the source flow and gets a new code. Its statistics, and those of its ways, start from zero.\n\nReference: references/api-flows.md#clone",
+    "summary": "Clone a flow",
+    "description": "Creates a new flow with the same settings and ways as an existing one, but without its accumulated conversion rate, EPC, approval rate and earnings. The new flow belongs to the owner of the source flow, even if a team lead or an administrator clones it.\n\nReference: references/api-flows.md#clone",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -1726,17 +1885,20 @@
         "type": "object",
         "properties": {
          "flow": {
-          "description": "Character code of the source flow. Required unless `fid` is given. If both are given, `flow` is used."
+          "type": "string",
+          "description": "Flow character code."
          },
          "fid": {
           "type": "integer",
-          "description": "Numeric ID of the source flow. Required unless `flow` is given."
+          "description": "Numeric flow ID, passed instead of `flow`."
          },
          "name": {
-          "description": "Required. Name of the new flow."
+          "type": "string",
+          "description": "Name of the new flow."
          },
          "user": {
-          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+          "type": "integer",
+          "description": "Team only: ID of the member who owns the flow."
          }
         },
         "required": [
@@ -1749,17 +1911,20 @@
         "type": "object",
         "properties": {
          "flow": {
-          "description": "Character code of the source flow. Required unless `fid` is given. If both are given, `flow` is used."
+          "type": "string",
+          "description": "Flow character code."
          },
          "fid": {
           "type": "integer",
-          "description": "Numeric ID of the source flow. Required unless `flow` is given."
+          "description": "Numeric flow ID, passed instead of `flow`."
          },
          "name": {
-          "description": "Required. Name of the new flow."
+          "type": "string",
+          "description": "Name of the new flow."
          },
          "user": {
-          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+          "type": "integer",
+          "description": "Team only: ID of the member who owns the flow."
          }
         },
         "required": [
@@ -1773,16 +1938,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -1800,7 +1965,28 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The new flow, with all its ways in `ways`. The fields are those of Get flow."
+           "description": "Data of the new flow, the ways are in the `ways` field. The example shows the main fields."
+          }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12346,
+          "user": 123,
+          "gang": 0,
+          "name": "Facebook 2",
+          "code": "b2c3d4e5f6071829",
+          "url": "https://click.domain.com/b2c3d4e5f6071829?utm_source=facebook&cpc=0.4",
+          "ways": {
+           "680": {
+            "id": 680,
+            "name": "Facebook",
+            "active": true,
+            "site": 0,
+            "url": "https://my-landing.com/offer?click={click}",
+            "method": 0
+           }
           }
          }
         }
@@ -1808,7 +1994,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `limit-reached`, `no-name`, `create`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `access-denied`, `wrong-user`, `no-name`, `limit-reached`, `create`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1823,33 +2009,35 @@
   "/api/flows/change.json": {
    "get": {
     "operationId": "flowsChangeGet",
-    "summary": "Change flow",
-    "description": "Changes the settings of a flow. Pass only the fields you want to change; the rest stay as they are. The name cannot be made empty.\n\nReference: references/api-flows.md#change",
+    "summary": "Change a flow",
+    "description": "Changes the settings of a flow. Parameters you do not pass keep their values. To change the settings of ways, use Edit a way.\n\nReference: references/api-flows.md#change",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "flow",
       "in": "query",
-      "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used.",
-      "schema": {}
+      "description": "Flow character code.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "fid",
       "in": "query",
-      "description": "Numeric flow ID. Required unless `flow` is given.",
+      "description": "Numeric flow ID, passed instead of `flow`.",
       "schema": {
        "type": "integer"
       }
@@ -1857,284 +2045,417 @@
      {
       "name": "user",
       "in": "query",
-      "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error.",
-      "schema": {}
+      "description": "Team only: ID of the member who owns the flow.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "name",
       "in": "query",
-      "description": "New flow name. Cannot be empty.",
-      "schema": {}
+      "description": "New flow name.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "domain",
       "in": "query",
-      "description": "ID of the parked domain for the flow link, `0` - the default domain.",
-      "schema": {}
-     },
-     {
-      "name": "algo",
-      "in": "query",
-      "description": "Optimization algorithm, see below.",
-      "schema": {}
-     },
-     {
-      "name": "direct",
-      "in": "query",
-      "description": "Percentage of traffic that always goes to the best way, `0` to `100`.",
-      "schema": {}
-     },
-     {
-      "name": "rotor",
-      "in": "query",
-      "description": "Rotation: `0` - keep the same way for a visitor, `1` - pick a new way on every visit.",
-      "schema": {}
-     },
-     {
-      "name": "template",
-      "in": "query",
-      "description": "Network template ID, `0` - manual settings.",
-      "schema": {}
-     },
-     {
-      "name": "nostore",
-      "in": "query",
-      "description": "Click saving mode, see below.",
-      "schema": {}
+      "description": "ID of the parked domain for the flow link, `0` - the system domain.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "simple",
       "in": "query",
-      "description": "Simplified mode, `0` or `1`.",
-      "schema": {}
+      "description": "Turn on simplified mode with a single way.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
      },
      {
-      "name": "autourl",
+      "name": "algo",
       "in": "query",
-      "description": "Add the click ID to the way links automatically, `0` or `1`. Works only with a network template set in `template`.",
-      "schema": {}
+      "description": "Optimization algorithm.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
-      "name": "pixel",
+      "name": "direct",
       "in": "query",
-      "description": "Allow tracking via pixels, `0` or `1`.",
-      "schema": {}
+      "description": "Percentage of traffic from 0 to 100 that always goes to the best way (50 is recommended).",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
-      "name": "nocookie",
+      "name": "rotor",
       "in": "query",
-      "description": "Sending of extra headers and cookies, see below.",
-      "schema": {}
+      "description": "Show the visitor a new way on every visit. With `0`, the visitor keeps the same way.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
      },
      {
       "name": "filter",
       "in": "query",
-      "description": "ID of a filter campaign from the Filtering API, `0` - manual settings. A campaign that belongs to another user or does not exist is not linked: `filter` is reset to `0`.",
-      "schema": {}
+      "description": "ID of a filter campaign of the flow owner, `0` - use the manual settings. Someone else's campaign is not linked, and the field is set to `0`.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "bots",
       "in": "query",
-      "description": "Bot filtering, `0` or `1`.",
-      "schema": {}
+      "description": "Block bots by browser.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
      },
      {
       "name": "filters",
       "in": "query",
-      "description": "Blacklist filtering, `0` or `1`.",
-      "schema": {}
+      "description": "Block visits by blacklists.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
      },
      {
       "name": "geo",
       "in": "query",
-      "description": "Country filtering, `0` or `1`.",
-      "schema": {}
+      "description": "Block visits from countries that are not in the `geos` list.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
      },
      {
       "name": "lang",
       "in": "query",
-      "description": "Browser language filtering, `0` or `1`.",
-      "schema": {}
+      "description": "Block visits if the browser language does not match the countries in the `geos` list.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
      },
      {
       "name": "adid",
       "in": "query",
-      "description": "Block visits without an ad click ID, `0` or `1`.",
-      "schema": {}
+      "description": "Block visits without an ad click ID.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
      },
      {
       "name": "geos",
       "in": "query",
-      "description": "Country codes for the country and language filters: a comma-separated string or an array. If the codes include `ww` or `zz`, the list is cleared.",
-      "schema": {}
+      "description": "List of two-letter ISO codes of the allowed countries.",
+      "schema": {
+       "type": "array",
+       "items": {}
+      },
+      "style": "form",
+      "explode": false
      },
      {
       "name": "back",
       "in": "query",
-      "description": "Trafficback link.",
-      "schema": {}
+      "description": "Trafficback link, you can use macros.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "site",
       "in": "query",
-      "description": "ID of the storage site used as trafficback, `0` - none. A site that belongs to neither the flow owner nor the owner's team is skipped without an error; the other fields are still saved. If the request has no other fields, you get the `create` error.",
-      "schema": {}
+      "description": "ID of the storage site for the trafficback, `0` - use the link.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "method",
       "in": "query",
-      "description": "Working method of the trafficback link, values in Create flow.",
-      "schema": {}
+      "description": "Working method for the trafficback link.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "utms",
       "in": "query",
-      "description": "UTM Source tag of the flow link.",
-      "schema": {}
+      "description": "UTM Source tag.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "utmc",
       "in": "query",
       "description": "UTM Campaign tag.",
-      "schema": {}
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "utmn",
       "in": "query",
       "description": "UTM Content tag.",
-      "schema": {}
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "utmt",
       "in": "query",
       "description": "UTM Term tag.",
-      "schema": {}
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "utmm",
       "in": "query",
       "description": "UTM Medium tag.",
-      "schema": {}
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "subid",
       "in": "query",
       "description": "SubID tag.",
-      "schema": {}
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "data1",
       "in": "query",
-      "description": "Extra data fields.",
-      "schema": {}
+      "description": "Custom data added to the flow link.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "data2",
       "in": "query",
-      "description": "Extra data fields.",
-      "schema": {}
+      "description": "Custom data added to the flow link.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "data3",
       "in": "query",
-      "description": "Extra data fields.",
-      "schema": {}
+      "description": "Custom data added to the flow link.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "data4",
       "in": "query",
-      "description": "Extra data fields.",
-      "schema": {}
+      "description": "Custom data added to the flow link.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "data5",
       "in": "query",
-      "description": "Extra data fields.",
-      "schema": {}
+      "description": "Custom data added to the flow link.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "hide1",
       "in": "query",
-      "description": "Hidden data fields.",
-      "schema": {}
+      "description": "Hidden data that does not appear in the link.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "hide2",
       "in": "query",
-      "description": "Hidden data fields.",
-      "schema": {}
+      "description": "Hidden data that does not appear in the link.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "hide3",
       "in": "query",
-      "description": "Hidden data fields.",
-      "schema": {}
+      "description": "Hidden data that does not appear in the link.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "hide4",
       "in": "query",
-      "description": "Hidden data fields.",
-      "schema": {}
+      "description": "Hidden data that does not appear in the link.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "hide5",
       "in": "query",
-      "description": "Hidden data fields.",
-      "schema": {}
+      "description": "Hidden data that does not appear in the link.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "hide6",
       "in": "query",
-      "description": "Hidden data fields.",
-      "schema": {}
+      "description": "Hidden data that does not appear in the link.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "cpc",
       "in": "query",
-      "description": "Click price.",
-      "schema": {}
+      "description": "Click price or the ad network macro that passes it.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "cur",
       "in": "query",
-      "description": "Click price currency, a three-letter code.",
-      "schema": {}
+      "description": "Three-letter ISO code of the click price currency, `usd` by default.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "template",
+      "in": "query",
+      "description": "ID of the affiliate network template, `0` - manual settings.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "autourl",
+      "in": "query",
+      "description": "Add the click ID to the way links automatically. Works only together with a network template.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "pixel",
+      "in": "query",
+      "description": "Allow tracking via pixels.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
      },
      {
       "name": "pbglobal",
       "in": "query",
-      "description": "Postback link for any lead change.",
-      "schema": {}
+      "description": "Global postback, sent on every lead change.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "pbnew",
       "in": "query",
-      "description": "Postback link for a new lead.",
-      "schema": {}
+      "description": "Postback sent when a lead is created in any status.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "pbhold",
       "in": "query",
-      "description": "Postback link for a lead moved to hold.",
-      "schema": {}
+      "description": "Postback sent when a lead is put on hold.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "pbapprove",
       "in": "query",
-      "description": "Postback link for a lead approval.",
-      "schema": {}
+      "description": "Postback sent when a lead is approved.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "pbcancel",
       "in": "query",
-      "description": "Postback link for a lead cancellation.",
-      "schema": {}
+      "description": "Postback sent when a lead is cancelled.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "pbtrash",
       "in": "query",
-      "description": "Postback link for a lead moved to trash.",
-      "schema": {}
+      "description": "Postback sent when a lead is moved to trash.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "nostore",
+      "in": "query",
+      "description": "Click storing mode.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "nocookie",
+      "in": "query",
+      "description": "Additional headers and cookies mode.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -2152,15 +2473,28 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The changed flow, with its ways in `ways`. The fields are those of Get flow."
+           "description": "Flow data after the change, the ways are in the `ways` field. The example shows the main fields."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12345,
+          "user": 123,
+          "gang": 0,
+          "name": "Facebook",
+          "code": "a1b2c3d4e5f60718",
+          "url": "https://click.domain.com/a1b2c3d4e5f60718?utm_source=facebook&cpc=0.4",
+          "algo": 3,
+          "direct": 50
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `create`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `access-denied`, `wrong-user`, `create`.",
       "content": {
        "application/json": {
         "schema": {
@@ -2173,8 +2507,8 @@
    },
    "post": {
     "operationId": "flowsChangePost",
-    "summary": "Change flow",
-    "description": "Changes the settings of a flow. Pass only the fields you want to change; the rest stay as they are. The name cannot be made empty.\n\nReference: references/api-flows.md#change",
+    "summary": "Change a flow",
+    "description": "Changes the settings of a flow. Parameters you do not pass keep their values. To change the settings of ways, use Edit a way.\n\nReference: references/api-flows.md#change",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -2182,153 +2516,244 @@
         "type": "object",
         "properties": {
          "flow": {
-          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+          "type": "string",
+          "description": "Flow character code."
          },
          "fid": {
           "type": "integer",
-          "description": "Numeric flow ID. Required unless `flow` is given."
+          "description": "Numeric flow ID, passed instead of `flow`."
          },
          "user": {
-          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+          "type": "integer",
+          "description": "Team only: ID of the member who owns the flow."
          },
          "name": {
-          "description": "New flow name. Cannot be empty."
+          "type": "string",
+          "description": "New flow name."
          },
          "domain": {
-          "description": "ID of the parked domain for the flow link, `0` - the default domain."
-         },
-         "algo": {
-          "description": "Optimization algorithm, see below."
-         },
-         "direct": {
-          "description": "Percentage of traffic that always goes to the best way, `0` to `100`."
-         },
-         "rotor": {
-          "description": "Rotation: `0` - keep the same way for a visitor, `1` - pick a new way on every visit."
-         },
-         "template": {
-          "description": "Network template ID, `0` - manual settings."
-         },
-         "nostore": {
-          "description": "Click saving mode, see below."
+          "type": "integer",
+          "description": "ID of the parked domain for the flow link, `0` - the system domain."
          },
          "simple": {
-          "description": "Simplified mode, `0` or `1`."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Turn on simplified mode with a single way."
          },
-         "autourl": {
-          "description": "Add the click ID to the way links automatically, `0` or `1`. Works only with a network template set in `template`."
+         "algo": {
+          "type": "integer",
+          "description": "Optimization algorithm."
          },
-         "pixel": {
-          "description": "Allow tracking via pixels, `0` or `1`."
+         "direct": {
+          "type": "integer",
+          "description": "Percentage of traffic from 0 to 100 that always goes to the best way (50 is recommended)."
          },
-         "nocookie": {
-          "description": "Sending of extra headers and cookies, see below."
+         "rotor": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Show the visitor a new way on every visit. With `0`, the visitor keeps the same way."
          },
          "filter": {
-          "description": "ID of a filter campaign from the Filtering API, `0` - manual settings. A campaign that belongs to another user or does not exist is not linked: `filter` is reset to `0`."
+          "type": "integer",
+          "description": "ID of a filter campaign of the flow owner, `0` - use the manual settings. Someone else's campaign is not linked, and the field is set to `0`."
          },
          "bots": {
-          "description": "Bot filtering, `0` or `1`."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Block bots by browser."
          },
          "filters": {
-          "description": "Blacklist filtering, `0` or `1`."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Block visits by blacklists."
          },
          "geo": {
-          "description": "Country filtering, `0` or `1`."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Block visits from countries that are not in the `geos` list."
          },
          "lang": {
-          "description": "Browser language filtering, `0` or `1`."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Block visits if the browser language does not match the countries in the `geos` list."
          },
          "adid": {
-          "description": "Block visits without an ad click ID, `0` or `1`."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Block visits without an ad click ID."
          },
          "geos": {
-          "description": "Country codes for the country and language filters: a comma-separated string or an array. If the codes include `ww` or `zz`, the list is cleared."
+          "type": "array",
+          "items": {},
+          "description": "List of two-letter ISO codes of the allowed countries."
          },
          "back": {
-          "description": "Trafficback link."
+          "type": "string",
+          "description": "Trafficback link, you can use macros."
          },
          "site": {
-          "description": "ID of the storage site used as trafficback, `0` - none. A site that belongs to neither the flow owner nor the owner's team is skipped without an error; the other fields are still saved. If the request has no other fields, you get the `create` error."
+          "type": "integer",
+          "description": "ID of the storage site for the trafficback, `0` - use the link."
          },
          "method": {
-          "description": "Working method of the trafficback link, values in Create flow."
+          "type": "integer",
+          "description": "Working method for the trafficback link."
          },
          "utms": {
-          "description": "UTM Source tag of the flow link."
+          "type": "string",
+          "description": "UTM Source tag."
          },
          "utmc": {
+          "type": "string",
           "description": "UTM Campaign tag."
          },
          "utmn": {
+          "type": "string",
           "description": "UTM Content tag."
          },
          "utmt": {
+          "type": "string",
           "description": "UTM Term tag."
          },
          "utmm": {
+          "type": "string",
           "description": "UTM Medium tag."
          },
          "subid": {
+          "type": "string",
           "description": "SubID tag."
          },
          "data1": {
-          "description": "Extra data fields."
+          "type": "string",
+          "description": "Custom data added to the flow link."
          },
          "data2": {
-          "description": "Extra data fields."
+          "type": "string",
+          "description": "Custom data added to the flow link."
          },
          "data3": {
-          "description": "Extra data fields."
+          "type": "string",
+          "description": "Custom data added to the flow link."
          },
          "data4": {
-          "description": "Extra data fields."
+          "type": "string",
+          "description": "Custom data added to the flow link."
          },
          "data5": {
-          "description": "Extra data fields."
+          "type": "string",
+          "description": "Custom data added to the flow link."
          },
          "hide1": {
-          "description": "Hidden data fields."
+          "type": "string",
+          "description": "Hidden data that does not appear in the link."
          },
          "hide2": {
-          "description": "Hidden data fields."
+          "type": "string",
+          "description": "Hidden data that does not appear in the link."
          },
          "hide3": {
-          "description": "Hidden data fields."
+          "type": "string",
+          "description": "Hidden data that does not appear in the link."
          },
          "hide4": {
-          "description": "Hidden data fields."
+          "type": "string",
+          "description": "Hidden data that does not appear in the link."
          },
          "hide5": {
-          "description": "Hidden data fields."
+          "type": "string",
+          "description": "Hidden data that does not appear in the link."
          },
          "hide6": {
-          "description": "Hidden data fields."
+          "type": "string",
+          "description": "Hidden data that does not appear in the link."
          },
          "cpc": {
-          "description": "Click price."
+          "type": "string",
+          "description": "Click price or the ad network macro that passes it."
          },
          "cur": {
-          "description": "Click price currency, a three-letter code."
+          "type": "string",
+          "description": "Three-letter ISO code of the click price currency, `usd` by default."
+         },
+         "template": {
+          "type": "integer",
+          "description": "ID of the affiliate network template, `0` - manual settings."
+         },
+         "autourl": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Add the click ID to the way links automatically. Works only together with a network template."
+         },
+         "pixel": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Allow tracking via pixels."
          },
          "pbglobal": {
-          "description": "Postback link for any lead change."
+          "type": "string",
+          "description": "Global postback, sent on every lead change."
          },
          "pbnew": {
-          "description": "Postback link for a new lead."
+          "type": "string",
+          "description": "Postback sent when a lead is created in any status."
          },
          "pbhold": {
-          "description": "Postback link for a lead moved to hold."
+          "type": "string",
+          "description": "Postback sent when a lead is put on hold."
          },
          "pbapprove": {
-          "description": "Postback link for a lead approval."
+          "type": "string",
+          "description": "Postback sent when a lead is approved."
          },
          "pbcancel": {
-          "description": "Postback link for a lead cancellation."
+          "type": "string",
+          "description": "Postback sent when a lead is cancelled."
          },
          "pbtrash": {
-          "description": "Postback link for a lead moved to trash."
+          "type": "string",
+          "description": "Postback sent when a lead is moved to trash."
+         },
+         "nostore": {
+          "type": "integer",
+          "description": "Click storing mode."
+         },
+         "nocookie": {
+          "type": "integer",
+          "description": "Additional headers and cookies mode."
          }
+        }
+       },
+       "encoding": {
+        "geos": {
+         "style": "form",
+         "explode": false
         }
        }
       },
@@ -2337,152 +2762,237 @@
         "type": "object",
         "properties": {
          "flow": {
-          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+          "type": "string",
+          "description": "Flow character code."
          },
          "fid": {
           "type": "integer",
-          "description": "Numeric flow ID. Required unless `flow` is given."
+          "description": "Numeric flow ID, passed instead of `flow`."
          },
          "user": {
-          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+          "type": "integer",
+          "description": "Team only: ID of the member who owns the flow."
          },
          "name": {
-          "description": "New flow name. Cannot be empty."
+          "type": "string",
+          "description": "New flow name."
          },
          "domain": {
-          "description": "ID of the parked domain for the flow link, `0` - the default domain."
-         },
-         "algo": {
-          "description": "Optimization algorithm, see below."
-         },
-         "direct": {
-          "description": "Percentage of traffic that always goes to the best way, `0` to `100`."
-         },
-         "rotor": {
-          "description": "Rotation: `0` - keep the same way for a visitor, `1` - pick a new way on every visit."
-         },
-         "template": {
-          "description": "Network template ID, `0` - manual settings."
-         },
-         "nostore": {
-          "description": "Click saving mode, see below."
+          "type": "integer",
+          "description": "ID of the parked domain for the flow link, `0` - the system domain."
          },
          "simple": {
-          "description": "Simplified mode, `0` or `1`."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Turn on simplified mode with a single way."
          },
-         "autourl": {
-          "description": "Add the click ID to the way links automatically, `0` or `1`. Works only with a network template set in `template`."
+         "algo": {
+          "type": "integer",
+          "description": "Optimization algorithm."
          },
-         "pixel": {
-          "description": "Allow tracking via pixels, `0` or `1`."
+         "direct": {
+          "type": "integer",
+          "description": "Percentage of traffic from 0 to 100 that always goes to the best way (50 is recommended)."
          },
-         "nocookie": {
-          "description": "Sending of extra headers and cookies, see below."
+         "rotor": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Show the visitor a new way on every visit. With `0`, the visitor keeps the same way."
          },
          "filter": {
-          "description": "ID of a filter campaign from the Filtering API, `0` - manual settings. A campaign that belongs to another user or does not exist is not linked: `filter` is reset to `0`."
+          "type": "integer",
+          "description": "ID of a filter campaign of the flow owner, `0` - use the manual settings. Someone else's campaign is not linked, and the field is set to `0`."
          },
          "bots": {
-          "description": "Bot filtering, `0` or `1`."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Block bots by browser."
          },
          "filters": {
-          "description": "Blacklist filtering, `0` or `1`."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Block visits by blacklists."
          },
          "geo": {
-          "description": "Country filtering, `0` or `1`."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Block visits from countries that are not in the `geos` list."
          },
          "lang": {
-          "description": "Browser language filtering, `0` or `1`."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Block visits if the browser language does not match the countries in the `geos` list."
          },
          "adid": {
-          "description": "Block visits without an ad click ID, `0` or `1`."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Block visits without an ad click ID."
          },
          "geos": {
-          "description": "Country codes for the country and language filters: a comma-separated string or an array. If the codes include `ww` or `zz`, the list is cleared."
+          "type": "array",
+          "items": {},
+          "description": "List of two-letter ISO codes of the allowed countries."
          },
          "back": {
-          "description": "Trafficback link."
+          "type": "string",
+          "description": "Trafficback link, you can use macros."
          },
          "site": {
-          "description": "ID of the storage site used as trafficback, `0` - none. A site that belongs to neither the flow owner nor the owner's team is skipped without an error; the other fields are still saved. If the request has no other fields, you get the `create` error."
+          "type": "integer",
+          "description": "ID of the storage site for the trafficback, `0` - use the link."
          },
          "method": {
-          "description": "Working method of the trafficback link, values in Create flow."
+          "type": "integer",
+          "description": "Working method for the trafficback link."
          },
          "utms": {
-          "description": "UTM Source tag of the flow link."
+          "type": "string",
+          "description": "UTM Source tag."
          },
          "utmc": {
+          "type": "string",
           "description": "UTM Campaign tag."
          },
          "utmn": {
+          "type": "string",
           "description": "UTM Content tag."
          },
          "utmt": {
+          "type": "string",
           "description": "UTM Term tag."
          },
          "utmm": {
+          "type": "string",
           "description": "UTM Medium tag."
          },
          "subid": {
+          "type": "string",
           "description": "SubID tag."
          },
          "data1": {
-          "description": "Extra data fields."
+          "type": "string",
+          "description": "Custom data added to the flow link."
          },
          "data2": {
-          "description": "Extra data fields."
+          "type": "string",
+          "description": "Custom data added to the flow link."
          },
          "data3": {
-          "description": "Extra data fields."
+          "type": "string",
+          "description": "Custom data added to the flow link."
          },
          "data4": {
-          "description": "Extra data fields."
+          "type": "string",
+          "description": "Custom data added to the flow link."
          },
          "data5": {
-          "description": "Extra data fields."
+          "type": "string",
+          "description": "Custom data added to the flow link."
          },
          "hide1": {
-          "description": "Hidden data fields."
+          "type": "string",
+          "description": "Hidden data that does not appear in the link."
          },
          "hide2": {
-          "description": "Hidden data fields."
+          "type": "string",
+          "description": "Hidden data that does not appear in the link."
          },
          "hide3": {
-          "description": "Hidden data fields."
+          "type": "string",
+          "description": "Hidden data that does not appear in the link."
          },
          "hide4": {
-          "description": "Hidden data fields."
+          "type": "string",
+          "description": "Hidden data that does not appear in the link."
          },
          "hide5": {
-          "description": "Hidden data fields."
+          "type": "string",
+          "description": "Hidden data that does not appear in the link."
          },
          "hide6": {
-          "description": "Hidden data fields."
+          "type": "string",
+          "description": "Hidden data that does not appear in the link."
          },
          "cpc": {
-          "description": "Click price."
+          "type": "string",
+          "description": "Click price or the ad network macro that passes it."
          },
          "cur": {
-          "description": "Click price currency, a three-letter code."
+          "type": "string",
+          "description": "Three-letter ISO code of the click price currency, `usd` by default."
+         },
+         "template": {
+          "type": "integer",
+          "description": "ID of the affiliate network template, `0` - manual settings."
+         },
+         "autourl": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Add the click ID to the way links automatically. Works only together with a network template."
+         },
+         "pixel": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Allow tracking via pixels."
          },
          "pbglobal": {
-          "description": "Postback link for any lead change."
+          "type": "string",
+          "description": "Global postback, sent on every lead change."
          },
          "pbnew": {
-          "description": "Postback link for a new lead."
+          "type": "string",
+          "description": "Postback sent when a lead is created in any status."
          },
          "pbhold": {
-          "description": "Postback link for a lead moved to hold."
+          "type": "string",
+          "description": "Postback sent when a lead is put on hold."
          },
          "pbapprove": {
-          "description": "Postback link for a lead approval."
+          "type": "string",
+          "description": "Postback sent when a lead is approved."
          },
          "pbcancel": {
-          "description": "Postback link for a lead cancellation."
+          "type": "string",
+          "description": "Postback sent when a lead is cancelled."
          },
          "pbtrash": {
-          "description": "Postback link for a lead moved to trash."
+          "type": "string",
+          "description": "Postback sent when a lead is moved to trash."
+         },
+         "nostore": {
+          "type": "integer",
+          "description": "Click storing mode."
+         },
+         "nocookie": {
+          "type": "integer",
+          "description": "Additional headers and cookies mode."
          }
         }
        }
@@ -2493,16 +3003,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -2520,15 +3030,28 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The changed flow, with its ways in `ways`. The fields are those of Get flow."
+           "description": "Flow data after the change, the ways are in the `ways` field. The example shows the main fields."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12345,
+          "user": 123,
+          "gang": 0,
+          "name": "Facebook",
+          "code": "a1b2c3d4e5f60718",
+          "url": "https://click.domain.com/a1b2c3d4e5f60718?utm_source=facebook&cpc=0.4",
+          "algo": 3,
+          "direct": 50
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `create`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `access-denied`, `wrong-user`, `create`.",
       "content": {
        "application/json": {
         "schema": {
@@ -2543,33 +3066,35 @@
   "/api/flows/remove.json": {
    "get": {
     "operationId": "flowsRemoveGet",
-    "summary": "Delete flow",
-    "description": "Deletes a flow with all its ways. A deleted flow cannot be restored, but the click and lead statistics of the flow and its ways stay in the reports. Domains attached to the flow stay attached to its ID: attach them to another flow or detach them.\n\nReference: references/api-flows.md#remove",
+    "summary": "Delete a flow",
+    "description": "Deletes a flow together with all its ways. A deleted flow cannot be restored, but the click and lead statistics stay in the reports. Domains linked to the flow are not released automatically: link them to another flow or unlink them.\n\nReference: references/api-flows.md#remove",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "flow",
       "in": "query",
-      "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used.",
-      "schema": {}
+      "description": "Flow character code.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "fid",
       "in": "query",
-      "description": "Numeric flow ID. Required unless `flow` is given.",
+      "description": "Numeric flow ID, passed instead of `flow`.",
       "schema": {
        "type": "integer"
       }
@@ -2577,8 +3102,10 @@
      {
       "name": "user",
       "in": "query",
-      "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error.",
-      "schema": {}
+      "description": "Team only: ID of the member who owns the flow.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -2596,15 +3123,25 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The deleted flow as it was, without `ways`. The fields are those of Get flow."
+           "description": "Data of the deleted flow without the `ways` field. The example shows the main fields."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12345,
+          "user": 123,
+          "gang": 0,
+          "name": "Facebook",
+          "code": "a1b2c3d4e5f60718"
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `create`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `access-denied`, `wrong-user`, `create`.",
       "content": {
        "application/json": {
         "schema": {
@@ -2617,8 +3154,8 @@
    },
    "post": {
     "operationId": "flowsRemovePost",
-    "summary": "Delete flow",
-    "description": "Deletes a flow with all its ways. A deleted flow cannot be restored, but the click and lead statistics of the flow and its ways stay in the reports. Domains attached to the flow stay attached to its ID: attach them to another flow or detach them.\n\nReference: references/api-flows.md#remove",
+    "summary": "Delete a flow",
+    "description": "Deletes a flow together with all its ways. A deleted flow cannot be restored, but the click and lead statistics stay in the reports. Domains linked to the flow are not released automatically: link them to another flow or unlink them.\n\nReference: references/api-flows.md#remove",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -2626,14 +3163,16 @@
         "type": "object",
         "properties": {
          "flow": {
-          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+          "type": "string",
+          "description": "Flow character code."
          },
          "fid": {
           "type": "integer",
-          "description": "Numeric flow ID. Required unless `flow` is given."
+          "description": "Numeric flow ID, passed instead of `flow`."
          },
          "user": {
-          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+          "type": "integer",
+          "description": "Team only: ID of the member who owns the flow."
          }
         }
        }
@@ -2643,14 +3182,16 @@
         "type": "object",
         "properties": {
          "flow": {
-          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+          "type": "string",
+          "description": "Flow character code."
          },
          "fid": {
           "type": "integer",
-          "description": "Numeric flow ID. Required unless `flow` is given."
+          "description": "Numeric flow ID, passed instead of `flow`."
          },
          "user": {
-          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+          "type": "integer",
+          "description": "Team only: ID of the member who owns the flow."
          }
         }
        }
@@ -2661,16 +3202,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -2688,15 +3229,25 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The deleted flow as it was, without `ways`. The fields are those of Get flow."
+           "description": "Data of the deleted flow without the `ways` field. The example shows the main fields."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 12345,
+          "user": 123,
+          "gang": 0,
+          "name": "Facebook",
+          "code": "a1b2c3d4e5f60718"
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `create`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `access-denied`, `wrong-user`, `create`.",
       "content": {
        "application/json": {
         "schema": {
@@ -2711,33 +3262,35 @@
   "/api/flows/add.json": {
    "get": {
     "operationId": "flowsAddGet",
-    "summary": "Add way",
-    "description": "Adds a way to an existing flow. The new way is active and has default settings. Set its schedule, caps and filters with Edit way.\n\nReference: references/api-flows.md#add",
+    "summary": "Add a way",
+    "description": "Adds a new way to a flow. For the way, pass a link in the `url` field or a storage site in the `site` field. The new way is active and accepts traffic right away. Set its filters, schedule and cap with Edit a way.\n\nReference: references/api-flows.md#add",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "flow",
       "in": "query",
-      "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used.",
-      "schema": {}
+      "description": "Flow character code.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "fid",
       "in": "query",
-      "description": "Numeric flow ID. Required unless `flow` is given.",
+      "description": "Numeric flow ID, passed instead of `flow`.",
       "schema": {
        "type": "integer"
       }
@@ -2746,32 +3299,42 @@
       "name": "name",
       "in": "query",
       "required": true,
-      "description": "Required. Way name.",
-      "schema": {}
+      "description": "Way name.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "url",
       "in": "query",
-      "description": "Way link. Required if `site` is not given.",
-      "schema": {}
+      "description": "Link or file path, you can use macros.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "site",
       "in": "query",
-      "description": "ID of a storage site. Required if `url` is not given. The site must belong to the flow owner or the owner's team, otherwise you get the `add` error.",
-      "schema": {}
+      "description": "ID of the storage site, used instead of the link.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "method",
       "in": "query",
-      "description": "Working method of the way, values in Create flow. Default: `0`.",
-      "schema": {}
+      "description": "Working method for the link, `0` by default.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "user",
       "in": "query",
-      "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error.",
-      "schema": {}
+      "description": "Team only: ID of the member who owns the flow.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -2789,15 +3352,27 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The new way, with the fields of a `ways` item from Get flow plus `flow`, the numeric flow ID."
+           "description": "Data of the new way. The example shows the main fields."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 679,
+          "name": "Reserve",
+          "active": true,
+          "site": 0,
+          "url": "https://my-reserve.com/offer",
+          "method": 2,
+          "flow": 12345
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `no-name`, `no-way`, `add`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `access-denied`, `wrong-user`, `no-name`, `no-way`, `add`.",
       "content": {
        "application/json": {
         "schema": {
@@ -2810,8 +3385,8 @@
    },
    "post": {
     "operationId": "flowsAddPost",
-    "summary": "Add way",
-    "description": "Adds a way to an existing flow. The new way is active and has default settings. Set its schedule, caps and filters with Edit way.\n\nReference: references/api-flows.md#add",
+    "summary": "Add a way",
+    "description": "Adds a new way to a flow. For the way, pass a link in the `url` field or a storage site in the `site` field. The new way is active and accepts traffic right away. Set its filters, schedule and cap with Edit a way.\n\nReference: references/api-flows.md#add",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -2819,26 +3394,32 @@
         "type": "object",
         "properties": {
          "flow": {
-          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+          "type": "string",
+          "description": "Flow character code."
          },
          "fid": {
           "type": "integer",
-          "description": "Numeric flow ID. Required unless `flow` is given."
+          "description": "Numeric flow ID, passed instead of `flow`."
          },
          "name": {
-          "description": "Required. Way name."
+          "type": "string",
+          "description": "Way name."
          },
          "url": {
-          "description": "Way link. Required if `site` is not given."
+          "type": "string",
+          "description": "Link or file path, you can use macros."
          },
          "site": {
-          "description": "ID of a storage site. Required if `url` is not given. The site must belong to the flow owner or the owner's team, otherwise you get the `add` error."
+          "type": "integer",
+          "description": "ID of the storage site, used instead of the link."
          },
          "method": {
-          "description": "Working method of the way, values in Create flow. Default: `0`."
+          "type": "integer",
+          "description": "Working method for the link, `0` by default."
          },
          "user": {
-          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+          "type": "integer",
+          "description": "Team only: ID of the member who owns the flow."
          }
         },
         "required": [
@@ -2851,26 +3432,32 @@
         "type": "object",
         "properties": {
          "flow": {
-          "description": "Flow character code. Required unless `fid` is given. If both are given, `flow` is used."
+          "type": "string",
+          "description": "Flow character code."
          },
          "fid": {
           "type": "integer",
-          "description": "Numeric flow ID. Required unless `flow` is given."
+          "description": "Numeric flow ID, passed instead of `flow`."
          },
          "name": {
-          "description": "Required. Way name."
+          "type": "string",
+          "description": "Way name."
          },
          "url": {
-          "description": "Way link. Required if `site` is not given."
+          "type": "string",
+          "description": "Link or file path, you can use macros."
          },
          "site": {
-          "description": "ID of a storage site. Required if `url` is not given. The site must belong to the flow owner or the owner's team, otherwise you get the `add` error."
+          "type": "integer",
+          "description": "ID of the storage site, used instead of the link."
          },
          "method": {
-          "description": "Working method of the way, values in Create flow. Default: `0`."
+          "type": "integer",
+          "description": "Working method for the link, `0` by default."
          },
          "user": {
-          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+          "type": "integer",
+          "description": "Team only: ID of the member who owns the flow."
          }
         },
         "required": [
@@ -2884,16 +3471,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -2911,15 +3498,27 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The new way, with the fields of a `ways` item from Get flow plus `flow`, the numeric flow ID."
+           "description": "Data of the new way. The example shows the main fields."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 679,
+          "name": "Reserve",
+          "active": true,
+          "site": 0,
+          "url": "https://my-reserve.com/offer",
+          "method": 2,
+          "flow": 12345
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `no-name`, `no-way`, `add`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `access-denied`, `wrong-user`, `no-name`, `no-way`, `add`.",
       "content": {
        "application/json": {
         "schema": {
@@ -2934,28 +3533,28 @@
   "/api/flows/copy.json": {
    "get": {
     "operationId": "flowsCopyGet",
-    "summary": "Copy way",
-    "description": "Copies a way with all its settings into the same flow or another flow of the same owner. The statistics of the new way start from zero. A way cannot be copied into another user's flow, even one of your own team members.\n\nReference: references/api-flows.md#copy",
+    "summary": "Copy a way",
+    "description": "Creates a copy of a way with all its settings, but without its accumulated conversion rate, EPC, approval rate and earnings. By default the copy goes into the same flow. To copy the way into another flow, specify the ID of that flow. Both flows must belong to the same user.\n\nReference: references/api-flows.md#copy",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "way",
       "in": "query",
       "required": true,
-      "description": "Required. Numeric ID of the way to copy.",
+      "description": "Numeric ID of the way to copy.",
       "schema": {
        "type": "integer"
       }
@@ -2964,19 +3563,23 @@
       "name": "name",
       "in": "query",
       "required": true,
-      "description": "Required. Name of the new way.",
-      "schema": {}
+      "description": "Name of the new way.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "flow",
       "in": "query",
-      "description": "Character code of the flow to copy into. Without `flow` and `fid`, the way is copied into its own flow.",
-      "schema": {}
+      "description": "Character code of the flow to copy the way into.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "fid",
       "in": "query",
-      "description": "Numeric ID of the flow to copy into. Used if `flow` is not given.",
+      "description": "Numeric ID of that flow, passed instead of `flow`.",
       "schema": {
        "type": "integer"
       }
@@ -2984,8 +3587,10 @@
      {
       "name": "user",
       "in": "query",
-      "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error.",
-      "schema": {}
+      "description": "Team only: ID of the member who owns the flow.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -3003,15 +3608,27 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The new way, with the fields of a `ways` item from Get flow plus `flow`, the numeric ID of the flow it landed in."
+           "description": "Data of the new way. The example shows the main fields."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 681,
+          "name": "Reserve 2",
+          "active": true,
+          "site": 0,
+          "url": "https://my-reserve.com/offer",
+          "method": 2,
+          "flow": 12345
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `wrong-way`, `no-name`, `create`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `wrong-way`, `access-denied`, `wrong-user`, `no-name`, `create`.",
       "content": {
        "application/json": {
         "schema": {
@@ -3024,8 +3641,8 @@
    },
    "post": {
     "operationId": "flowsCopyPost",
-    "summary": "Copy way",
-    "description": "Copies a way with all its settings into the same flow or another flow of the same owner. The statistics of the new way start from zero. A way cannot be copied into another user's flow, even one of your own team members.\n\nReference: references/api-flows.md#copy",
+    "summary": "Copy a way",
+    "description": "Creates a copy of a way with all its settings, but without its accumulated conversion rate, EPC, approval rate and earnings. By default the copy goes into the same flow. To copy the way into another flow, specify the ID of that flow. Both flows must belong to the same user.\n\nReference: references/api-flows.md#copy",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -3034,20 +3651,23 @@
         "properties": {
          "way": {
           "type": "integer",
-          "description": "Required. Numeric ID of the way to copy."
+          "description": "Numeric ID of the way to copy."
          },
          "name": {
-          "description": "Required. Name of the new way."
+          "type": "string",
+          "description": "Name of the new way."
          },
          "flow": {
-          "description": "Character code of the flow to copy into. Without `flow` and `fid`, the way is copied into its own flow."
+          "type": "string",
+          "description": "Character code of the flow to copy the way into."
          },
          "fid": {
           "type": "integer",
-          "description": "Numeric ID of the flow to copy into. Used if `flow` is not given."
+          "description": "Numeric ID of that flow, passed instead of `flow`."
          },
          "user": {
-          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+          "type": "integer",
+          "description": "Team only: ID of the member who owns the flow."
          }
         },
         "required": [
@@ -3062,20 +3682,23 @@
         "properties": {
          "way": {
           "type": "integer",
-          "description": "Required. Numeric ID of the way to copy."
+          "description": "Numeric ID of the way to copy."
          },
          "name": {
-          "description": "Required. Name of the new way."
+          "type": "string",
+          "description": "Name of the new way."
          },
          "flow": {
-          "description": "Character code of the flow to copy into. Without `flow` and `fid`, the way is copied into its own flow."
+          "type": "string",
+          "description": "Character code of the flow to copy the way into."
          },
          "fid": {
           "type": "integer",
-          "description": "Numeric ID of the flow to copy into. Used if `flow` is not given."
+          "description": "Numeric ID of that flow, passed instead of `flow`."
          },
          "user": {
-          "description": "Team workspace only: a member of your team. If the flow belongs to another member, you get the `wrong-user` error."
+          "type": "integer",
+          "description": "Team only: ID of the member who owns the flow."
          }
         },
         "required": [
@@ -3090,16 +3713,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -3117,15 +3740,27 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The new way, with the fields of a `ways` item from Get flow plus `flow`, the numeric ID of the flow it landed in."
+           "description": "Data of the new way. The example shows the main fields."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 681,
+          "name": "Reserve 2",
+          "active": true,
+          "site": 0,
+          "url": "https://my-reserve.com/offer",
+          "method": 2,
+          "flow": 12345
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `wrong-way`, `no-name`, `create`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `wrong-way`, `access-denied`, `wrong-user`, `no-name`, `create`.",
       "content": {
        "application/json": {
         "schema": {
@@ -3140,28 +3775,28 @@
   "/api/flows/edit.json": {
    "get": {
     "operationId": "flowsEditGet",
-    "summary": "Edit way",
-    "description": "Changes the settings of a way. Pass only the fields you want to change; the rest stay as they are. The name cannot be made empty. Numbers are saved as given, except that values outside the ranges in the table below are moved to the nearest bound. Negative `pos`, `cap` and `goal` become `0`.\n\nReference: references/api-flows.md#edit",
+    "summary": "Edit a way",
+    "description": "Changes the settings of a way. Parameters you do not pass keep their values.\n\nReference: references/api-flows.md#edit",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "way",
       "in": "query",
       "required": true,
-      "description": "Required. Numeric ID of the way.",
+      "description": "Numeric way ID.",
       "schema": {
        "type": "integer"
       }
@@ -3169,260 +3804,404 @@
      {
       "name": "user",
       "in": "query",
-      "description": "Team workspace only: a member of your team. If the way's flow belongs to another member, you get the `wrong-user` error.",
-      "schema": {}
+      "description": "Team only: ID of the member who owns the flow.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "name",
       "in": "query",
-      "description": "New way name. Cannot be empty.",
-      "schema": {}
-     },
-     {
-      "name": "site",
-      "in": "query",
-      "description": "ID of the storage site for the first step, `0` - none.",
-      "schema": {}
-     },
-     {
-      "name": "url",
-      "in": "query",
-      "description": "Link of the first step.",
-      "schema": {}
+      "description": "New way name.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "active",
       "in": "query",
-      "description": "The way receives traffic, `0` or `1`.",
-      "schema": {}
+      "description": "Whether the way is active. With `0`, no traffic is sent to the way.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "site",
+      "in": "query",
+      "description": "ID of the storage site, `0` - use the link.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "url",
+      "in": "query",
+      "description": "Link or file path, you can use macros.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "method",
       "in": "query",
-      "description": "Working method of the first step, values in Create flow.",
-      "schema": {}
+      "description": "Working method for the link.",
+      "schema": {
+       "type": "integer"
+      }
      },
      {
       "name": "nostore",
       "in": "query",
-      "description": "`1` - do not save the clicks of this way, `0` - the flow setting applies.",
-      "schema": {}
-     },
-     {
-      "name": "pos",
-      "in": "query",
-      "description": "Way probability in percent, from `1`; `0` - not set. Ways without a probability share the remainder equally.",
-      "schema": {}
-     },
-     {
-      "name": "prio",
-      "in": "query",
-      "description": "Priority, `-9` to `9`; the lower the number, the higher the priority. Traffic goes to the available ways with the lowest value. The next value comes into play only when none of them can take the visit.",
-      "schema": {}
-     },
-     {
-      "name": "wd1",
-      "in": "query",
-      "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday.",
-      "schema": {}
-     },
-     {
-      "name": "wd2",
-      "in": "query",
-      "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday.",
-      "schema": {}
-     },
-     {
-      "name": "wd3",
-      "in": "query",
-      "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday.",
-      "schema": {}
-     },
-     {
-      "name": "wd4",
-      "in": "query",
-      "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday.",
-      "schema": {}
-     },
-     {
-      "name": "wd5",
-      "in": "query",
-      "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday.",
-      "schema": {}
-     },
-     {
-      "name": "wd6",
-      "in": "query",
-      "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday.",
-      "schema": {}
-     },
-     {
-      "name": "wd7",
-      "in": "query",
-      "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday.",
-      "schema": {}
-     },
-     {
-      "name": "fh",
-      "in": "query",
-      "description": "Start hour of the working period, `0` to `23`.",
-      "schema": {}
-     },
-     {
-      "name": "fm",
-      "in": "query",
-      "description": "Start minute of the working period, `0` to `59`.",
-      "schema": {}
-     },
-     {
-      "name": "th",
-      "in": "query",
-      "description": "End hour of the working period, `0` to `23`.",
-      "schema": {}
-     },
-     {
-      "name": "tm",
-      "in": "query",
-      "description": "End minute of the working period, `0` to `59`.",
-      "schema": {}
-     },
-     {
-      "name": "tz",
-      "in": "query",
-      "description": "Schedule time zone, for example `Europe/Moscow`. An unknown value clears it, and the server time zone applies.",
-      "schema": {}
-     },
-     {
-      "name": "limit",
-      "in": "query",
-      "description": "Cap period, see below.",
-      "schema": {}
-     },
-     {
-      "name": "cap",
-      "in": "query",
-      "description": "Cap: how many leads the way takes per period.",
-      "schema": {}
-     },
-     {
-      "name": "goal",
-      "in": "query",
-      "description": "Goal of the leads counted in the cap, see below.",
-      "schema": {}
-     },
-     {
-      "name": "status",
-      "in": "query",
-      "description": "Statuses of the leads counted in the cap, see below.",
-      "schema": {}
-     },
-     {
-      "name": "nxsite",
-      "in": "query",
-      "description": "ID of the storage site for the second step, `0` - none.",
-      "schema": {}
-     },
-     {
-      "name": "nxurl",
-      "in": "query",
-      "description": "Link of the second step.",
-      "schema": {}
-     },
-     {
-      "name": "nxmethod",
-      "in": "query",
-      "description": "Working method of the second step, values in Create flow.",
-      "schema": {}
-     },
-     {
-      "name": "geo",
-      "in": "query",
-      "description": "Country codes the way is shown to: a comma-separated string or an array. If the codes include `ww` or `zz`, the list is cleared.",
-      "schema": {}
-     },
-     {
-      "name": "nogeo",
-      "in": "query",
-      "description": "Country codes the way is hidden from, in the same format.",
-      "schema": {}
-     },
-     {
-      "name": "mobile",
-      "in": "query",
-      "description": "Device filter, see below.",
-      "schema": {}
-     },
-     {
-      "name": "bots",
-      "in": "query",
-      "description": "Keep bots off the way, `0` or `1`.",
-      "schema": {}
-     },
-     {
-      "name": "adid",
-      "in": "query",
-      "description": "Show the way only to visits with an ad click ID, `0` or `1`.",
-      "schema": {}
-     },
-     {
-      "name": "filters",
-      "in": "query",
-      "description": "Blacklist filtering, `0` or `1`.",
-      "schema": {}
-     },
-     {
-      "name": "lang",
-      "in": "query",
-      "description": "Browser language filtering, `0` or `1`.",
-      "schema": {}
-     },
-     {
-      "name": "uwl",
-      "in": "query",
-      "description": "Words the visit URL must contain, one per line. A line of several comma-separated words matches only if the URL contains all of them.",
-      "schema": {}
-     },
-     {
-      "name": "ubl",
-      "in": "query",
-      "description": "Words the visit URL must not contain, in the same format.",
-      "schema": {}
+      "description": "Do not store the clicks of this way in the log. With `0`, the flow setting applies.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
      },
      {
       "name": "hide1",
       "in": "query",
-      "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value.",
-      "schema": {}
+      "description": "Hidden data of the way, used instead of the hidden data of the flow.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "hide2",
       "in": "query",
-      "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value.",
-      "schema": {}
+      "description": "Hidden data of the way, used instead of the hidden data of the flow.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "hide3",
       "in": "query",
-      "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value.",
-      "schema": {}
+      "description": "Hidden data of the way, used instead of the hidden data of the flow.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "hide4",
       "in": "query",
-      "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value.",
-      "schema": {}
+      "description": "Hidden data of the way, used instead of the hidden data of the flow.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "hide5",
       "in": "query",
-      "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value.",
-      "schema": {}
+      "description": "Hidden data of the way, used instead of the hidden data of the flow.",
+      "schema": {
+       "type": "string"
+      }
      },
      {
       "name": "hide6",
       "in": "query",
-      "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value.",
-      "schema": {}
+      "description": "Hidden data of the way, used instead of the hidden data of the flow.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "nxsite",
+      "in": "query",
+      "description": "ID of the second-step site, `0` - use the link.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "nxurl",
+      "in": "query",
+      "description": "Second-step link or file path.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "nxmethod",
+      "in": "query",
+      "description": "Working method for the second-step link.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "pos",
+      "in": "query",
+      "description": "Probability of showing the way in percent from 1 to 100, `0` - share the remainder among the ways without a set probability.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "prio",
+      "in": "query",
+      "description": "Way priority from -9 to 9, `0` by default. Ways with a lower value get traffic first.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "geo",
+      "in": "query",
+      "description": "List of two-letter ISO codes of the countries the way is shown for.",
+      "schema": {
+       "type": "array",
+       "items": {}
+      },
+      "style": "form",
+      "explode": false
+     },
+     {
+      "name": "nogeo",
+      "in": "query",
+      "description": "List of two-letter ISO codes of the countries the way is hidden from.",
+      "schema": {
+       "type": "array",
+       "items": {}
+      },
+      "style": "form",
+      "explode": false
+     },
+     {
+      "name": "mobile",
+      "in": "query",
+      "description": "Type of allowed traffic, `0` by default.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "bots",
+      "in": "query",
+      "description": "Exclude bots by browser.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "adid",
+      "in": "query",
+      "description": "Exclude visits without an ad click ID.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "filters",
+      "in": "query",
+      "description": "Exclude visits by blacklists.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "description": "Exclude visits if the browser language does not match the countries in the `geo` list.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "uwl",
+      "in": "query",
+      "description": "White list of words in the URL, passed as text, one entry per line. Words separated by commas on one line must all be present in the URL.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "ubl",
+      "in": "query",
+      "description": "Black list of words in the URL, in the same format as the white list `uwl`.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "wd1",
+      "in": "query",
+      "description": "Whether the way runs on this day of the week, from Monday `wd1` to Sunday `wd7`, `1` by default.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "wd2",
+      "in": "query",
+      "description": "Whether the way runs on this day of the week, from Monday `wd1` to Sunday `wd7`, `1` by default.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "wd3",
+      "in": "query",
+      "description": "Whether the way runs on this day of the week, from Monday `wd1` to Sunday `wd7`, `1` by default.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "wd4",
+      "in": "query",
+      "description": "Whether the way runs on this day of the week, from Monday `wd1` to Sunday `wd7`, `1` by default.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "wd5",
+      "in": "query",
+      "description": "Whether the way runs on this day of the week, from Monday `wd1` to Sunday `wd7`, `1` by default.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "wd6",
+      "in": "query",
+      "description": "Whether the way runs on this day of the week, from Monday `wd1` to Sunday `wd7`, `1` by default.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "wd7",
+      "in": "query",
+      "description": "Whether the way runs on this day of the week, from Monday `wd1` to Sunday `wd7`, `1` by default.",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "name": "fh",
+      "in": "query",
+      "description": "Start hour (from 0 to 23) and minute (from 0 to 59) of the working period.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "fm",
+      "in": "query",
+      "description": "Start hour (from 0 to 23) and minute (from 0 to 59) of the working period.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "th",
+      "in": "query",
+      "description": "End hour (from 0 to 23) and minute (from 0 to 59) of the working period.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "tm",
+      "in": "query",
+      "description": "End hour (from 0 to 23) and minute (from 0 to 59) of the working period.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "tz",
+      "in": "query",
+      "description": "Time zone of the schedule and the cap, for example `Europe/Berlin`. The server time zone is used by default.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "description": "Period over which leads are counted, `0` by default.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "cap",
+      "in": "query",
+      "description": "Maximum number of leads per period. If a period is selected, specify a value above zero, otherwise the way does not accept traffic.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "description": "Status of the leads counted in the cap, `0` by default.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "goal",
+      "in": "query",
+      "description": "Goal of the leads counted in the cap, `0` by default.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -3440,15 +4219,34 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The changed way, with the fields of a `ways` item from Get flow plus `flow`, the numeric ID of its flow."
+           "description": "Way data after the change. The example shows the main fields."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 679,
+          "name": "Reserve",
+          "active": true,
+          "site": 0,
+          "url": "https://my-reserve.com/offer",
+          "method": 2,
+          "limit": 2,
+          "cap": 50,
+          "status": 3,
+          "geo": [
+           "ru",
+           "kz"
+          ],
+          "flow": 12345
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `wrong-way`, `create`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `wrong-way`, `access-denied`, `wrong-user`, `create`.",
       "content": {
        "application/json": {
         "schema": {
@@ -3461,8 +4259,8 @@
    },
    "post": {
     "operationId": "flowsEditPost",
-    "summary": "Edit way",
-    "description": "Changes the settings of a way. Pass only the fields you want to change; the rest stay as they are. The name cannot be made empty. Numbers are saved as given, except that values outside the ranges in the table below are moved to the nearest bound. Negative `pos`, `cap` and `goal` become `0`.\n\nReference: references/api-flows.md#edit",
+    "summary": "Edit a way",
+    "description": "Changes the settings of a way. Parameters you do not pass keep their values.\n\nReference: references/api-flows.md#edit",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -3471,141 +4269,248 @@
         "properties": {
          "way": {
           "type": "integer",
-          "description": "Required. Numeric ID of the way."
+          "description": "Numeric way ID."
          },
          "user": {
-          "description": "Team workspace only: a member of your team. If the way's flow belongs to another member, you get the `wrong-user` error."
+          "type": "integer",
+          "description": "Team only: ID of the member who owns the flow."
          },
          "name": {
-          "description": "New way name. Cannot be empty."
-         },
-         "site": {
-          "description": "ID of the storage site for the first step, `0` - none."
-         },
-         "url": {
-          "description": "Link of the first step."
+          "type": "string",
+          "description": "New way name."
          },
          "active": {
-          "description": "The way receives traffic, `0` or `1`."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Whether the way is active. With `0`, no traffic is sent to the way."
+         },
+         "site": {
+          "type": "integer",
+          "description": "ID of the storage site, `0` - use the link."
+         },
+         "url": {
+          "type": "string",
+          "description": "Link or file path, you can use macros."
          },
          "method": {
-          "description": "Working method of the first step, values in Create flow."
+          "type": "integer",
+          "description": "Working method for the link."
          },
          "nostore": {
-          "description": "`1` - do not save the clicks of this way, `0` - the flow setting applies."
-         },
-         "pos": {
-          "description": "Way probability in percent, from `1`; `0` - not set. Ways without a probability share the remainder equally."
-         },
-         "prio": {
-          "description": "Priority, `-9` to `9`; the lower the number, the higher the priority. Traffic goes to the available ways with the lowest value. The next value comes into play only when none of them can take the visit."
-         },
-         "wd1": {
-          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
-         },
-         "wd2": {
-          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
-         },
-         "wd3": {
-          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
-         },
-         "wd4": {
-          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
-         },
-         "wd5": {
-          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
-         },
-         "wd6": {
-          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
-         },
-         "wd7": {
-          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
-         },
-         "fh": {
-          "description": "Start hour of the working period, `0` to `23`."
-         },
-         "fm": {
-          "description": "Start minute of the working period, `0` to `59`."
-         },
-         "th": {
-          "description": "End hour of the working period, `0` to `23`."
-         },
-         "tm": {
-          "description": "End minute of the working period, `0` to `59`."
-         },
-         "tz": {
-          "description": "Schedule time zone, for example `Europe/Moscow`. An unknown value clears it, and the server time zone applies."
-         },
-         "limit": {
-          "description": "Cap period, see below."
-         },
-         "cap": {
-          "description": "Cap: how many leads the way takes per period."
-         },
-         "goal": {
-          "description": "Goal of the leads counted in the cap, see below."
-         },
-         "status": {
-          "description": "Statuses of the leads counted in the cap, see below."
-         },
-         "nxsite": {
-          "description": "ID of the storage site for the second step, `0` - none."
-         },
-         "nxurl": {
-          "description": "Link of the second step."
-         },
-         "nxmethod": {
-          "description": "Working method of the second step, values in Create flow."
-         },
-         "geo": {
-          "description": "Country codes the way is shown to: a comma-separated string or an array. If the codes include `ww` or `zz`, the list is cleared."
-         },
-         "nogeo": {
-          "description": "Country codes the way is hidden from, in the same format."
-         },
-         "mobile": {
-          "description": "Device filter, see below."
-         },
-         "bots": {
-          "description": "Keep bots off the way, `0` or `1`."
-         },
-         "adid": {
-          "description": "Show the way only to visits with an ad click ID, `0` or `1`."
-         },
-         "filters": {
-          "description": "Blacklist filtering, `0` or `1`."
-         },
-         "lang": {
-          "description": "Browser language filtering, `0` or `1`."
-         },
-         "uwl": {
-          "description": "Words the visit URL must contain, one per line. A line of several comma-separated words matches only if the URL contains all of them."
-         },
-         "ubl": {
-          "description": "Words the visit URL must not contain, in the same format."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Do not store the clicks of this way in the log. With `0`, the flow setting applies."
          },
          "hide1": {
-          "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value."
+          "type": "string",
+          "description": "Hidden data of the way, used instead of the hidden data of the flow."
          },
          "hide2": {
-          "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value."
+          "type": "string",
+          "description": "Hidden data of the way, used instead of the hidden data of the flow."
          },
          "hide3": {
-          "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value."
+          "type": "string",
+          "description": "Hidden data of the way, used instead of the hidden data of the flow."
          },
          "hide4": {
-          "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value."
+          "type": "string",
+          "description": "Hidden data of the way, used instead of the hidden data of the flow."
          },
          "hide5": {
-          "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value."
+          "type": "string",
+          "description": "Hidden data of the way, used instead of the hidden data of the flow."
          },
          "hide6": {
-          "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value."
+          "type": "string",
+          "description": "Hidden data of the way, used instead of the hidden data of the flow."
+         },
+         "nxsite": {
+          "type": "integer",
+          "description": "ID of the second-step site, `0` - use the link."
+         },
+         "nxurl": {
+          "type": "string",
+          "description": "Second-step link or file path."
+         },
+         "nxmethod": {
+          "type": "integer",
+          "description": "Working method for the second-step link."
+         },
+         "pos": {
+          "type": "integer",
+          "description": "Probability of showing the way in percent from 1 to 100, `0` - share the remainder among the ways without a set probability."
+         },
+         "prio": {
+          "type": "integer",
+          "description": "Way priority from -9 to 9, `0` by default. Ways with a lower value get traffic first."
+         },
+         "geo": {
+          "type": "array",
+          "items": {},
+          "description": "List of two-letter ISO codes of the countries the way is shown for."
+         },
+         "nogeo": {
+          "type": "array",
+          "items": {},
+          "description": "List of two-letter ISO codes of the countries the way is hidden from."
+         },
+         "mobile": {
+          "type": "integer",
+          "description": "Type of allowed traffic, `0` by default."
+         },
+         "bots": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Exclude bots by browser."
+         },
+         "adid": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Exclude visits without an ad click ID."
+         },
+         "filters": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Exclude visits by blacklists."
+         },
+         "lang": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Exclude visits if the browser language does not match the countries in the `geo` list."
+         },
+         "uwl": {
+          "type": "string",
+          "description": "White list of words in the URL, passed as text, one entry per line. Words separated by commas on one line must all be present in the URL."
+         },
+         "ubl": {
+          "type": "string",
+          "description": "Black list of words in the URL, in the same format as the white list `uwl`."
+         },
+         "wd1": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Whether the way runs on this day of the week, from Monday `wd1` to Sunday `wd7`, `1` by default."
+         },
+         "wd2": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Whether the way runs on this day of the week, from Monday `wd1` to Sunday `wd7`, `1` by default."
+         },
+         "wd3": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Whether the way runs on this day of the week, from Monday `wd1` to Sunday `wd7`, `1` by default."
+         },
+         "wd4": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Whether the way runs on this day of the week, from Monday `wd1` to Sunday `wd7`, `1` by default."
+         },
+         "wd5": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Whether the way runs on this day of the week, from Monday `wd1` to Sunday `wd7`, `1` by default."
+         },
+         "wd6": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Whether the way runs on this day of the week, from Monday `wd1` to Sunday `wd7`, `1` by default."
+         },
+         "wd7": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Whether the way runs on this day of the week, from Monday `wd1` to Sunday `wd7`, `1` by default."
+         },
+         "fh": {
+          "type": "integer",
+          "description": "Start hour (from 0 to 23) and minute (from 0 to 59) of the working period."
+         },
+         "fm": {
+          "type": "integer",
+          "description": "Start hour (from 0 to 23) and minute (from 0 to 59) of the working period."
+         },
+         "th": {
+          "type": "integer",
+          "description": "End hour (from 0 to 23) and minute (from 0 to 59) of the working period."
+         },
+         "tm": {
+          "type": "integer",
+          "description": "End hour (from 0 to 23) and minute (from 0 to 59) of the working period."
+         },
+         "tz": {
+          "type": "string",
+          "description": "Time zone of the schedule and the cap, for example `Europe/Berlin`. The server time zone is used by default."
+         },
+         "limit": {
+          "type": "integer",
+          "description": "Period over which leads are counted, `0` by default."
+         },
+         "cap": {
+          "type": "integer",
+          "description": "Maximum number of leads per period. If a period is selected, specify a value above zero, otherwise the way does not accept traffic."
+         },
+         "status": {
+          "type": "integer",
+          "description": "Status of the leads counted in the cap, `0` by default."
+         },
+         "goal": {
+          "type": "integer",
+          "description": "Goal of the leads counted in the cap, `0` by default."
          }
         },
         "required": [
          "way"
         ]
+       },
+       "encoding": {
+        "geo": {
+         "style": "form",
+         "explode": false
+        },
+        "nogeo": {
+         "style": "form",
+         "explode": false
+        }
        }
       },
       "application/json": {
@@ -3614,136 +4519,233 @@
         "properties": {
          "way": {
           "type": "integer",
-          "description": "Required. Numeric ID of the way."
+          "description": "Numeric way ID."
          },
          "user": {
-          "description": "Team workspace only: a member of your team. If the way's flow belongs to another member, you get the `wrong-user` error."
+          "type": "integer",
+          "description": "Team only: ID of the member who owns the flow."
          },
          "name": {
-          "description": "New way name. Cannot be empty."
-         },
-         "site": {
-          "description": "ID of the storage site for the first step, `0` - none."
-         },
-         "url": {
-          "description": "Link of the first step."
+          "type": "string",
+          "description": "New way name."
          },
          "active": {
-          "description": "The way receives traffic, `0` or `1`."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Whether the way is active. With `0`, no traffic is sent to the way."
+         },
+         "site": {
+          "type": "integer",
+          "description": "ID of the storage site, `0` - use the link."
+         },
+         "url": {
+          "type": "string",
+          "description": "Link or file path, you can use macros."
          },
          "method": {
-          "description": "Working method of the first step, values in Create flow."
+          "type": "integer",
+          "description": "Working method for the link."
          },
          "nostore": {
-          "description": "`1` - do not save the clicks of this way, `0` - the flow setting applies."
-         },
-         "pos": {
-          "description": "Way probability in percent, from `1`; `0` - not set. Ways without a probability share the remainder equally."
-         },
-         "prio": {
-          "description": "Priority, `-9` to `9`; the lower the number, the higher the priority. Traffic goes to the available ways with the lowest value. The next value comes into play only when none of them can take the visit."
-         },
-         "wd1": {
-          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
-         },
-         "wd2": {
-          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
-         },
-         "wd3": {
-          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
-         },
-         "wd4": {
-          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
-         },
-         "wd5": {
-          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
-         },
-         "wd6": {
-          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
-         },
-         "wd7": {
-          "description": "The way works on this weekday, `0` or `1`: `wd1` is Monday, `wd7` is Sunday."
-         },
-         "fh": {
-          "description": "Start hour of the working period, `0` to `23`."
-         },
-         "fm": {
-          "description": "Start minute of the working period, `0` to `59`."
-         },
-         "th": {
-          "description": "End hour of the working period, `0` to `23`."
-         },
-         "tm": {
-          "description": "End minute of the working period, `0` to `59`."
-         },
-         "tz": {
-          "description": "Schedule time zone, for example `Europe/Moscow`. An unknown value clears it, and the server time zone applies."
-         },
-         "limit": {
-          "description": "Cap period, see below."
-         },
-         "cap": {
-          "description": "Cap: how many leads the way takes per period."
-         },
-         "goal": {
-          "description": "Goal of the leads counted in the cap, see below."
-         },
-         "status": {
-          "description": "Statuses of the leads counted in the cap, see below."
-         },
-         "nxsite": {
-          "description": "ID of the storage site for the second step, `0` - none."
-         },
-         "nxurl": {
-          "description": "Link of the second step."
-         },
-         "nxmethod": {
-          "description": "Working method of the second step, values in Create flow."
-         },
-         "geo": {
-          "description": "Country codes the way is shown to: a comma-separated string or an array. If the codes include `ww` or `zz`, the list is cleared."
-         },
-         "nogeo": {
-          "description": "Country codes the way is hidden from, in the same format."
-         },
-         "mobile": {
-          "description": "Device filter, see below."
-         },
-         "bots": {
-          "description": "Keep bots off the way, `0` or `1`."
-         },
-         "adid": {
-          "description": "Show the way only to visits with an ad click ID, `0` or `1`."
-         },
-         "filters": {
-          "description": "Blacklist filtering, `0` or `1`."
-         },
-         "lang": {
-          "description": "Browser language filtering, `0` or `1`."
-         },
-         "uwl": {
-          "description": "Words the visit URL must contain, one per line. A line of several comma-separated words matches only if the URL contains all of them."
-         },
-         "ubl": {
-          "description": "Words the visit URL must not contain, in the same format."
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Do not store the clicks of this way in the log. With `0`, the flow setting applies."
          },
          "hide1": {
-          "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value."
+          "type": "string",
+          "description": "Hidden data of the way, used instead of the hidden data of the flow."
          },
          "hide2": {
-          "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value."
+          "type": "string",
+          "description": "Hidden data of the way, used instead of the hidden data of the flow."
          },
          "hide3": {
-          "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value."
+          "type": "string",
+          "description": "Hidden data of the way, used instead of the hidden data of the flow."
          },
          "hide4": {
-          "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value."
+          "type": "string",
+          "description": "Hidden data of the way, used instead of the hidden data of the flow."
          },
          "hide5": {
-          "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value."
+          "type": "string",
+          "description": "Hidden data of the way, used instead of the hidden data of the flow."
          },
          "hide6": {
-          "description": "Hidden data fields of the way. A non-empty value is used instead of the flow's value."
+          "type": "string",
+          "description": "Hidden data of the way, used instead of the hidden data of the flow."
+         },
+         "nxsite": {
+          "type": "integer",
+          "description": "ID of the second-step site, `0` - use the link."
+         },
+         "nxurl": {
+          "type": "string",
+          "description": "Second-step link or file path."
+         },
+         "nxmethod": {
+          "type": "integer",
+          "description": "Working method for the second-step link."
+         },
+         "pos": {
+          "type": "integer",
+          "description": "Probability of showing the way in percent from 1 to 100, `0` - share the remainder among the ways without a set probability."
+         },
+         "prio": {
+          "type": "integer",
+          "description": "Way priority from -9 to 9, `0` by default. Ways with a lower value get traffic first."
+         },
+         "geo": {
+          "type": "array",
+          "items": {},
+          "description": "List of two-letter ISO codes of the countries the way is shown for."
+         },
+         "nogeo": {
+          "type": "array",
+          "items": {},
+          "description": "List of two-letter ISO codes of the countries the way is hidden from."
+         },
+         "mobile": {
+          "type": "integer",
+          "description": "Type of allowed traffic, `0` by default."
+         },
+         "bots": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Exclude bots by browser."
+         },
+         "adid": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Exclude visits without an ad click ID."
+         },
+         "filters": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Exclude visits by blacklists."
+         },
+         "lang": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Exclude visits if the browser language does not match the countries in the `geo` list."
+         },
+         "uwl": {
+          "type": "string",
+          "description": "White list of words in the URL, passed as text, one entry per line. Words separated by commas on one line must all be present in the URL."
+         },
+         "ubl": {
+          "type": "string",
+          "description": "Black list of words in the URL, in the same format as the white list `uwl`."
+         },
+         "wd1": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Whether the way runs on this day of the week, from Monday `wd1` to Sunday `wd7`, `1` by default."
+         },
+         "wd2": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Whether the way runs on this day of the week, from Monday `wd1` to Sunday `wd7`, `1` by default."
+         },
+         "wd3": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Whether the way runs on this day of the week, from Monday `wd1` to Sunday `wd7`, `1` by default."
+         },
+         "wd4": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Whether the way runs on this day of the week, from Monday `wd1` to Sunday `wd7`, `1` by default."
+         },
+         "wd5": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Whether the way runs on this day of the week, from Monday `wd1` to Sunday `wd7`, `1` by default."
+         },
+         "wd6": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Whether the way runs on this day of the week, from Monday `wd1` to Sunday `wd7`, `1` by default."
+         },
+         "wd7": {
+          "type": "integer",
+          "enum": [
+           0,
+           1
+          ],
+          "description": "Whether the way runs on this day of the week, from Monday `wd1` to Sunday `wd7`, `1` by default."
+         },
+         "fh": {
+          "type": "integer",
+          "description": "Start hour (from 0 to 23) and minute (from 0 to 59) of the working period."
+         },
+         "fm": {
+          "type": "integer",
+          "description": "Start hour (from 0 to 23) and minute (from 0 to 59) of the working period."
+         },
+         "th": {
+          "type": "integer",
+          "description": "End hour (from 0 to 23) and minute (from 0 to 59) of the working period."
+         },
+         "tm": {
+          "type": "integer",
+          "description": "End hour (from 0 to 23) and minute (from 0 to 59) of the working period."
+         },
+         "tz": {
+          "type": "string",
+          "description": "Time zone of the schedule and the cap, for example `Europe/Berlin`. The server time zone is used by default."
+         },
+         "limit": {
+          "type": "integer",
+          "description": "Period over which leads are counted, `0` by default."
+         },
+         "cap": {
+          "type": "integer",
+          "description": "Maximum number of leads per period. If a period is selected, specify a value above zero, otherwise the way does not accept traffic."
+         },
+         "status": {
+          "type": "integer",
+          "description": "Status of the leads counted in the cap, `0` by default."
+         },
+         "goal": {
+          "type": "integer",
+          "description": "Goal of the leads counted in the cap, `0` by default."
          }
         },
         "required": [
@@ -3757,16 +4759,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -3784,15 +4786,34 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The changed way, with the fields of a `ways` item from Get flow plus `flow`, the numeric ID of its flow."
+           "description": "Way data after the change. The example shows the main fields."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 679,
+          "name": "Reserve",
+          "active": true,
+          "site": 0,
+          "url": "https://my-reserve.com/offer",
+          "method": 2,
+          "limit": 2,
+          "cap": 50,
+          "status": 3,
+          "geo": [
+           "ru",
+           "kz"
+          ],
+          "flow": 12345
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `wrong-way`, `create`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `wrong-way`, `access-denied`, `wrong-user`, `create`.",
       "content": {
        "application/json": {
         "schema": {
@@ -3807,28 +4828,28 @@
   "/api/flows/del.json": {
    "get": {
     "operationId": "flowsDelGet",
-    "summary": "Delete way",
-    "description": "Deletes a way from its flow; the click and lead statistics of the way stay in the reports. The last way can be deleted too, but a flow without ways gets no traffic.\n\nReference: references/api-flows.md#del",
+    "summary": "Delete a way",
+    "description": "Deletes a way from a flow. A deleted way cannot be restored, but the click and lead statistics stay in the reports. A flow with no ways left does not accept traffic.\n\nReference: references/api-flows.md#del",
     "parameters": [
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      },
      {
       "name": "way",
       "in": "query",
       "required": true,
-      "description": "Required. Numeric ID of the way.",
+      "description": "Numeric way ID.",
       "schema": {
        "type": "integer"
       }
@@ -3836,8 +4857,10 @@
      {
       "name": "user",
       "in": "query",
-      "description": "Team workspace only: a member of your team. If the way's flow belongs to another member, you get the `wrong-user` error.",
-      "schema": {}
+      "description": "Team only: ID of the member who owns the flow.",
+      "schema": {
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -3855,15 +4878,27 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The deleted way as it was: the fields of a `ways` item from Get flow plus `flow`, the numeric ID of its flow."
+           "description": "Data of the deleted way. The example shows the main fields."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 681,
+          "name": "Reserve 2",
+          "active": true,
+          "site": 0,
+          "url": "https://my-reserve.com/offer",
+          "method": 2,
+          "flow": 12345
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `wrong-way`, `create`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `wrong-way`, `access-denied`, `wrong-user`, `create`.",
       "content": {
        "application/json": {
         "schema": {
@@ -3876,8 +4911,8 @@
    },
    "post": {
     "operationId": "flowsDelPost",
-    "summary": "Delete way",
-    "description": "Deletes a way from its flow; the click and lead statistics of the way stay in the reports. The last way can be deleted too, but a flow without ways gets no traffic.\n\nReference: references/api-flows.md#del",
+    "summary": "Delete a way",
+    "description": "Deletes a way from a flow. A deleted way cannot be restored, but the click and lead statistics stay in the reports. A flow with no ways left does not accept traffic.\n\nReference: references/api-flows.md#del",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -3886,10 +4921,11 @@
         "properties": {
          "way": {
           "type": "integer",
-          "description": "Required. Numeric ID of the way."
+          "description": "Numeric way ID."
          },
          "user": {
-          "description": "Team workspace only: a member of your team. If the way's flow belongs to another member, you get the `wrong-user` error."
+          "type": "integer",
+          "description": "Team only: ID of the member who owns the flow."
          }
         },
         "required": [
@@ -3903,10 +4939,11 @@
         "properties": {
          "way": {
           "type": "integer",
-          "description": "Required. Numeric ID of the way."
+          "description": "Numeric way ID."
          },
          "user": {
-          "description": "Team workspace only: a member of your team. If the way's flow belongs to another member, you get the `wrong-user` error."
+          "type": "integer",
+          "description": "Team only: ID of the member who owns the flow."
          }
         },
         "required": [
@@ -3920,16 +4957,16 @@
      {
       "name": "scope",
       "in": "query",
+      "description": "Workspace: `user` - your own data; `gang` - your team's data (team leads); `admin` - the whole tracker (administrators). See references/api.md#scope.",
       "schema": {
        "type": "string",
-       "default": "user",
-       "examples": [
+       "enum": [
         "user",
         "gang",
         "admin"
-       ]
-      },
-      "description": "Workspace, see references/api.md#scope."
+       ],
+       "default": "user"
+      }
      }
     ],
     "responses": {
@@ -3947,15 +4984,27 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "The deleted way as it was: the fields of a `ways` item from Get flow plus `flow`, the numeric ID of its flow."
+           "description": "Data of the deleted way. The example shows the main fields."
           }
+         }
+        },
+        "example": {
+         "status": "ok",
+         "data": {
+          "id": 681,
+          "name": "Reserve 2",
+          "active": true,
+          "site": 0,
+          "url": "https://my-reserve.com/offer",
+          "method": 2,
+          "flow": 12345
          }
         }
        }
       }
      },
      "default": {
-      "description": "An error. Error codes: `scope`, `unpaid`, `no-id`, `bad-id`, `access-denied`, `wrong-user`, `wrong-way`, `create`.",
+      "description": "An error. Error codes: `no-id`, `bad-id`, `wrong-way`, `access-denied`, `wrong-user`, `create`.",
       "content": {
        "application/json": {
         "schema": {
