@@ -3109,7 +3109,7 @@
       }
      },
      "default": {
-      "description": "An error.",
+      "description": "An error. Error codes: `bad-ip`.",
       "content": {
        "application/json": {
         "schema": {
@@ -3296,7 +3296,7 @@
       }
      },
      "default": {
-      "description": "An error.",
+      "description": "An error. Error codes: `bad-ip`.",
       "content": {
        "application/json": {
         "schema": {

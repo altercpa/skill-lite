@@ -383,6 +383,13 @@ Inside `data`, each visit is an object with these fields:
 
 Once the storage period of the visit data ends, `ua` becomes an empty string, and `ips` and `headers` become empty arrays.
 
+<a id="log-errors"></a>
+### Errors
+
+| Code | What happened |
+|---|---|
+| `bad-ip` | Invalid IP address. |
+
 <a id="stats"></a>
 ## filter/stats - Visit statistics
 
