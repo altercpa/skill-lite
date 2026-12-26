@@ -53,7 +53,7 @@ You can specify either a symbolic or numeric event ID. Required fields are `even
 https://click.domain.com/a1b2c3d4e5f6?event={click}&ev=pageview
 ```
 
-Instead of `https://click.domain.com/a1b2c3d4e5f6`, you should use your flow link. Not the postback, but the actual flow link, the one you're sending traffic. You can use the tracker's standard domain, or any parked domain. And it must be the very flow the click came through: an event sent to the link of another flow is not counted. The click must also be stored: if it was not written to the log (the "Storing clicks" flow setting or the "Don't store clicks for this way in the log" way checkbox), the event is not counted, and the request itself works as an ordinary visit to the flow link.
+Instead of `https://click.domain.com/a1b2c3d4e5f6`, you should use your flow link. Not the postback, but the actual flow link, the one you're sending traffic. You can use the tracker's standard domain, or any parked domain. And it must be the very flow the click came through: an event sent to the link of another flow is not counted. The click must also be stored: if it was not written to the log (the "Storing clicks" flow setting or the "Don't store clicks for this way in the log" way checkbox), the event is not counted, and the request does nothing else: no redirect and no new click.
 
 > [!NOTE]
 > If you plan to track events via a postback, for example, counting mobile app installs, pass the flow ID to one of the target site's tags. For example: `subid={click}&source={flow}`. This way, you can use a link like `http://domain/{source}?event={subid}&ev=install` with all flows at once.

@@ -339,7 +339,7 @@ An event is a small mark on a click, for example a page view or a scroll. For ho
 | `dup` | Allow the same event to be recorded again for this click. Pass `1`. |
 
 > [!WARNING]
-> **Important!** Always pass `event` together with `ev` or `ei`. Without them, or if the ID belongs to a click that is not stored (it starts with `x`), the request is treated as an ordinary visit, and the tracker records a new click.
+> **Important!** Always pass `event` together with `ev` or `ei`. Without them the request is treated as an ordinary visit, and the tracker records a new click. With the ID of a click that is not stored (it starts with `x`), or with `bot`, the request returns the `bad-click` error and does nothing else.
 
 Example of the `QUERY_STRING` field:
 
