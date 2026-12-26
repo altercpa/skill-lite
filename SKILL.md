@@ -312,7 +312,7 @@ How the tracker behaves: what a setting does, why traffic went where it did. Pag
 | `docs/en/method.md` | Which working method a way or trafficback uses: 302/301/meta/JS redirects, iframe, curl, local file, stored site, error or blank page, replacement macros ({next}, {local}). |
 | `docs/en/domain.md` | Parking own domains: DNS A/AAAA records, Cloudflare modes, status and SSL, where to park, gluing a domain to a flow's main page, expiry alerts. |
 | `docs/en/postback.md` | Incoming server-side postbacks (network to tracker): integration templates, query parameters, custom status mapping, meaning of hold, leads by flow ID without click ID, error log. |
-| `docs/en/team.md` | Arbitration teams: joining or creating one, leader access to members' clicks, leads, flows and spend, data before joining or after leaving, shared blacklists, storage, API. |
+| `docs/en/team.md` | Teamwork: joining or creating a team, what a team lead and a member may see and do, team statistics, flows, domains, site storage, spend import, filter campaigns, blacklists, add-on modules, team postback and API; the tracker with AlterCPA Cloud through Offio. |
 | `docs/en/sites.md` | Own site storage: installing it, uploading ZIP sites, white screen or 403 after upload, adding {click} and {next} to pages, mirroring a site, changing keys. |
 | `docs/en/server.md` | Choosing a VPS: server size by daily clicks, supported OS, hosting provider pros and cons (Inferno, Hetzner, BulletProof, Timeweb). |
 | `docs/en/filter.md` | Filtering inside a flow or way: bot, blacklist, country, language, ad click ID checks, trafficback for blocked visits, attaching a filter campaign to a flow. |

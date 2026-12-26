@@ -50,7 +50,7 @@ After adding an item to the blacklist, it immediately starts working.
 <a id="team"></a>
 ## Teamwork
 
-When working as part of an arbitration team, you can use shared team blacklists. By default, only team leads have access to edit them, but you can enable shared access for the entire team in the settings.
+When working as part of a media buying team, you can use shared team blacklists. In a team created by a user, all members can edit them by default; in a team created by the administrator, only team leads can, until shared access for the entire team is enabled in the settings.
 
 Active team lists are available for selection by all team members. Default lists are automatically activated for the entire team, just like system lists.
 
