@@ -138,7 +138,7 @@ curl 'https://domain.com/api/blacklist/avail.json?id={token}' \
   "data": {
     "3": {
       "id": 3,
-      "name": "AlterCPA Lite IPv4",
+      "name": "AlterCPA One IPv4",
       "type": 1,
       "role": "feed",
       "default": true,

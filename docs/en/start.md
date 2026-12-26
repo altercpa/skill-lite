@@ -74,8 +74,9 @@ You can specify additional campaign settings that may not match our vision of pe
 
 There are a number of system filters available to you that you can use on your sites.
 
-- **AlterCPA Lite** of types **IPv4**, **IPv6** and **Net** - static blacklists of addresses of proxy servers and suspicious providers. They are generated several times per hour based on scanning of World Wide Web addresses and blacklists from our suppliers.
-- **Smart** of types **IPv4**, **IPv6** and **Net** - smart blacklists, which are automatically generated in real time based on incoming traffic from all sites of the service.
+- **AlterCPA One** of types **IPv4**, **IPv6** and **Net** - static blacklists of addresses of proxy servers and suspicious providers. They are generated several times per hour based on scanning of World Wide Web addresses and blacklists from our suppliers.
+- **AlterCPA VPN** of types **IPv4**, **IPv6** and **Net** - blacklists of VPN service addresses.
+- **AlterCPA Smart** of types **IPv4**, **IPv6** and **Net** - smart blacklists, which are filled in real time based on incoming traffic.
 
 For optimal protection of your site from spurious traffic, we recommend using the default filters, that is, do not configure the "Filters" field at all.
 
