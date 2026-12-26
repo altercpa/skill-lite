@@ -324,7 +324,7 @@ The response and errors are the same as for [Register a lead by pixel](#track-px
 
 The second step is used for the "prelanding - landing" pair: the visitor goes on to the landing page without a new click being created. To open the second step, send an ordinary request [by flow code](#track-tds) or [by domain](#track-dom) and pass the `next` parameter with the click ID in `QUERY_STRING`. The `{next}` and `{local}` [macros](#macros) contain a ready-made link with this parameter.
 
-The tracker runs the visit through the filters again, marks the move to the second step on the click and returns the address and method from the second step settings. The response is the same as on the first step, but without the `way` field and the `{user}` macro. If the click is not found or belongs to another flow, the visitor goes to the trafficback.
+The tracker runs the visit through the filters again, marks the move to the second step on the click and returns the address and method from the second step settings. The response is the same as on the first step, but without the `way` field. If the click is not found or belongs to another flow, the visitor goes to the trafficback.
 
 <a id="events"></a>
 ## Events
