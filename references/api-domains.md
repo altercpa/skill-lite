@@ -24,7 +24,7 @@ The token, request format, errors and workspaces are described in [API interface
 ## Good to know
 
 - You can specify a domain by its numeric ID in the `uid` field or by its name in the `url` field. A confirmation file can be specified only by its numeric ID in the `fid` field.
-- You can pass a domain name with the protocol and path: the tracker removes them itself. The `www` subdomain is not used and is removed as well.
+- You can pass a domain name with the protocol and path: the tracker removes them itself. The leading `www` is removed as well.
 - Domains with national characters are stored in two forms: `bücher.example` in the `url` field and `xn--bcher-kva.example` in the `addr` field.
 - A domain belongs to either a user or a team. The team address gives access only to team domains, not to the personal domains of members.
 
@@ -664,7 +664,7 @@ curl 'https://domain.com/api/domains/remove.json?id={token}' \
 - Team: `https://domain.com/api/domains/dns.json?id={token}&scope=gang`
 - Administrator: `https://domain.com/api/domains/dns.json?id={token}&scope=admin`
 
-Returns the parking IP addresses and the DNS records to create for a domain at your registrar or in CloudFlare. The records are the same for all your domains, so you do not need to specify a domain.
+Returns the parking IP addresses and the DNS records to create for a domain at your registrar or in Cloudflare. The records are the same for all your domains, so you do not need to specify a domain.
 
 The addresses depend on [where you park your domains](../docs/en/domain.md#ip): the site storage, PrivateFlare nodes or the central tracker server. Team settings take priority over your personal ones.
 

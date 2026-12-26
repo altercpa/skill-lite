@@ -113,7 +113,7 @@ Easy to mix up:
 | `domains/confirm` | GET/POST | Create a confirmation file | Creates a confirmation file at the root of a domain. |
 | `domains/change` | GET/POST | Change a confirmation file | Changes the name and contents of an existing confirmation file. |
 | `domains/remove` | GET/POST | Delete a confirmation file | Deletes one confirmation file. |
-| `domains/dns` | GET/POST | DNS records for a domain | Returns the parking IP addresses and the DNS records to create for a domain at your registrar or in CloudFlare. |
+| `domains/dns` | GET/POST | DNS records for a domain | Returns the parking IP addresses and the DNS records to create for a domain at your registrar or in Cloudflare. |
 
 ### Click API: `references/api-click.md`
 
@@ -310,7 +310,7 @@ How the tracker behaves: what a setting does, why traffic went where it did. Pag
 | `docs/en/flows.md` | Flow setup overview: creating or cloning a flow, per-way settings (geo, probability, device, pause), next step, link versus local file, URL macros such as {click}. |
 | `docs/en/split.md` | Choosing between ways: probabilities, lead caps per period and status, work schedule and time zone, multi-armed bandit optimization, best-option share, new way on every visit. |
 | `docs/en/method.md` | Which working method a way or trafficback uses: 302/301/meta/JS redirects, iframe, curl, local file, stored site, error or blank page, replacement macros ({next}, {local}). |
-| `docs/en/domain.md` | Parking own domains: DNS A/AAAA records, Cloudflare modes, status and SSL, where to park, gluing a domain to a flow's main page, expiry alerts. |
+| `docs/en/domain.md` | Parking own domains: DNS A/AAAA records, Cloudflare modes, status and SSL, where to park, gluing a domain to a flow's main page, domain verification files, bulk actions, expiry and status alerts, automatic removal of broken domains, team domains. |
 | `docs/en/postback.md` | Incoming server-side postbacks (network to tracker): integration templates, query parameters, custom status mapping, meaning of hold, leads by flow ID without click ID, error log. |
 | `docs/en/team.md` | Teamwork: joining or creating a team, what a team lead and a member may see and do, team statistics, flows, domains, site storage, spend import, filter campaigns, blacklists, add-on modules, team postback and API; the tracker with AlterCPA Cloud through Offio. |
 | `docs/en/sites.md` | Own site storage: installing it, uploading ZIP sites, white screen or 403 after upload, adding {click} and {next} to pages, mirroring a site, changing keys. |

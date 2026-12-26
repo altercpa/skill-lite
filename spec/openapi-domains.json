@@ -1999,7 +1999,7 @@
    "get": {
     "operationId": "domainsDnsGet",
     "summary": "DNS records for a domain",
-    "description": "Returns the parking IP addresses and the DNS records to create for a domain at your registrar or in CloudFlare. The records are the same for all your domains, so you do not need to specify a domain.\n\nReference: references/api-domains.md#dns",
+    "description": "Returns the parking IP addresses and the DNS records to create for a domain at your registrar or in Cloudflare. The records are the same for all your domains, so you do not need to specify a domain.\n\nReference: references/api-domains.md#dns",
     "parameters": [
      {
       "name": "scope",
@@ -2082,7 +2082,7 @@
    "post": {
     "operationId": "domainsDnsPost",
     "summary": "DNS records for a domain",
-    "description": "Returns the parking IP addresses and the DNS records to create for a domain at your registrar or in CloudFlare. The records are the same for all your domains, so you do not need to specify a domain.\n\nReference: references/api-domains.md#dns",
+    "description": "Returns the parking IP addresses and the DNS records to create for a domain at your registrar or in Cloudflare. The records are the same for all your domains, so you do not need to specify a domain.\n\nReference: references/api-domains.md#dns",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {

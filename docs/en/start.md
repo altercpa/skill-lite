@@ -62,7 +62,7 @@ You can specify additional site settings that may not match our vision of perfec
 - **Operating systems** - list of OS from which traffic is allowed. If the OS is not recognized, it is always blocked.
 - **Browsers** - list of browsers from which traffic is allowed. If the browser is not recognized, it is always blocked.
 - **Ignore request domain** - may come in handy if you use the same site to work with multiple domains or via API without taking into account the real domain.
-- **Check primary IP only** - the filter will only analyze the main IP address and will not accidentally block your front server or CloudFlare.
+- **Check primary IP only** - the filter will only analyze the main IP address and will not accidentally block your front server or Cloudflare.
 - **Check the language** - the filter will check the title of the user's language and compare it with the languages from the list of valid countries. Allows you to weed out the majority of intruders.
 - **Check ad click** - the filter will check for the presence of an ad click identifier of popular networks in the request. It is the presence of parameters that is checked, not their correctness. Examples of parameters: `fbclid`, `adclid`, `gclid`, `wbraid`, `gbraid`, `msclkid` and others.
 - **Filters** - better leave this field blank. You can limit the list of used filters by which traffic will be checked. If no filter is specified, then filtering will be performed on all blacklists available to you. This is the best option for most situations.
