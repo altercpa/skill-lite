@@ -98,7 +98,7 @@ The `stats` field is an object with the metrics. The conversion rate, EPC and ap
 | --- | --- |
 | `cr` | Conversion rate: the ratio of valid leads to unique clicks, in percent. |
 | `epc` | EPC: the ratio of earnings to unique clicks. |
-| `appr` | Approval rate: the ratio of approved leads to valid leads, in percent. |
+| `appr` | Approval rate: the ratio of approved leads and leads on hold to valid leads, in percent. |
 | `money` | All-time earnings. |
 
 The `postback` field is an object with the postback links, where an empty field contains `false`:
@@ -173,7 +173,7 @@ Way metrics are calculated in the same way as [flow metrics](#flow). Fractional 
 | --- | --- |
 | `cr` | Conversion rate: the ratio of valid leads to unique clicks, in percent. |
 | `epc` | EPC: the ratio of earnings to unique clicks. |
-| `appr` | Approval rate: the ratio of approved leads to valid leads, in percent. |
+| `appr` | Approval rate: the ratio of approved leads and leads on hold to valid leads, in percent. |
 | `money` | All-time earnings. |
 | `crg` | Conversion rate by country, where the key is the country code. |
 | `epcg` | EPC by country, where the key is the country code. |

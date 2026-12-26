@@ -5,7 +5,7 @@ You can track arbitrary small events on your websites without creating new leads
 <a id="setup"></a>
 ## Setting up events
 
-Events can be configured in the "Statistics" and "Analytics" sections. Go to one of these sections and click on the "Event" (two lines) button above the table.
+Events can be configured in the "Statistics" and "Analytics" sections. Go to one of these sections and click on the two-lines button with the "Event settings" hint above the table.
 
 ![Setting up events](img/event.png)
 
@@ -29,8 +29,8 @@ The following fields are used in the event statistics:
 - DR: bounce rate of unique clicks.
 - CRt: conversion rate of all clicks to the event.
 - DRt: bounce rate of all clicks.
-- CRn: conversion rate of clicks to the event to the next step.
-- DRn: bounce rate of clicks to the next step.
+- CRn: conversion rate to the event among next-step transitions.
+- DRn: bounce rate among next-step transitions.
 
 <a id="send"></a>
 ## How do I send an event?
@@ -40,7 +40,7 @@ To create an event, you need to send a GET request to your flow link and specify
 - `event` - the click ID for which the event should be sent, usually `{click}`.
 - `ei` - the numeric event ID.
 - `ev` - the symbolic event ID.
-- `dup=1` - allow creating duplicates of an event for a single click.
+- `dup=1` - allow creating duplicates of an event for a single click; without it a repeat of the same event for the same click is not counted.
 
 You can specify either a symbolic or numeric event ID. Required fields are `event+ev` or `event+ei`, respectively.
 
@@ -53,7 +53,7 @@ You can specify either a symbolic or numeric event ID. Required fields are `even
 https://click.domain.com/a1b2c3d4e5f6?event={click}&ev=pageview
 ```
 
-Instead of `https://click.domain.com/a1b2c3d4e5f6`, you should use your flow link. Not the postback, but the actual flow link, the one you're sending traffic. You can use the tracker's standard domain, or any parked domain.
+Instead of `https://click.domain.com/a1b2c3d4e5f6`, you should use your flow link. Not the postback, but the actual flow link, the one you're sending traffic. You can use the tracker's standard domain, or any parked domain. And it must be the very flow the click came through: an event sent to the link of another flow is not counted. The click must also be stored: if it was not written to the log (the "Storing clicks" flow setting or the "Don't store clicks for this way in the log" way checkbox), the event is not counted, and the request itself works as an ordinary visit to the flow link.
 
 > [!NOTE]
 > If you plan to track events via a postback, for example, counting mobile app installs, pass the flow ID to one of the target site's tags. For example: `subid={click}&source={flow}`. This way, you can use a link like `http://domain/{source}?event={subid}&ev=install` with all flows at once.
@@ -61,7 +61,7 @@ Instead of `https://click.domain.com/a1b2c3d4e5f6`, you should use your flow lin
 <a id="scenarios"></a>
 ## Popular scenarios
 
-The most common use case for custom events is to analyze teaser traffic for bots. In this case, we track three events: `pageview` for the visit time, `scroll` for page scrolling, and `click` for a click somewhere on the page. This code must be added to your site's storage, it won't work on third-party sites.
+The most common use case for custom events is to analyze teaser traffic for bots. In this case, we track three events: `pageview` for the visit time, `scroll` for page scrolling, and `click` for a click somewhere on the page. This code must be added to your sites in the storage, it won't work on third-party sites.
 
 <a id="pageview"></a>
 ### Pageview and bounce rate

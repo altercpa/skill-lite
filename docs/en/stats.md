@@ -23,7 +23,7 @@ All leads are organized in a table that shows the following information:
 - Data about the lead source: domain, subid, UTM tags.
 - Internal data of the lead: name, phone, email, comment.
 
-You can choose the visibility of columns in the table by clicking the gear button. Regardless of which columns you have selected in your report, when you download a file in Excel, it will contain all the available data.
+You can choose the visibility of columns in the table by clicking the gear button. Regardless of which columns you have selected in your report, when you download a file in Excel, it will contain all the available data except the way, the UID and the additional lead fields.
 
 > [!WARNING]
 > **Important!** The `hold` status in our tracker **is not a pending status**. This is a delayed confirmation - leads that are confirmed but not yet paid. It is involved in the calculation of approval and EPC. Don't use it as pending status.
@@ -52,7 +52,7 @@ The statistics report is generated according to one of the selected parameters:
 - **Lead Sender**: Device, OS, Browser.
 - **Tags**: Domain, SubID, UTM Source, UTM Content, UTM Term, UTM Medium.
 
-You can choose the period for displaying the report on the selected parameter and the currency in which the amounts will be displayed. The funnel button opens a list of advanced filters: flows, geo, sites, tags, devices, filters. The graph for the selected indicator is hidden by default, to open it, click on the "Show" button at the top of the table.
+You can choose the period for displaying the report on the selected parameter and the currency in which the amounts will be displayed. The funnel button opens a list of advanced filters: flows, geo, sites, tags, devices, filters. The graph for the selected indicator is hidden by default, to open it, click on the "The graph is hidden, press here to show" line at the top of the table.
 
 > [!WARNING]
 > **Important!** The `hold` status in our tracker **is not a pending status**. This is a delayed confirmation - leads that are confirmed but not yet paid. It is involved in the calculation of approval and EPC. Don't use it as pending status.
@@ -90,7 +90,7 @@ The analytics section is an alternative way to display click statistics. It allo
 
 ![Click analytics](img/anal.png)
 
-Move the tags with the mouse in the order you need and click on the check mark. A hierarchical report will be built for the specified tag sequence. Click on the plus sign in the statistics line to expand it further. If a filter is specified for any of the tags, it will be skipped in the hierarchy.
+Move the tags with the mouse in the order you need and click on the "Show" button. A hierarchical report will be built for the specified tag sequence. Click on the plus sign in the statistics line to expand it further. If a filter is specified for any of the tags, it will be skipped in the hierarchy.
 
 <a id="goals"></a>
 ## Setting goals
@@ -102,7 +102,7 @@ When working with statistics, you can enable goal support. Goals will allow you 
 <a id="log"></a>
 ## Clicks log
 
-All visits that the tracker records are saved in the tracker's "Clicks" log.
+Recent visits that the tracker records are saved in the tracker's "Clicks" log.
 
 ![Clicks log](img/click.png)
 
@@ -118,11 +118,11 @@ The clicks are organized into a table that shows the following information:
 - Click price, if it was received during the visit or via the API.
 - Data about the source of the click: domain, subid, UTM tags.
 
-You can select the visibility of columns in the table using the gear button. Regardless of which columns you select in your report, when you download the file to Excel, it will contain all the available data.
+You can select the visibility of columns in the table using the gear button. Regardless of which columns you select in your report, when you download the file to Excel, it will contain all the available data except the way.
 
 By the `[i]` button, you can view additional information about the click:
 
 - Advertising click ID and additional fields.
 - User-Agent and its derived browser and operating system.
 
-Search for clicks is carried out by filtering status and the date of click creation. To search for clicks by other criteria, click on the funnel button and an advanced search form will open in front of you. It contains: flow, geo, site, goal, domain, tags, IP, click ID and devices.
+Search for clicks is carried out by filtering status and the date of click creation. To search for clicks by other criteria, click on the funnel button and an advanced search form will open in front of you. It contains: flow, geo, site, domain, tags, IP, click ID and devices.

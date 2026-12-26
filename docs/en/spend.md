@@ -19,7 +19,7 @@ You can use all these methods simultaneously for different sources. But be sure 
 ![Spend download](img/cpc.png)
 
 > [!WARNING]
-> **Extremely important!** Expense loading will not work on its own, it requires special link setup. You must send the identifier of the creative, ad or ad set for which you will load statistics in the future to one of the UTM tags. Otherwise, we simply will not be able to match your clicks with financial loads.
+> **Extremely important!** Expense loading will not work on its own, it requires special link setup. You must send the identifier of the creative, ad or ad set for which you will load statistics in the future to one of the UTM tags, SubID or the Customer tag. Otherwise, we simply will not be able to match your clicks with financial loads.
 
 <a id="auto"></a>
 ## Automatic import
@@ -31,7 +31,7 @@ All methods for loading expenses have some common settings that are the same for
 - **Spend downloading is enabled** - activates the download schedule.
 - **Name** - used for ease of search.
 - **Access settings** - API keys, logins and passwords that are necessary for downloading to work are different for each service.
-- **Check schedule** - from hourly to check every three days. The general recommendation is to check twice a day.
+- **Check schedule** - from hourly to check every three days. The general recommendation is to check three times a day.
 - **Upload period** - the time for which data is retrieved. The best option is to upload for yesterday and today.
 - **Filter by source** - will apply price tags only to the selected `utm_source`, which is convenient for separating traffic sources.
 - **Binding a tag to a parameter** - allows you to specify which UTM tag you are sending the desired parameter to and what parameter it is. For example, this could be the ad ID in the `utm_content` tag.
@@ -40,7 +40,7 @@ As usual, all the loaders are configured in the same way:
 
 1. Create a loader of the advertising network you need.
 2. Specify the API key of this network.
-3. Select to download twice a day for yesterday and today.
+3. Select to download three times a day for yesterday and today.
 4. Specify the `utm_source` label with which you are loading from this source.
 5. Specify `utm_content` as the main tag and send your creative ID to it.
 
@@ -59,7 +59,7 @@ It is recommended to use this approach when working with redirects. In other cas
 <a id="manual"></a>
 ## Manual loading
 
-You can enter spend for a period manually. To do this, in the "Spend" section, go to the "Manual import" tab and fill out the form.
+You can enter spend for a period manually. To do this, in the "Spend" section, click the "Manual import" button and fill out the form.
 
 Indicate spends using one of the methods - total amount or price per click.
 
@@ -85,7 +85,7 @@ APIs implement the same mechanism as manual import of click prices. You can load
 <a id="example"></a>
 ## Setup recommendations
 
-In this section, we have collected recommendations for connecting to various advertising sources. For Facebook use [Dolphin](#dolphin) or [FBtool](#fbtool).
+In this section, we have collected recommendations for connecting to various advertising sources. For Facebook use [Dolphin](#dolphin), [FBtool](#fbtool) or [direct download](#facebook).
 
 <a id="adpartner"></a>
 ### AdPartner
@@ -143,7 +143,7 @@ To download statistics, use `utm_content`, which should be specified like this:
 
 - **Working method**: automated download.
 - **Recommended check term**: yesterday and today.
-- **Recommended check period**: twice a day.
+- **Recommended check period**: three times a day.
 
 To integrate with FBtool, provide your API key. You can specify a list of account IDs for which you want to display statistics. Accounts are indicated separated by commas. If accounts are not specified, statistics are downloaded for all accounts.
 
@@ -158,7 +158,7 @@ To download statistics, use `utm_content`, which should be specified like this:
 
 - **Working method**: automated download.
 - **Recommended check term**: yesterday and today.
-- **Recommended check period**: twice a day.
+- **Recommended check period**: three times a day.
 
 To integrate with Facebook directly, provide your API token. Register on developers.facebook.com, create an application like Other - Business. After creation, go to the Marketing API, in the Tools section, check all the boxes and click Get Token. It is recommended to specify a proxy for downloading data.
 
@@ -173,7 +173,7 @@ To download statistics, use `utm_content`, which should be specified like this:
 
 - **Working method**: automated download.
 - **Recommended check term**: yesterday and today.
-- **Recommended check period**: twice a day.
+- **Recommended check period**: three times a day.
 
 To integrate with MGid, enter your username (email) and password. In the UTM tag field, select which tag you are passing the advertising campaign ID to.
 

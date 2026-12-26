@@ -5,7 +5,7 @@ You can send postback requests to third-party services when leads change. This i
 <a id="auto"></a>
 ## Automatic setup by template
 
-You don't have to fill in all the tags yourself. In the "Tags" section, click "Configure traffic source", select the desired option and click "Save". Sometimes, we will ask you for a couple of parameters:
+You don't have to fill in all the tags yourself. In the "Tags" section, click "Setup traffic source", select the desired option and click "Save". Sometimes, we will ask you for a couple of parameters:
 
 - **Token** - required for sending optimization postbacks. Most often, you can find it in your personal account or extract it from a postback sample.
 - **Domain** - in some cases, in addition to the token, the domain for the postback also changes. Extracted from the postback sample, only the domain itself is specified, not the link.
@@ -24,15 +24,15 @@ In the flow settings, you can specify tags and macros to track traffic. The foll
 - Tag **UTM Content** and its parameter `utm_content`.
 - Tag **UTM Term** and its parameter `utm_term`.
 - Tag **UTM Medium** and its parameter `utm_medium`.
-- The click price in the `cpc` parameter and its currency in the `currency` parameter.
+- The click price in the `cpc` parameter and its currency in the `cur` parameter.
 
-Statistics are generated only for these six tags. Other parameters and tags are ignored when recording a visit and do not participate in the creation of statistics. It makes no sense to use some `sub1` or `s2`, we will ignore them.
+Statistics are generated only for these six tags, the domain and the Customer tag (`customer` or `utm_user`). Other parameters and tags do not participate in the creation of statistics. It makes no sense to use some `sub1` or `s2`, we will ignore them.
 
 ![Tags and postbacks](img/tags.png)
 
 You can also use additional parameters that are not used in statistics, but can be used in postbacks, for example, to optimize mobile applications or ad networks:
 
-- Ad click ID from parameters: `fbclid`, `gclid`, `adclid`, `clid`, `adid`.
+- Ad click ID from parameters: `fbclid`, `gclid`, `gbraid`, `wbraid`, `adclid`, `adsclid`, `rb_clickid`, `clid`, `ttclid`, `ttlid`, `twclid`, `msclkid`, `yclid`, `bbg`, `external_id`, `adid`, `unique_id`, `uid`.
 - Custom data #1 from parameters `data1` or `d1`.
 - Custom data #2 from parameters `data2` or `d2`.
 - Custom data #3 from parameters `data3` or `d3`.
@@ -45,7 +45,7 @@ You can also use additional parameters that are not used in statistics, but can 
 You have several options for setting up postbacks within a flow:
 
 - **Global postback**: fires every time there is any change to the lead, including the creation of the lead and changes to any parameters. Works in conjunction with other postbacks, does not replace them.
-- **New lead**: triggers only when a lead is created, regardless of the status and goal of this lead.
+- **New lead**: triggers when a lead is created, regardless of the status and goal of this lead, and also when a lead returns to the new status.
 - **Lead moved to hold, approved, rejected, marked as trash**: triggered only when the lead status is changed to selected, but not when a lead is created in this status.
 
 <a id="macros"></a>
@@ -75,7 +75,7 @@ Data is inserted into the postback using macros in curly braces:
 - `{data4}` - custom data field 4.
 - `{data5}` - custom data field 5.
 - `{status}` - standard lead status (`new`, `hold`, `approve`, `cancel`, `trash`).
-- `{custom}` - initial text status of the lead.
+- `{custom}` - original text status of the lead.
 - `{goal}` - character identifier of the goal.
 - `{name}` - customer's name.
 - `{phone}` - customer's phone number.

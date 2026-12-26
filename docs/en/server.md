@@ -7,7 +7,7 @@ You can use any VPS on any virtualization system. System requirements depend on 
 - **10000-50000 clicks** per day (hard work) - server with 4-8 GB RAM and 4 cores, from $20 per month.
 - **From 50000 clicks** per day (affiliate networks) - multiple servers recommended.
 
-**Supported OS:** Debian 11 for PHP 7.4, Debian 12 for PHP 8.2, Debian 13 for PHP 8.4.
+**Supported OS:** Debian 13 with PHP 8.4.
 
 <a id="inferno"></a>
 ## Inferno
@@ -59,6 +59,6 @@ A good average player with uptime in the "how lucky" format and not the most ade
 
 **Pros**: registers for any fictitious person, low price tags.
 
-**Cons**: when bullying, they first kill the server and only then go to deal with it.
+**Cons**: on abuse complaints, they first kill the server and only then go to deal with it.
 
 [Go and buy it](https://timeweb.com/ru/services/vds/?i=65773)

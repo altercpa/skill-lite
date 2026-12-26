@@ -10,7 +10,7 @@ There are a number of system filters available to you that you can use on your s
 - **AlterCPA Lite** of types **IPv4**, **IPv6** and **Net** - static blacklists of addresses of proxy servers and suspicious providers. They are generated several times per hour based on scanning of World Wide Web addresses and blacklists from our suppliers.
 - **Smart** of types **IPv4**, **IPv6** and **Net** - smart blacklists, which are automatically generated in real time based on incoming traffic from all sites of the service.
 
-For optimal protection of your site from spurious traffic, we recommend using all available filters, that is, do not configure the "Filters" field at all.
+For optimal protection of your site from spurious traffic, we recommend using the default filters, that is, do not configure the "Filters" field at all.
 
 <a id="personal"></a>
 ## Personal blacklists
@@ -22,12 +22,12 @@ You can create your own blacklists in the "My filters" section. To create a new 
 - **IPv6 addresses** - used to block IPv6 subnets and addresses.
 - **Headers** - used to block stop words in request headers.
 
-Blacklists are divided by type to improve performance. You cannot add an IPv6 address to a classic IPv4 list. After creating a list, you need to fill it in and activate it:
+Blacklists are divided by type to improve performance. You cannot add an IPv6 address to a classic IPv4 list. A new list is active right away, so you only need to fill it in and set it up:
 
 - **Status: active or hidden** - determines whether the list will be available for use at all. Hidden lists are not displayed in the filter selection field.
 - **Default** - the list will be automatically active in all campaigns that do not have any filters selected. Default lists are also active in the tracker.
 
-Most often, you will need lists with both checkboxes - active and default. Do not forget to enable them.
+Most often, you will need lists with both checkboxes - active and default. The first one is on from the start, do not forget to enable the second.
 
 After creating a blacklist, you need to fill it with addresses. Open the blacklist by name or by clicking the "View" button. Above the table there will be a form for adding a new element:
 
@@ -40,7 +40,8 @@ Header blacklists have slightly different fields than address lists:
 - **Text** - the keyword by which blocking is performed. If the selected header contains this word, the visit will be blocked. Can be a regular expression.
 - **Header** - select from the drop-down list which header we should check.
 - **Comment** - used for convenience, just like the mark in the address list.
-- **Magic checkbox without signatures** - check it so that blocking works in regular expression mode, and not by exact match.
+- **RegExp checkbox** - check it so that blocking works in regular expression mode (with delimiters, for example `/facebook/i`). Without it the text is searched for as a part of the header, case-insensitive.
+- **WL checkbox** (white list) - the rule works the other way round: the visit is blocked if the header does not match the text or is not sent at all.
 
 After adding an item to the blacklist, it immediately starts working.
 
@@ -72,7 +73,7 @@ You can export and import black lists in CSV format. File encoding - UTF-8, sepa
 <a id="ipv4"></a>
 ### IPv4 addresses
 
-The line of this list contains two fields: IP address and comment identifier.
+The line of this list contains the IP address, comment identifier and expiry time of the entry. The expiry time goes last as a Unix timestamp; you can omit it or set `0` for an entry that never expires.
 
 ```
 12.34.56.78,2
@@ -81,7 +82,7 @@ The line of this list contains two fields: IP address and comment identifier.
 <a id="ipv4net"></a>
 ### IPv4 subnets
 
-The line of this list contains three fields: IP address, subnet capacity and comment identifier.
+The line of this list contains the IP address, subnet capacity, comment identifier and, optionally, the expiry time.
 
 ```
 12.34.56.0,24,3
@@ -90,7 +91,7 @@ The line of this list contains three fields: IP address, subnet capacity and com
 <a id="ipv6"></a>
 ### IPv6 addresses and subnets
 
-All IPv6 addresses are added as subnets. It is recommended to use subnet / 64. The address may be indicated both in full and in abbreviated form. The line of this list contains three fields: IPv6 address, subnet capacity and comment ID.
+All IPv6 addresses are added as subnets. It is recommended to use subnet / 64. The address may be indicated both in full and in abbreviated form. The line of this list contains the IPv6 address, subnet capacity, comment ID and, optionally, the expiry time.
 
 ```
 2001:abcd::1,64,5
@@ -99,10 +100,10 @@ All IPv6 addresses are added as subnets. It is recommended to use subnet / 64. T
 <a id="headers"></a>
 ### Headers filter
 
-The line of this list contains three fields: the contents of the header, the header ID and the comment identifier.
+The line of this list contains the contents of the header, the header ID, the regular expression flag (`1` or `0`), the comment identifier and, optionally, the expiry time and the white list flag (`1` or `0`).
 
 ```
-"facebook",1,6
+"facebook",1,0,6
 ```
 
 The header identifier can take one of the following values:
@@ -143,6 +144,21 @@ The header identifier can take one of the following values:
 - `35` - X-Real-IP
 - `36` - Client-IP
 - `37` - CF-Connecting-IP
+- `40` - Priority
+- `41` - Sec-Fetch-Mode
+- `42` - Sec-Fetch-Site
+- `43` - Sec-Fetch-Dest
+- `44` - Sec-Fetch-User
+- `45` - Sec-CH-UA
+- `46` - Sec-CH-UA-Mobile
+- `47` - Sec-CH-UA-Platform
+- `48` - DNT
+- `49` - Origin
+- `50` - Upgrade-Insecure-Requests
+- `51` - Save-Data
+- `52` - X-Forwarded-Host
+- `53` - X-Forwarded-Proto
+- `54` - X-Client-CF-ASN
 - `100` - Remote Address
 - `101` - Remote Port
 - `102` - Request Method

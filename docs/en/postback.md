@@ -9,18 +9,18 @@ The tracker contains ready-made templates for integration with popular affiliate
 
 ![Postback settings](img/postback.png)
 
-In the integration settings, check the box "**Automatically add click ID to link**" and all links in flows will be adjusted to the selected network. You can set up the links manually by specifying the `{click}` macro for our click ID in them. When working with [local sites](sites.md), add a field with this macro to the form - it will be substituted automatically.
+In the integration settings, check the box "**Automatically add click ID macro to the way links**" and all links in flows will be adjusted to the selected network. You can set up the links manually by specifying the `{click}` macro for our click ID in them. When working with [local sites](sites.md), add a field with this macro to the form - it will be substituted automatically. The name of the field depends on the network: a ready "Hidden field example to put into your site form" with the right name is shown in the integration block. It looks like this:
 
 ```html
 <input type="hidden" name="subid" value="{click}" />
 ```
 
-After selecting a network, sample postbacks will be shown in the integration block. Put them in the network settings in the appropriate fields, for example, in the global postback or postbacks for deposit and registration.
+After selecting a network, the integration block will show the sample postbacks that exist for this network, up to nine: global postback, registration, deposit, RevShare payment, new lead, hold, approve, cancel and trash. Put them in the network settings in the appropriate fields.
 
 <a id="manual"></a>
 ## Manual postback settings
 
-You can compose a postback request yourself. A sample postback with your code and parameters for the click ID is shown in the integration section.
+You can compose a postback request yourself. A sample postback with your code and parameters for the click ID is shown in the integration section. The same links open without entering a flow, by the "**Postbacks**" button of the flow list: your personal one and, if you are in a team, the team one, which accepts postbacks for the clicks of the whole team.
 
 ```
 https://domain.com/postbacks/{key}?click={click}
@@ -72,7 +72,7 @@ The tracker allows you to collect and store the data of buyers that they enter o
 The following fields are available to you:
 
 - `name` - the customer's full name.
-- `phone` - customer's phone number (saved without correction and validation).
+- `phone` - customer's phone number (only the digits are kept, the number itself is not checked).
 - `email` - customer's mail (saved without correction and validation).
 - `comment` - custom comment to the lead.
 - `meta[xxx]` - custom field with the name `xxx` (not exported to Excel, available only in extended info and API).
@@ -85,9 +85,9 @@ The following fields are available to you:
 
 Working with leads can be done in two ways - by click ID or by flow ID. The second option can be useful in situations where there is no concept of following a link, for example, when working with applications.
 
-When working with a click ID, you need to specify it in the `click` parameter. When working with a flow ID, you need to specify the parameters `flow` with a character flow ID and `subid` with a unique lead ID.
+When working with a click ID, you need to specify it in the `click` parameter. When working with a flow ID, you need to specify the `flow` parameter with a character flow ID and a unique lead ID in `subid` or `uid`.
 
-The use of `subid` is strictly required. It is `subid` that is used to identify unique leads. It is recommended to send data about geo, IP-address and tags in postback.
+One of these two parameters is strictly required: it is what identifies unique leads (if both are sent, the lead is looked up by `subid`). It is recommended to send data about geo, IP-address and tags in postback.
 
 <a id="log"></a>
 ## Postbacks log

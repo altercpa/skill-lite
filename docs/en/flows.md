@@ -1,6 +1,6 @@
 # Flows and traffic
 
-Flows are the backbone of the tracker. We pass all traffic through flows. The number of available flows is not limited at all. The amount of traffic is only limited by the power of your main server.
+Flows are the backbone of the tracker. We pass all traffic through flows. The number of available flows is not limited, unless your tariff plan sets a limit. The amount of traffic is only limited by the power of your main server.
 
 <a id="create"></a>
 ## Creating a flow
@@ -13,7 +13,7 @@ It presents a table with created flows, which indicates:
 
 - **Flow name**: used for convenience.
 - **Flow character code:** is used in links and [API](../../references/api.md), never changes.
-- **Conversion, EPC, and approval**: live traffic metrics for the last three days.
+- **Conversion, EPC, and approval**: live traffic metrics for the last three days; hold counts as approval.
 - **Amount**: the total earnings for the flow for the entire time of its operation.
 - **URL** and **Copy**: flow link for traffic based on the domain and a button to open the link in a new window or copy it to clipboard.
 - **Statistics**: a summary table of indicators for the selected flow.
@@ -49,9 +49,9 @@ The following settings are available for the way:
 - **Exclude countries** - list of geos for which this way is hidden. Useful for creating a fallback way.
 - **Probability** - chance of showing exactly this way. Specified as a percentage from 1 to 100. If the total sum of all probabilities is greater than one hundred percent, the odds are normalized to one hundred. If less than 100% - the remainder is divided between the ways without specifying the probability.
 - **Traffic** - devices for which this way will be displayed: desktop or mobile.
-- **Exclude bots by criteria** - [traffic filtering](filter.md) settings for the selected way.
+- **Active filters** - [traffic filtering](filter.md) settings for the selected way.
 - **URL blacklist and whitelist** - filters by the presence or absence of keywords in the link.
-- **Activity checkbox** - if it is absent, no traffic is received on this way.
+- **"Pause" button** in the list of ways - while a way is paused, no traffic is received on it.
 
 You can also configure the "next step" of the path. If you are working with a prelanding-landing link, your prelanding will be the main step of the path, and the landing page will be the next one. Don’t forget to get the next step link on the prelanding page via the `{next}` macro in the link or site code. The parameters of the next step are similar to the main:
 
@@ -95,10 +95,10 @@ You can enable [traffic filters](filter.md) in the flow and send unwanted visits
 
 Available filtering options:
 
-- **Block bots by browser, geo, language and blacklist** - enables blocking mechanisms.
-- **List of countries** - determines the geos for which the real site is shown.
-- **Site** - one of the sites loaded into the repository to use as a stub.
-- **Trafficback** - stub link if no site is specified.
+- **Active filters** - the "Bots", "Black lists", "Country", "Language" and "Ad ID" checkboxes enable these blocking mechanisms.
+- **Countries allowed** - determines the geos for which the real site is shown.
+- **White site** - one of the sites loaded into the repository to use as a stub.
+- **White page URL** - the trafficback link if no site is specified.
 - **Working method** - link implementation option, if the site is not specified.
 
 [Learn more about traffic filters](filter.md)
@@ -110,7 +110,7 @@ The main task of the tracker is receiving notifications about successful actions
 
 ![Postback settings](img/postback.png)
 
-Select the affiliate network you need in the "Integration" section and check the "Automatically add click ID to link" checkbox. Copy the received [postbacks](postback.md) and install them in the affiliate network.
+Select the affiliate network you need in the "Integration" section and check the "Automatically add click ID macro to the way links" checkbox. Copy the received [postbacks](postback.md) and install them in the affiliate network.
 
 If your network doesn't support server postbacks, you can enable tracking [using pixels](pixel.md). To do this, check the "Allow tracking via pixels" box and copy the pixel code to your network.
 
@@ -127,15 +127,15 @@ In the flow settings, you can specify tags and macros to track traffic. The foll
 - Tag **UTM Content** and its parameter `utm_content`.
 - Tag **UTM Term** and its parameter `utm_term`.
 - Tag **UTM Medium** and its parameter `utm_medium`.
-- The click price in the `cpc` parameter and its currency in the `currency` parameter.
+- The click price in the `cpc` parameter and its currency in the `cur` parameter.
 
-Statistics are generated only for these six tags. Other parameters and tags are ignored when recording a visit and do not participate in the creation of statistics. It makes no sense to use some `sub1` or `s2`, we will ignore them.
+Statistics are generated for these six tags, and also by customer (the `utm_user` or `customer` parameter) and by the domain the visit came to. Other tags do not participate in the creation of statistics. It makes no sense to use some `sub1` or `s2` in the link, we will ignore them.
 
 ![Tags and postbacks](img/tags.png)
 
 You can also use additional parameters that are not used in statistics, but can be used in postbacks, for example, to optimize mobile applications or ad networks:
 
-- Ad click ID from parameters: `fbclid`, `gclid`, `adclid`, `clid`, `adid`.
+- Ad click ID from parameters: `fbclid`, `gclid`, `adclid`, `clid`, `adid` and others.
 - Custom data #1 from parameters `data1` or `d1`.
 - Custom data #2 from parameters `data2` or `d2`.
 - Custom data #3 from parameters `data3` or `d3`.
@@ -145,7 +145,7 @@ You can also use additional parameters that are not used in statistics, but can 
 Tags can be used in postbacks for integration with ad networks. You can set postbacks in the flow settings for the following events:
 
 - **Global postback**: fires on any lead change.
-- **New lead**: fires only when a lead is created, in any status.
+- **New lead**: fires when a lead is created, in any status, and when a lead returns to the "New" status.
 - **Lead moved to hold, approve, cancel and trash status**: fires when the status of an existing lead changes.
 
 You can also use hidden data. This data isn't displayed in the link and can only be used for embedding on websites or in links. It's convenient for passing parameters that shouldn't be shown to the user in the link but should be used within the website. For example, analytics system identifiers or links to showcase pages.

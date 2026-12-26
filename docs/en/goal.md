@@ -5,7 +5,7 @@ In addition to the main statuses, you can further break down leads into five dif
 <a id="setup"></a>
 ## Setting up goals
 
-Goals can be configured in the "Statistics" and "Leads" sections. Go to one of these sections and click on the "Goal" button above the table.
+Goals can be configured in the "Statistics" and "Leads" sections. Go to one of these sections and click on the goal settings button above the table: in "Leads" it is the "Goal" button, in "Statistics" it is the target icon with the "Goal settings" hint.
 
 ![Setting up goals](img/goal.png)
 
@@ -16,6 +16,8 @@ A pop-up window with goal settings will open:
 - **Title**: used in reports to visually identify the goal.
 
 You can use up to five different goals at the same time, plus have leads without a goal. After activating the goals, you can set up a special kind of statistics section.
+
+A way cap in a [split test](split.md#caps) can count one goal only as well: pick it in the "Goal" field of the way settings ("No" counts only the leads without a goal).
 
 <a id="stats"></a>
 ## Statistics by goals
@@ -30,8 +32,8 @@ The following fields are used in the goal statistics:
 - CR: conversion percentage from unique clicks to valid leads.
 - EPC: the ratio of earnings to unique clicks.
 - EPL: the ratio of earnings to approved and held leads.
-- Approve: the ratio of confirmed leads to valid leads.
-- Approve with trash: the ratio of confirmed leads to the total number of leads.
+- Approve: the ratio of confirmed leads (approve and hold) to valid leads.
+- Approve with trash: the ratio of confirmed leads (approve and hold) to the total number of leads.
 - Total number of leads received.
 - Valid leads: the number of incoming leads excluding trash.
 - Number of leads by status: new, hold, approve, cancel and trash.

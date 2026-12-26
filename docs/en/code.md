@@ -7,7 +7,7 @@ The easiest and most convenient method for installing a filter on a website is t
 <a id="targets"></a>
 ## What are target and dummy sites?
 
-Target and dummy sites can be presented as file, domain or URL.
+Target and dummy sites can be presented as file or URL.
 
 - **Target site**, sometimes called the "black" site - this is your valuable resource that we need to show real visitors and hide from bots, spammers and intruders.
 - **Dummy site** also known as "white" site - it is a resource that cybercriminals and bots see instead of the target site. This could be a fake site, an error page, a third-party resource, or a honeypot.
@@ -41,7 +41,7 @@ The visitor is redirected to the specified link using the `301 Moved Permanently
 <a id="redirect"></a>
 ### Redirect via separate page (meta redirect)
 
-The user sees the "Your browser is being checked" page and is redirected to the target site three seconds after it is displayed. In this case, the browser does not receive direct 301 or 302 redirect headers, all redirects are performed using HTML.
+The user sees a page with a loading indicator and is redirected to the target site one second after it is displayed. In this case, the browser does not receive direct 301 or 302 redirect headers, all redirects are performed using HTML.
 
 > [!NOTE]
 > This redirect option is recommended if you're combining different methods of working, such as showing content for some paths and redirecting for others. This will avoid blocking an advertising campaign, for example, in Google with "Malware" mark.
@@ -62,7 +62,7 @@ The script will open a file located on the server using the `include` PHP method
 > [!NOTE]
 > Do not use standard filenames: `target.php`, `dummy.php`, `black.php`, `white.php`, `bl.php`, `wh.php`, `w.php` or `b.php` - to prevent an attacker from gaining access to your site with a simple search. If no file name is specified, `black-index.php` and `white-index.php` are used for the target and dummy sites, respectively.
 
-When working with a local file on a target site, you can use the `{geo}` macro to open different target sites depending on the visitor's country. For example, `black-{geo}.php` will open `black-fr.php` when visiting from France. Use only with a target site and only when you specify a list of allowed countries.
+Both in the file name and in the URL, for the target site as well as for the dummy one, with any working method you can use the `{geo}` macro to open different sites depending on the visitor's country. For example, `black-{geo}.php` will open `black-fr.php` when visiting from France. It is most convenient when you specify a list of allowed countries.
 
 <a id="iframe"></a>
 ### Show the URL in IFrame
@@ -70,7 +70,7 @@ When working with a local file on a target site, you can use the `{geo}` macro t
 The user sees a page with no content, on top of which an iframe opens in full screen with the site specified by the link.
 
 > [!NOTE]
-> Not all sites support iframes due to security restrictions. When working with an iframe, it is recommended to open all links in a new window by adding the `target="_blank"` attribute to them, or allow displaying all sites in frames using titles.
+> Not all sites support iframes due to security restrictions. When working with an iframe, it is recommended to open all links in a new window by adding the `target="_blank"` attribute to them, or allow displaying all sites in frames using headers.
 
 <a id="curl"></a>
 ### Show the URL contents (cURL)

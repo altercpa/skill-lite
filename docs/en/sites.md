@@ -13,7 +13,7 @@ Your own site storage greatly expands the possibilities of working with the trac
 <a id="setup"></a>
 ## Storage settings
 
-Site storage is installed on a clean server running Debian 11 (for PHP 7.4), Debian 12 (for PHP 8.2) or Debian 13 (for PHP 8.4) without a control panel. When choosing a server, you can [use our tips](server.md).
+Site storage is installed on a clean server running Debian 13 without a control panel. When choosing a server, you can [use our tips](server.md).
 
 1. Go to the "Sites" section and find the "Setup command" field in the form that opens. If you don't see the forms with this command, click on "Settings".
 2. SSH into your server as user `root`. We recommend that you first follow the requirements in "[Installation tips](#tips)" below in this article.
@@ -29,8 +29,8 @@ After installing the storage, it is recommended to park some domain to it and sp
 <a id="sitesbreif"></a>
 ## Preparing websites briefly
 
-1. Upload as a ZIP archive. The main files are in the root of the archive, and not in a subfolder, otherwise there will be a white screen. Call the main file `index.php` or `index.html`.
-2. On the **landing** add `subid` in a hidden field with the value `{click}` like this:
+1. Upload as a ZIP archive. The main files are in the root of the archive, and not in a subfolder, otherwise there will be a white screen (a single wrapping folder is removed by the tracker itself). Call the main file `index.php` or `index.html`.
+2. On the **landing** add the click ID in a hidden field with the value `{click}` (use the field name your affiliate network accepts) like this:
 
     ```html
     <input type="hidden" name="sub1" value="{click}" />
@@ -42,19 +42,19 @@ After installing the storage, it is recommended to park some domain to it and sp
     <a href="{next}"> ... </a>
     ```
 
-4. Surely clean up the site: replace #-links with JS scrolling, add pixels, check AJAX forms and API files sending the subid correctly.
+4. Surely clean up the site: replace #-links with JS scrolling, add pixels, check AJAX forms and API files sending the click ID correctly.
 
 **Important!** The site will not work well by itself, it **necessarily** should be checked and prepared!
 
 <a id="sites"></a>
 ## Preparing websites
 
-To create a new site, click on the "Upload site" button, enter its name and select the archive you plan to upload. It is not necessary to select an archive, without it the tracker will create an empty folder on the server, where you can upload the site manually via FTP.
+To create a new site, click on the "Upload new site" button, enter its name and select the archive you plan to upload. It is not necessary to select an archive, without it the tracker will create an empty folder on the server, where you can upload the site manually via FTP.
 
 The site archive must be uploaded in ZIP format. The root of the archive must contain the file `index.php` or `index.html`, which will be the main page of the site.
 
 > [!WARNING]
-> **Common error**: a white screen or `403 Forbidden` error is displayed at the site address after loading. This means that your site was not located in the root of the archive, but was placed in a subfolder. Unzip the archive, go inside the folder with its contents, select all files and click "Compress" or "Add to archive". Such an archive will contain all files directly in the root directory, and not in a subfolder.
+> **Common error**: a white screen or `403 Forbidden` error is displayed at the site address after loading. This means that your site was not located in the root of the archive, but was placed in a subfolder with something else next to it in the archive (a single wrapping folder is removed by the tracker itself). Unzip the archive, go inside the folder with its contents, select all files and click "Compress" or "Add to archive". Such an archive will contain all files directly in the root directory, and not in a subfolder.
 
 For tracking to work correctly, you need to add a click ID to all forms and links on your site. The macro `{click}` is responsible for it. For example, in a form, you need to create a hidden field like this:
 

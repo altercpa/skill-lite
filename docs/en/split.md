@@ -22,7 +22,7 @@ The following content display settings are available for the way:
 
 Each way can specify its own individual filtering settings. If you need identical filtering principles for all ways, simply specify them in the flow itself, leaving the way settings empty. The following filters are available:
 
-- **Exclude bots by criteria** - [traffic filtering](filter.md) settings for the selected way.
+- **Active filters** - [traffic filtering](filter.md) settings for the selected way.
 - **Countries** - list of geos for which this way is shown. Allows you to create different ways for each geo.
 - **Exclude countries** - list of geos for which this way is hidden. Useful for creating a fallback way.
 - **Probability** - chance of showing exactly this way. Specified as a percentage from 1 to 100. If the total sum of all probabilities is greater than one hundred percent, the odds are normalized to one hundred. If less than 100% - the remainder is divided between the ways without specifying the probability.
@@ -50,7 +50,7 @@ You can limit the visitors coming to each way using caps and work schedules. Cap
     - **Month** - we count leads for 30 days from the current moment.
     - **Year** - we count leads for 365 days from the current moment.
     - **For any time** - we count all leads for the entire life of the way.
-    - **During working hours** - we count only leads for the previous period of working hours.
+    - **During working hours** - we count only leads for the last started period of working hours, or from midnight if no hours are set.
 - **Status**: leads are counted only in selected statuses.
     - **Any leads** - statuses are not taken into account when calculating.
     - **Only valid leads** - statuses "New", "Hold", "Approve" and "Cancel".
@@ -78,16 +78,16 @@ With an even distribution of traffic, there is a chance to lose a large number o
 Several optimization algorithms are available to you:
 
 - **Priority of conversion**: considers the ratio of valid leads to unique clicks.
-- **Priority of conversion and approve**: considers the ratio of approved leads to unique clicks.
-- **Priority of EPC**: considers the ratio of earnings from approved leads to the number of unique clicks.
-- **Priority of approve**: considers the ratio of the number of approved leads to the number of valid leads.
+- **Priority of conversion and approve**: considers the ratio of approved leads and leads on hold to unique clicks.
+- **Priority of EPC**: considers the ratio of earnings from approved leads and leads on hold to the number of unique clicks.
+- **Priority of approve**: considers the ratio of the number of approved leads and leads on hold to the number of valid leads.
 - **Priority of profit**: considers the total amount of earnings on the selected way over time.
 - **Priority of conversion by geo**: calculates the conversion priority separately for each geo.
 - **Priority of EPC by geo**: calculates the EPC priority separately for each geo.
 
 The figures are calculated for the last three days and are updated every ten minutes when there is traffic.
 
-Please note that the multi-armed bandit algorithm only gives more traffic to some ways, and does not transfer traffic to them entirely - it is spread between all ways with the specified priority. You can separate some traffic and always send it only to the best way. To do this, use the "**Best option**" parameter and the percentage of traffic that will always go to the best option. The optimal value is 50% of traffic.
+Please note that the multi-armed bandit algorithm only gives more traffic to some ways, and does not transfer traffic to them entirely - it is spread between all ways with the specified priority. You can separate some traffic and always send it only to the best way. To do this, use the "**Traffic to best option**" parameter and the percentage of traffic that will always go to the best option. The optimal value is 50% of traffic.
 
 By default, the selected option is assigned to the visitor. You can further increase the reach of options and show a new available option each time a visitor opens the link. This is especially useful when creating smartlinks in the dating vertical.
 
@@ -96,7 +96,7 @@ There's a special form of click distribution without optimization — stupid uni
 <a id="analysis"></a>
 ## Success analysis
 
-Way settings immediately show their current success rate. Conversion, EPC and approve are calculated for the last three days starting at midnight. The amount of earnings is calculated for the entire time. Indicators are recalculated every 10 minutes when there is traffic.
+Way settings immediately show their current success rate. Conversion, EPC and approve are calculated for the last three days (72 hours). The amount of earnings is calculated for the entire time. Indicators are recalculated every 10 minutes when there is traffic.
 
 ![Statistics by the way](img/stats.png)
 

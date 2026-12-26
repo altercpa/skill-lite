@@ -26,7 +26,7 @@ The visitor is redirected to the specified link using the `301 Moved Permanently
 <a id="redirect"></a>
 ### Redirect via separate page (meta redirect)
 
-The user sees the "Your browser is being checked" page and is redirected to the target site three seconds after it is displayed. In this case, the browser does not receive direct 301 or 302 redirect headers, all redirects are performed using HTML. Macros are automatically replaced in the URL.
+The user sees a page with a loading indicator and is redirected to the target site one second after it is displayed. In this case, the browser does not receive direct 301 or 302 redirect headers, all redirects are performed using HTML. Macros are automatically replaced in the URL.
 
 > [!NOTE]
 > This redirect option is recommended if you're combining different methods of working, such as showing content for some paths and redirecting for others. This will avoid blocking an advertising campaign, for example, in Google with "Malware" mark.
@@ -45,7 +45,7 @@ The user loads a page without content and is immediately redirected to the targe
 The user sees a page with no content, on top of which an iframe opens in full screen with the site specified by the link. Macros are automatically replaced in the URL.
 
 > [!NOTE]
-> Not all sites support iframes due to security restrictions. When working with an iframe, it is recommended to open all links in a new window by adding the `target="_blank"` attribute to them, or allow displaying all sites in frames using titles.
+> Not all sites support iframes due to security restrictions. When working with an iframe, it is recommended to open all links in a new window by adding the `target="_blank"` attribute to them, or allow displaying all sites in frames using headers.
 
 <a id="curl"></a>
 ### Show the URL contents (curl)
@@ -104,7 +104,7 @@ The tracker automatically replaces the link text or content of the downloaded si
 - `{flow}` - flow ID.
 - `{host}` - the domain on which the transition was made.
 - `{geo}` - two-letter ISO-code of visitor's country.
-- `{adid}` - advertising campaign click identifier (`fbclid`, `gclid`, `adclid`, `clid`, `adid`).
+- `{adid}` - advertising campaign click identifier (`fbclid`, `gclid`, `adclid`, `clid`, `adid` and others).
 - `{data1}` - arbitrary data from the `data1` or `d1` parameter.
 - `{data2}` - arbitrary data from the `data2` or `d2` parameter.
 - `{subid}` - the value of the `subid` tag.
@@ -127,4 +127,4 @@ The tracker automatically replaces the link text or content of the downloaded si
 - `{ed1}` - encrypted additional data field 1.
 - `{ed2}` - encrypted additional data field 2.
 
-For redirects and iframes, the data is replaced in the link. For content requests, the data is replaced both in the link and content. For sites and local files, the data is replaced only in the content.
+For redirects and iframes, the data is replaced in the link. For content requests, the data is replaced both in the link and content. For local files, the data is replaced both in the path and content. For sites, the data is replaced only in the content.
