@@ -329,7 +329,8 @@ How the tracker behaves: what a setting does, why traffic went where it did. Pag
 |---|---|
 | `docs/en/start.md` | Creating a filter campaign (not a flow's built-in filter): domain, work modes, countries, target and dummy sites, IP/OS/browser/language checks, when to re-download the file. |
 | `docs/en/code.md` | The campaign's file: what target and dummy sites mean, how each shows (redirects, iframe, curl, PHP include, WordPress, blank), {geo} target files, re-download after method change. |
-| `docs/en/tracker.md` | Counting success in filter campaigns: mini-tracker counters and metrics, its uid/status/payout postbacks (no duplicate handling), and what the full Tracker menu section offers. |
+| `docs/en/visits.md` | Why a visitor of a filter campaign got the dummy site: the visit log, visit statistics by site and by date, why a visit is missing from the log. |
+| `docs/en/tracker.md` | Counting success in filter campaigns: mini-tracker counters and metrics, its uid/status/payout postbacks (no duplicate handling), and where the full Tracker is for lead data and statistics. |
 | `docs/en/blacklist.md` | The blacklists themselves (not filter switches): system versus personal lists, types, active versus default flags, subnet sizes, regex header rules, team sharing, CSV import/export. |
 
 ## OpenAPI specs

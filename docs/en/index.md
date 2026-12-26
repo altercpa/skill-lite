@@ -32,9 +32,10 @@ AlterCPA Lite is a server-based traffic arbitrage tracker. We provide you with t
     - [Setting up goals](goal.md)
     - [Setting up events](event.md)
     - [Tags and postbacks](tags.md)
-- **[Cloaking](start.md)** - Filter campaigns and the filter file on your site, blacklists and the mini-tracker.
+- **[Cloaking](start.md)** - Filter campaigns and the filter file on your site, the visit log, blacklists and the mini-tracker.
     - [Campaign setup](start.md)
     - [Filter file](code.md)
+    - [Visit log and statistics](visits.md)
     - [Blacklists](blacklist.md)
     - [Mini-tracker](tracker.md)
 
