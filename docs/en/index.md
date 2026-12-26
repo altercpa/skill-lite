@@ -38,6 +38,7 @@ AlterCPA Lite is a server-based traffic arbitrage tracker. We provide you with t
     - [Visit log and statistics](visits.md)
     - [Blacklists](blacklist.md)
     - [Mini-tracker](tracker.md)
+- **[Profile and sign-in](profile.md)** - Personal details and password, the API token, two-factor authentication, sign-in and password recovery.
 
 <a id="api"></a>
 ## API

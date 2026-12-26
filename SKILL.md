@@ -333,6 +333,12 @@ How the tracker behaves: what a setting does, why traffic went where it did. Pag
 | `docs/en/tracker.md` | Counting success in filter campaigns: mini-tracker counters and metrics, its uid/status/payout postbacks (no duplicate handling), and where the full Tracker is for lead data and statistics. |
 | `docs/en/blacklist.md` | The blacklists themselves (not filter switches): system versus personal lists, types, active versus default flags, subnet sizes, regex header rules, team sharing, CSV import/export. |
 
+**Account**
+
+| Page | Read it when the question is about |
+|---|---|
+| `docs/en/profile.md` | The user's own account in the web interface: personal details, password, the API token and its reissue, two-factor authentication, signing in and lockout, password recovery. |
+
 ## OpenAPI specs
 
 OpenAPI 3.1, one file per API section, generated from the reference: paths, methods, parameters with their types, top-level response fields, an example and the error codes of each function. Use them for tooling. They leave out nested fields, the value lists and the codes common to all functions; the reference is the authority.

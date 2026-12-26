@@ -22,7 +22,7 @@ A way cap in a [split test](split.md#caps) can count one goal only as well: pick
 <a id="stats"></a>
 ## Statistics by goals
 
-In the statistics section, you can enable additional columns for each of the goals: conversion rates, EPC, approval, number of leads by status, financial data. When downloading a report in Excel, it always contains all the columns of statistics by goals.
+In the statistics section, you can enable additional columns for each of the goals: conversion rates, EPC, approval, number of leads by status, financial data. A report downloaded in Excel contains only the enabled columns, including those of goals.
 
 ![Statistics by goals](img/goals.png)
 
