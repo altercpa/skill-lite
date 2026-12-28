@@ -40,7 +40,7 @@ Returns the state of your account in the tracker and the postback key. This is a
 
 | Field | Description |
 | --- | --- |
-| `data` | Account data; its fields are described below. |
+| `data` | Account data. Its fields are described below. |
 
 The `data` field is an object with these fields:
 
@@ -120,7 +120,7 @@ In the administrator workspace (`scope=admin`), pass exactly one of these parame
 
 | Field | Description |
 | --- | --- |
-| `data` | Tracker settings; their fields are described below. |
+| `data` | Tracker settings. Their fields are described below. |
 
 The `data` field is an object with these fields:
 
@@ -173,7 +173,7 @@ The PrivateFlare fields are present only if the tracker administrator lets users
 - Team: `https://domain.com/api/tracker/reconf.json?id={token}&scope=gang`
 - Administrator: `https://domain.com/api/tracker/reconf.json?id={token}&scope=admin`
 
-Changes the [tracker settings](#config). Pass at least one field; the other settings stay unchanged.
+Changes the [tracker settings](#config). Pass at least one field. The other settings stay unchanged.
 
 <a id="reconf-params"></a>
 ### Parameters

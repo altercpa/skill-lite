@@ -1273,7 +1273,7 @@
      {
       "name": "file",
       "in": "query",
-      "description": "Path to a file or folder inside the site, for example `css/style.css`. Without it, `dir` and `get` work with the site root; the other actions require the path.",
+      "description": "Path to a file or folder inside the site, for example `css/style.css`. Without it, `dir` and `get` work with the site root. The other actions require the path.",
       "schema": {
        "type": "string"
       }
@@ -1366,7 +1366,7 @@
          },
          "file": {
           "type": "string",
-          "description": "Path to a file or folder inside the site, for example `css/style.css`. Without it, `dir` and `get` work with the site root; the other actions require the path."
+          "description": "Path to a file or folder inside the site, for example `css/style.css`. Without it, `dir` and `get` work with the site root. The other actions require the path."
          },
          "code": {
           "type": "string",
@@ -1406,7 +1406,7 @@
          },
          "file": {
           "type": "string",
-          "description": "Path to a file or folder inside the site, for example `css/style.css`. Without it, `dir` and `get` work with the site root; the other actions require the path."
+          "description": "Path to a file or folder inside the site, for example `css/style.css`. Without it, `dir` and `get` work with the site root. The other actions require the path."
          },
          "code": {
           "type": "string",
@@ -1446,7 +1446,7 @@
          },
          "file": {
           "type": "string",
-          "description": "Path to a file or folder inside the site, for example `css/style.css`. Without it, `dir` and `get` work with the site root; the other actions require the path."
+          "description": "Path to a file or folder inside the site, for example `css/style.css`. Without it, `dir` and `get` work with the site root. The other actions require the path."
          },
          "code": {
           "type": "string",

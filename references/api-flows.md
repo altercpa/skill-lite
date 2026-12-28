@@ -1,6 +1,6 @@
 # Flows and ways API
 
-The flow functions let you create flows and their ways, change their settings and get the files to run them on your server. To learn how flows work, read [Flows](../docs/en/flows.md); for ways and how they are chosen, see [Split tests](../docs/en/split.md).
+The flow functions let you create flows and their ways, change their settings and get the files to run them on your server. To learn how flows work, read [Flows](../docs/en/flows.md). For ways and how they are chosen, see [Split tests](../docs/en/split.md).
 
 The token, request format, errors and workspaces are described on the [API interface](api.md) page.
 
@@ -187,7 +187,7 @@ Way metrics are calculated in the same way as [flow metrics](#flow). Fractional 
 - Team: `https://domain.com/api/flows/list.json?id={token}&scope=gang`
 - Administrator: `https://domain.com/api/flows/list.json?id={token}&scope=admin`
 
-Returns a list of flows with their settings and metrics, newest first. The list does not include the ways of the flows; use [Get a flow](#get) to get them.
+Returns a list of flows with their settings and metrics, newest first. The list does not include the ways of the flows. Use [Get a flow](#get) to get them.
 
 <a id="list-params"></a>
 ### Parameters
@@ -704,7 +704,7 @@ Creates a new flow with one way. For the way, pass a link in the `url` field or 
 | Parameter | Type | Req. | Description |
 |---|---|---|---|
 | `name` | string | yes | Flow name. The first way gets the same name. |
-| `url` | string | — | Link of the first way or a file path, you can use [macros](../docs/en/flows.md#macros). |
+| `url` | string | — | Link of the first way or a file path, you can use [macros](../docs/en/macros.md#macros). |
 | `site` | int | — | ID of the [storage site](api-sites.md) for the first way, used instead of the link. |
 | `method` | int | — | [Working method](#methods) for the link, `0` by default. |
 | `simple` | bool | — | Create the flow in simplified mode with a single way, `0` by default. The way is named `Default`. |
@@ -893,7 +893,7 @@ Optimization algorithm `algo`, see [Optimization algorithms](../docs/en/split.md
 | `lang` | bool | — | Block visits if the browser language does not match the countries in the `geos` list. |
 | `adid` | bool | — | Block visits without an ad click ID. |
 | `geos` | list | — | List of two-letter ISO codes of the allowed countries. |
-| `back` | string | — | Trafficback link, you can use [macros](../docs/en/flows.md#macros). |
+| `back` | string | — | Trafficback link, you can use [macros](../docs/en/macros.md#macros). |
 | `site` | int | — | ID of the [storage site](api-sites.md) for the trafficback, `0` - use the link. |
 | `method` | int | — | [Working method](#methods) for the trafficback link. |
 
@@ -1075,7 +1075,7 @@ Adds a new way to a flow. For the way, pass a link in the `url` field or a stora
 | `flow` | string | — | Flow character code. |
 | `fid` | int | — | Numeric flow ID, passed instead of `flow`. |
 | `name` | string | yes | Way name. |
-| `url` | string | — | Link or file path, you can use [macros](../docs/en/flows.md#macros). |
+| `url` | string | — | Link or file path, you can use [macros](../docs/en/macros.md#macros). |
 | `site` | int | — | ID of the [storage site](api-sites.md), used instead of the link. |
 | `method` | int | — | [Working method](#methods) for the link, `0` by default. |
 | `user` | int | — | Team only: ID of the member who owns the flow. |
@@ -1215,7 +1215,7 @@ Changes the settings of a way. Parameters you do not pass keep their values.
 | `name` | string | — | New way name. |
 | `active` | bool | — | Whether the way is active. With `0`, no traffic is sent to the way. |
 | `site` | int | — | ID of the [storage site](api-sites.md), `0` - use the link. |
-| `url` | string | — | Link or file path, you can use [macros](../docs/en/flows.md#macros). |
+| `url` | string | — | Link or file path, you can use [macros](../docs/en/macros.md#macros). |
 | `method` | int | — | [Working method](#methods) for the link. |
 | `nostore` | bool | — | Do not store the clicks of this way in the log. With `0`, the flow setting applies. |
 | `hide1` … `hide6` | string | — | Hidden data of the way, used instead of the hidden data of the flow. |

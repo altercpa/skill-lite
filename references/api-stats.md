@@ -1,6 +1,6 @@
 # Traffic statistics API
 
-Statistics functions give access to reports on leads and clicks. The token, request format, errors and workspaces are described on the [API interface](api.md) page.
+Statistics functions give access to [reports on leads and clicks](../docs/en/stats.md). The token, request format, errors and workspaces are described on the [API interface](api.md) page.
 
 <a id="functions"></a>
 ## Functions
@@ -556,7 +556,7 @@ Grouping criterion `item`:
 |---|---|---|---|
 | `sort` | string | — | Field to sort by: `id`, `name` or any numeric metric from the [response fields](#stats-response). By default, dates go from newest to oldest, hours in ascending order, and other items by name. |
 | `order` | string | — | Sort direction: `asc` - ascending, `desc` - descending (default). Works together with `sort`. |
-| `show` | int | — | Number of rows per page. Turns on pagination; without it the function returns all rows. |
+| `show` | int | — | Number of rows per page. Turns on pagination. Without it the function returns all rows. |
 | `page` | int | — | Page number, `1` by default. Works together with `show`. |
 
 **Workspace**
@@ -756,7 +756,7 @@ The goal statistics inside the `goal` field are calculated from the leads of tha
 | `code` | Goal code. |
 | `name` | Goal name. |
 | `part` | Leads of this goal as a percentage of all leads. |
-| `unique` | Number of unique clicks of the whole item; `cr`, `crt` and `epc` are calculated from it. |
+| `unique` | Number of unique clicks of the whole item. It is used to calculate `cr`, `crt` and `epc`. |
 | `cn`, `ch`, `ca`, `cc`, `ct`, `cv`, `total` | Number of the goal's leads by status, as in the overall statistics. |
 | `mt`, `mh`, `ma`, `mct`, `mch`, `mca`, `mmt`, `mmh`, `mma` | Earnings and order amounts of the goal's leads, as in the overall statistics. |
 | `cr`, `crt`, `epc`, `epl`, `eplv`, `eplt`, `appr`, `app` | Metrics for the goal's leads, as in the overall statistics. |
@@ -798,7 +798,7 @@ The event statistics inside the `event` field:
 - Team: `https://domain.com/api/gangs/clicks.json?id={token}`
 - Administrator: `https://domain.com/api/tracker/clicks.json?id={token}&scope=admin`
 
-Returns the list of clicks as an array in the `data` field. One request can return at most 10000 clicks; for large exports, turn on pagination with the `show` parameter.
+Returns the list of clicks as an array in the `data` field. One request can return at most 10000 clicks. For large exports, turn on pagination with the `show` parameter.
 
 The list includes only recent clicks. The administrator sets how long they are kept in the "Fast clicks time" field of the tracker settings: 15 days by default, which is also the minimum. Older clicks are available only in the [click statistics](#stats).
 

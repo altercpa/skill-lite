@@ -1,102 +1,61 @@
-# Setting up filtering file
+# Filter file
 
-The easiest and most convenient method for installing a filter on a website is to download a ready-made filtering file. It will be generated for you automatically depending on the selected settings.
+The easiest and most convenient way to install the filter on a site is to download a ready-made filter file. It's generated for you automatically, depending on the settings you've chosen.
 
-![Download the filtering file for the site](img/download.png)
+<a id="download"></a>
+## How to download the file
+
+The file is called `index.php`, and there are two ways to get it:
+
+- with the "Save and download file" button in the [campaign settings](start.md#settings): the settings are saved and the file downloads right away,
+- with the download button in the campaign's row in the [list](start.md#campaigns): it's the same file, made from the settings already saved.
+
+![A campaign row in the list with the buttons for statistics, copying, downloading (the arrow down), settings and removal](img/code-download.png)
+
+> [!WARNING]
+> **Important!** If you change the working method of the dummy site or the target site, you need to download the new filter file again! If you change other settings, such as links or filters, there's no need to download a new file.
+
+The address of the dummy site, though, is also written into the file itself, in case the tracker doesn't answer. So after changing the dummy site, a fresh file won't hurt.
+
+The file contains your API key, so don't give it to anyone. If you [change your API token](profile.md#token), the old files stop working: download them again for all your campaigns and replace them on your hosting.
 
 <a id="targets"></a>
-## What are target and dummy sites?
+## What are the target and dummy sites?
 
-Target and dummy sites can be presented as file or URL.
-
-- **Target site**, sometimes called the "black" site - this is your valuable resource that we need to show real visitors and hide from bots, spammers and intruders.
-- **Dummy site** also known as "white" site - it is a resource that cybercriminals and bots see instead of the target site. This could be a fake site, an error page, a third-party resource, or a honeypot.
-
-When working with URL, be sure to specify the full link with `https://` at the beginning. When working with a file, do not specify a link to it, specify the relative path to the file.
+The **target site**, sometimes called the "black" site, is your valuable resource, to be shown to visitors and hidden from bots, spammers and intruders. The **dummy site**, or "white" site, is what intruders and bots see instead of the target site: a fake site, an error page, someone else's resource or a honeypot. For either of them, when you work with a URL, enter the full link with `https://` at the beginning, and when you work with a file, enter the relative path to the file rather than a link to it.
 
 <a id="methods"></a>
 ## Site working methods
 
-You can choose your method of work for the target and dummy sites. The service will automatically generate the optimal file for you, depending on the selected method.
+The method decides how the file delivers a site to the visitor. You choose it separately for the target site and for the dummy site, and the file is generated to match. Here is what the visitor gets with each one, and the details and fine points are in the [Filter campaign methods](method.md#campaign) section.
 
-> [!WARNING]
-> **Important!** If you change the way the dummy or target site works, you need to re-download the new filter file! If you change other settings, such as links or filters, you do not need to download a new file.
+- [Redirect by this URL (302)](method.md#http302) - goes straight to your link: a plain redirect, the most familiar choice.
+- [Redirect and glue domain (301)](method.md#http301) - goes to the link too, but the redirect is "permanent", so the browser remembers it.
+- [Redirect via separate page (meta)](method.md#redirect) - sees a loading spinner for a second and moves on to the link.
+- [Redirect via script (JS)](method.md#jsgo) - gets an empty page, and half a second later a script whisks them off to the link.
+- [Open file with this name](method.md#include) - stays on your domain and sees the page from a file on the same hosting.
+- [Show this URL in iframe](method.md#iframe) - stays on your domain while another site fills the screen in a frame, if that site allows it.
+- [Show the contents by URL (curl)](method.md#curl) - sees someone else's page under your domain, pictures and styles included.
+- [Show the contents by URL without changes](method.md#proxy) - the same, but the page is served as it is, so its pictures and styles need full addresses.
+- [Connect to WordPress](method.md#wordpress) - sees your WordPress site with the filter built in. The method fits only one of the two sites.
+- [Show blank page](method.md#blank) - sees nothing at all, just an empty page.
 
-<a id="http302"></a>
-### Redirect by URL (302 redirect)
+In both links and file names, the `{geo}` macro is replaced with the visitor's two-letter country code: for example, `black-{geo}.php` will open the `black-fr.php` file on a visit from France.
 
-The visitor is redirected to the specified link using the `302 Found` header. This is the standard and most common way to work with redirects.
+<a id="upload"></a>
+## Where to put the file
 
-> [!NOTE]
-> It is not recommended to use 301 and 302 redirects in combination with other methods, as some ad networks may consider different delivery methods as site hacking.
+Upload `index.php` to the folder of the domain your ads lead to, usually the root of the site. If it already has an `index.php` of its own, rename that one first, or the new file will overwrite it. The hosting needs PHP with cURL and has to be able to reach the tracker. Going to build the filter into WordPress? Read about [that method](method.md#wordpress) first.
 
-<a id="http301"></a>
-### Redirect by URL and glue (301 redirect)
+On every visit the file asks the tracker what to show. If it gets no answer, it shows the dummy site, and if the dummy site field is empty, the `home.html` file. With redirects, IFrame and cURL, the parameters from the visit's address are added to the links of the target and dummy sites, and cURL passes form data on as well.
 
-The visitor is redirected to the specified link using the `301 Moved Permanently` header. This kind of redirect is cached even if rotation is enabled in the stream settings.
+<a id="test"></a>
+## How to check that the filter works
 
-> [!NOTE]
-> There is a belief that this redirect method allows you to glue your link to the target domain and the target domain will be shown in advertisements. We don't recommend believing these rumors.
+1. To be sure of seeing the target site, switch the campaign to the "Training: always show target site" [mode](start.md#modes) or add your IP to the "[IP white list](start.md#lists)". In training mode the filter checks everyone as usual and logs the real result, but shows what the name of the mode says.
+2. Open your domain. If the "[Check ad click ID](start.md#extra)" setting is on, add `?gclid=test` to the address.
+3. Look up the result in the [visit log](visits.md#log): the [reason](visits.md#reasons) tells you which setting didn't let you in. A fresh visit may take a while to show up there.
 
-<a id="redirect"></a>
-### Redirect via separate page (meta redirect)
+You always see the dummy site and the log is empty? Then the file gets no answer from the tracker, or the campaign is paused, or the log is off or records target visits only. "[Trash visits](start.md#extra)" and the [schedule](start.md#schedule) can send your test to the dummy site too.
 
-The user sees a page with a loading indicator and is redirected to the target site one second after it is displayed. In this case, the browser does not receive direct 301 or 302 redirect headers, all redirects are performed using HTML.
-
-> [!NOTE]
-> This redirect option is recommended if you're combining different methods of working, such as showing content for some paths and redirecting for others. This will avoid blocking an advertising campaign, for example, in Google with "Malware" mark.
-
-<a id="jsgo"></a>
-### Redirect via script (JS redirect)
-
-The user loads a page without content and is immediately redirected to the target site. In this case, the browser does not receive direct 301 or 302 redirect headers, all redirects are performed using JavaScript.
-
-> [!NOTE]
-> This option can be used along with meta redirect to avoid blocking for "Hacked site". But this method may sometimes not work due to ad blockers in browsers.
-
-<a id="include"></a>
-### Open the file with the name specified
-
-The script will open a file located on the server using the `include` PHP method. In the site field, you must specify the name of the file, if it is located in the same folder as the script, or the full path to the file. You can change this name on the fly in campaign settings without downloading a new file.
-
-> [!NOTE]
-> Do not use standard filenames: `target.php`, `dummy.php`, `black.php`, `white.php`, `bl.php`, `wh.php`, `w.php` or `b.php` - to prevent an attacker from gaining access to your site with a simple search. If no file name is specified, `black-index.php` and `white-index.php` are used for the target and dummy sites, respectively.
-
-Both in the file name and in the URL, for the target site as well as for the dummy one, with any working method you can use the `{geo}` macro to open different sites depending on the visitor's country. For example, `black-{geo}.php` will open `black-fr.php` when visiting from France. It is most convenient when you specify a list of allowed countries.
-
-<a id="iframe"></a>
-### Show the URL in IFrame
-
-The user sees a page with no content, on top of which an iframe opens in full screen with the site specified by the link.
-
-> [!NOTE]
-> Not all sites support iframes due to security restrictions. When working with an iframe, it is recommended to open all links in a new window by adding the `target="_blank"` attribute to them, or allow displaying all sites in frames using headers.
-
-<a id="curl"></a>
-### Show the URL contents (cURL)
-
-The script loads content from the link and shows it to the user. The `base` tag is added to the content, which replaces all paths to resources. So all resources (pictures, scripts, styles) are displayed on the site without the need to change its content. GET and POST requests are supported.
-
-> [!NOTE]
-> There is a belief that the presence of the `base` tag in the content of the site negatively affects the approval of the site by search engines. We do not recommend listening to this nonsense. Displaying content via a link is the best way to work!
-
-<a id="proxy"></a>
-### Show the URL contents with no changes
-
-The script loads content from the link without changing paths and shows it to the user.
-
-> [!NOTE]
-> When working with this technique, you must specify absolute paths with a domain for all resources: images, scripts, styles, fonts, otherwise they will not be loaded. The `action` fields in forms must also have absolute paths.
-
-<a id="wordpress"></a>
-### Build into WordPress
-
-You can embed your filter directly into your WordPress site. To install, upload the `index.php` file to the server instead of the same WordPress file. Be sure to disable caching plugins as they will interfere with the filter.
-
-> [!WARNING]
-> **Important!** You cannot use WordPress on both the target and the dummy sites at the same time, you'll just have one site open. Use different working methods for the target and dummy sites. It is recommended to use WordPress on dummy site only. Use redirect or CURL for target site.
-
-<a id="blank"></a>
-### Show blank page
-
-Instead of linked content, a blank page with no content is displayed. Not even standard HTML tags for empty markup are sent. The response status is always `200`.
+All checked? Switch back to the "Automated: filter is enabled" mode: while training with the target site is on, everyone sees it, bots included.

@@ -1,6 +1,6 @@
 # Filter campaigns API
 
-Filter campaign functions create and set up campaigns, return their data and provide a ready-made filtering file for a site. The visit check and the visit log are described in the [Visit check API](api-filter.md).
+[Filter campaign](../docs/en/start.md) functions create and set up campaigns, return their data and provide a ready-made filtering file for a site. The visit check and the visit log are described in the [Visit check API](api-filter.md).
 
 The token, request format, errors and workspaces are described in [API interface](api.md).
 
@@ -32,9 +32,9 @@ The token, request format, errors and workspaces are described in [API interface
 - Team: `https://domain.com/api/filter/set.json?id={token}&scope=gang`
 - Administrator: `https://domain.com/api/filter/set.json?id={token}&scope=admin`
 
-Changes the parameters of a filter campaign or creates a new one. If you pass the campaign ID in the `uid` field, the function changes the existing campaign with this ID. If you pass only the campaign domain in the `domain` field, the function looks for a campaign with this domain and creates a new one if there is none.
+Changes the parameters of a filter campaign or creates a new one. If you pass the campaign ID in the `uid` field, the function changes the existing campaign with this ID. If you pass only the campaign name in the `domain` field, the function looks for a campaign with this name and creates a new one if there is none.
 
-When you change a campaign, parameters you do not pass keep their values. A domain passed together with the ID becomes the new name of the campaign.
+When you change a campaign, parameters you do not pass keep their values. A `domain` value passed together with the ID becomes the new name of the campaign.
 
 <a id="set-params"></a>
 ### Parameters
@@ -44,7 +44,7 @@ When you change a campaign, parameters you do not pass keep their values. A doma
 | Parameter | Type | Req. | Description |
 |---|---|---|---|
 | `uid` | int | — | Filter campaign ID (recommended). |
-| `domain` | string | — | Domain or name of the filter campaign (use unique names). |
+| `domain` | string | — | Name of the filter campaign (use unique names). |
 | `mode` | int | — | Work mode of the campaign, default `0`. |
 | `black` | string | — | Target site: a URL or a file name. |
 | `mblack` | int | — | Work mode of the target site, default `0`. |
@@ -209,7 +209,7 @@ curl 'https://domain.com/api/filter/set.json?id={token}' \
 | Code | What happened | What to do |
 |---|---|---|
 | `no-site` | There is no campaign with this ID. |  |
-| `no-domain` | The campaign domain or name is missing. |  |
+| `no-domain` | The campaign name is missing. |  |
 | `user-required` | The owner of the new campaign is missing. | Pass their ID in the `user` field. |
 | `limit` | Your plan does not allow another campaign. |  |
 
@@ -230,7 +230,7 @@ Creates a new filter campaign with all the settings of an existing one. The visi
 | Parameter | Type | Req. | Description |
 |---|---|---|---|
 | `uid` | int | yes | ID of the filter campaign to copy. |
-| `domain` | string | yes | Domain or name of the new campaign (use unique names). |
+| `domain` | string | yes | Name of the new campaign (use unique names). |
 | `user` | int | — | Team and administrator only: ID of the user whose campaigns the function works with. |
 | `gang` | int | — | Administrator only: ID of the team whose members' campaigns the function works with. |
 
@@ -269,7 +269,7 @@ curl 'https://domain.com/api/filter/clone.json?id={token}' \
 | Code | What happened |
 |---|---|
 | `no-site` | There is no campaign with this ID. |
-| `no-domain` | The domain or name of the new campaign is missing. |
+| `no-domain` | The name of the new campaign is missing. |
 | `limit` | Your plan does not allow another campaign. |
 
 <a id="list"></a>
@@ -355,7 +355,7 @@ The [Send postback to mini-tracker](api-filter.md#postback) function increases t
 - Team: `https://domain.com/api/filter/get.json?id={token}&scope=gang`
 - Administrator: `https://domain.com/api/filter/get.json?id={token}&scope=admin`
 
-Returns the data of a filter campaign. If you pass the campaign ID in the `uid` field, the function uses the campaign with this ID. If you pass the campaign domain in the `domain` field, the function looks for a campaign with this domain.
+Returns the data of a filter campaign. If you pass the campaign ID in the `uid` field, the function uses the campaign with this ID. If you pass the campaign name in the `domain` field, the function looks for a campaign with this name.
 
 <a id="get-params"></a>
 ### Parameters
@@ -363,7 +363,7 @@ Returns the data of a filter campaign. If you pass the campaign ID in the `uid` 
 | Parameter | Type | Req. | Description |
 |---|---|---|---|
 | `uid` | int | — | Filter campaign ID (recommended). |
-| `domain` | string | — | Domain or name of the filter campaign (use unique names). |
+| `domain` | string | — | Name of the filter campaign (use unique names). |
 | `user` | int | — | Team and administrator only: ID of the user whose campaigns the function works with. |
 | `gang` | int | — | Administrator only: ID of the team whose members' campaigns the function works with. |
 
@@ -494,8 +494,8 @@ Inside `postback`, the postback samples are presented as an object with these fi
 
 | Code | What happened |
 |---|---|
-| `no-site` | There is no campaign with this ID or domain. |
-| `no-domain` | The campaign domain or name is missing. |
+| `no-site` | There is no campaign with this ID or name. |
+| `no-domain` | The campaign name is missing. |
 
 <a id="del"></a>
 ## filter/del - Delete a campaign
@@ -506,7 +506,7 @@ Inside `postback`, the postback samples are presented as an object with these fi
 - Team: `https://domain.com/api/filter/del.json?id={token}&scope=gang`
 - Administrator: `https://domain.com/api/filter/del.json?id={token}&scope=admin`
 
-Deletes a filter campaign together with its visit log. If you pass the campaign ID in the `uid` field, the function deletes the campaign with this ID. If you pass the campaign domain in the `domain` field, the function looks for a campaign with this domain. A deleted campaign and its log cannot be restored.
+Deletes a filter campaign together with its visit log. If you pass the campaign ID in the `uid` field, the function deletes the campaign with this ID. If you pass the campaign name in the `domain` field, the function looks for a campaign with this name. A deleted campaign and its log cannot be restored.
 
 <a id="del-params"></a>
 ### Parameters
@@ -514,7 +514,7 @@ Deletes a filter campaign together with its visit log. If you pass the campaign 
 | Parameter | Type | Req. | Description |
 |---|---|---|---|
 | `uid` | int | — | Filter campaign ID (recommended). |
-| `domain` | string | — | Domain or name of the filter campaign (use unique names). |
+| `domain` | string | — | Name of the filter campaign (use unique names). |
 | `user` | int | — | Team and administrator only: ID of the user whose campaigns the function works with. |
 | `gang` | int | — | Administrator only: ID of the team whose members' campaigns the function works with. |
 
@@ -545,8 +545,8 @@ curl 'https://domain.com/api/filter/del.json?id={token}' \
 
 | Code | What happened |
 |---|---|
-| `no-site` | There is no campaign with this ID or domain. |
-| `no-domain` | The campaign domain or name is missing. |
+| `no-site` | There is no campaign with this ID or name. |
+| `no-domain` | The campaign name is missing. |
 
 <a id="make"></a>
 ## filter/make - Download the filtering file
@@ -557,7 +557,7 @@ curl 'https://domain.com/api/filter/del.json?id={token}' \
 - Team: `https://domain.com/api/filter/make.json?id={token}&scope=gang`
 - Administrator: `https://domain.com/api/filter/make.json?id={token}&scope=admin`
 
-Downloads a ready-made file for a filter campaign. If you pass the campaign ID in the `uid` field, the function uses the campaign with this ID. If you pass the campaign domain in the `domain` field, the function looks for a campaign with this domain. The function returns the `index.php` file.
+Downloads a ready-made file for a filter campaign. If you pass the campaign ID in the `uid` field, the function uses the campaign with this ID. If you pass the campaign name in the `domain` field, the function looks for a campaign with this name. The function returns the `index.php` file.
 
 The file depends on the [working methods](../docs/en/code.md#methods) of the target and dummy sites: if you change a method, download the file again. You can change the links and other campaign settings without downloading a new file.
 
@@ -570,7 +570,7 @@ The file depends on the [working methods](../docs/en/code.md#methods) of the tar
 | Parameter | Type | Req. | Description |
 |---|---|---|---|
 | `uid` | int | — | Filter campaign ID (recommended). |
-| `domain` | string | — | Domain or name of the filter campaign (use unique names). |
+| `domain` | string | — | Name of the filter campaign (use unique names). |
 | `user` | int | — | Team and administrator only: ID of the user whose campaigns the function works with. |
 | `gang` | int | — | Administrator only: ID of the team whose members' campaigns the function works with. |
 
@@ -592,5 +592,5 @@ The function returns the `index.php` file on success, or an object with an error
 
 | Code | What happened |
 |---|---|
-| `no-site` | There is no campaign with this ID or domain. |
-| `no-domain` | The campaign domain or name is missing. |
+| `no-site` | There is no campaign with this ID or name. |
+| `no-domain` | The campaign name is missing. |

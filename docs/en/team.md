@@ -27,7 +27,7 @@ It's worth getting the team settings in order right away:
 
 - **Name** - every member sees it on the team page.
 - **Description** - your team's home page. Use it for the house rules, contacts of managers and finance people, and links to important internal resources.
-- **Teamleads** - the people who run the team; there can be several. They all have equal rights, and any team lead can strip another of the role, so pick people you trust.
+- **Teamleads** - the people who run the team. There can be several. They all have equal rights, and any team lead can strip another of the role, so pick people you trust.
 - **Show everyone the main page with description of the team** - without this checkbox, only team leads see the "My team" section. Members lose the button for leaving the team along with it.
 - **Show everyone the list of team members** - members see each other's names, emails and contacts.
 - **Share the team statistics to all members** - everyone sees the clicks, leads and analytics of everyone else. Handy for training teams that go over case studies and mistakes together.
@@ -56,7 +56,7 @@ A team lead works with every section of the "Team" block in the menu. What membe
 | Sites | Upload and setup | Choosing team sites in own flows |
 | Spend | Import for the whole team | Own imports in the personal section |
 | Cloak | Campaigns of all members | Own campaigns in the personal section |
-| Traffic filters | Creating and editing lists | Choosing lists; editing when access is shared |
+| Traffic filters | Creating and editing lists | Choosing lists, and editing when access is shared |
 
 <a id="stats"></a>
 ## Statistics and analytics
@@ -78,7 +78,7 @@ Team statistics only include the traffic a member received while on the team. It
 
 ![Team members' flows with the user filter](img/team-flows.png)
 
-To create a flow for a member, first select them in the search field and click "Find"; the button for adding a flow appears after that. The new flow belongs to the member you selected. If they leave the team, their flows leave with them.
+To create a flow for a member, first select them in the search field and click "Find". The button for adding a flow appears after that. The new flow belongs to the member you selected. If they leave the team, their flows leave with them.
 
 [Flows documentation](flows.md)
 
@@ -121,7 +121,7 @@ Members choose the sites available to them in ways and trafficback and see their
 
 Ad accounts are often shared, while only the team lead has access to the finances. In that case, set up the spend import once in "Team - Spend", and the tracker will spread the cost across the matching clicks of all members by itself. You get automatic import, manual upload and a request log here.
 
-For the spend to find its clicks, the whole team has to pass the campaign, ad set or ad ID in the tags in the same way. Agree on this before anyone launches.
+For the [spend to find its clicks](spend.md#matching), the whole team has to pass the campaign, ad set or ad ID in the tags in the same way. Agree on this before anyone launches.
 
 > [!NOTE]
 > Members' personal imports keep working. Don't connect the same ad account in both the personal section and the team one.
@@ -131,7 +131,7 @@ For the spend to find its clicks, the whole team has to pass the campaign, ad se
 <a id="campaigns"></a>
 ## Filter campaigns
 
-"Team - Cloak" gives a team lead the filter campaigns of all members. You can change the settings, copy a campaign or download the filter file, and then work out who was turned away and why: the visit log and statistics by site and by date are right there.
+"Team - Cloak" gives a team lead the filter campaigns of all members. You can change the settings, copy a campaign or download the [filter file](code.md#download), and then work out who was turned away and why: the [visit log](visits.md#log) and [statistics by site and by date](visits.md#stats) are right there.
 
 ![Team members' filter campaigns](img/team-campaigns.png)
 
@@ -153,18 +153,18 @@ Team leads can edit the lists, and so can all members when access is shared.
 <a id="modules"></a>
 ## Add-on modules
 
-If the administrator has installed add-on modules on the tracker, their sections appear in the "Team" block too:
+With the [AI assistant](aibot.md#dialogs) add-on module, the team lead can talk the whole team's business over with it, though your tracker may not have this module. If the administrator has installed add-on modules on the tracker, their sections appear in the "Team" block too:
 
-- **Facebook, TikTok and BIGO pixels** - shared pixels for the whole team.
-- **Postbacks 2.0** - advanced outgoing postbacks.
-- **Facebook Moderation** - hiding and deleting comments under the posts of your pages.
-- **Telegram bot** - team statistics and lead notifications right in Telegram.
+- **[Facebook](fbpix.md#team), [TikTok](ttpix.md#team) and [BIGO](bgpix.md#team) pixels** - shared pixels for the whole team.
+- **[Postbacks 2.0](p2b.md#team)** - advanced outgoing postbacks.
+- **[Facebook Moderation](fbmod.md#team)** - hiding and deleting comments under the posts of your pages.
+- **[Telegram bot](tgbot.md#team)** - team statistics and lead notifications right in Telegram.
 - **TOP** - a shared TOP account where all members create bots and campaigns for Telegram channels and groups.
 
 <a id="api"></a>
 ## API and the shared postback
 
-The team has a postback of its own that accepts leads for the flows of all members. Enter it once in your affiliate network account, and there's no need to set up a postback for each person. You'll find the address in the "Flows" section under the "Postbacks" button; its tail starts with the letter `x`. Keep in mind that this postback won't accept leads for clicks a member made before joining the team.
+The team has a postback of its own that accepts leads for the flows of all members. Enter it once in your affiliate network account, and there's no need to set up a postback for each person. You'll find the address in the "Flows" section under the "Postbacks" button. The tail of the address starts with the letter `x`. Keep in mind that this postback won't accept leads for clicks a member made before joining the team.
 
 Almost everything a team lead does in the tracker can be automated through the API: getting statistics, leads and clicks, uploading spend, managing flows, sites, domains, campaigns, blacklists and the team itself. You'll need a team lead's token for this.
 
@@ -181,7 +181,7 @@ Almost everything a team lead does in the tracker can be automated through the A
 2. **Money in order.** Payouts are set in the offer, and each employee can have a rate of their own. Earnings are calculated automatically, and everyone has their own balance.
 3. **Traffic under control.** Flows, split tests, filters and spend live in AlterCPA Lite, and lead statuses come back to it by postback.
 
-Connecting them is easy: there's a module for that, Offio. It brings the platform's offers right into AlterCPA Lite, where they're added to a flow in two clicks, and users automatically get their own accounts on the platform. All the administrator has to do, just once, is enable the module and enter the platform's domain and its administrator's API key.
+Connecting them is easy: there's an add-on module for that, [Offio](offio.md), which your tracker may not have. It brings the platform's offers right into AlterCPA Lite, where they're added to a flow in two clicks, and users automatically get their own accounts on the platform. All the administrator has to do, just once, is enable the module and enter the platform's domain and its administrator's API key.
 
 For large teams there's [AlterCPA Pro](https://www.altercpa.pro/en/pro) - the same platform, but on your own server and with no limits on clicks and leads. Offio connects to it in exactly the same way.
 

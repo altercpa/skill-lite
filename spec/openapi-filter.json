@@ -26,7 +26,7 @@
    "get": {
     "operationId": "filterSetGet",
     "summary": "Campaign setup",
-    "description": "Changes the parameters of a filter campaign or creates a new one. If you pass the campaign ID in the `uid` field, the function changes the existing campaign with this ID. If you pass only the campaign domain in the `domain` field, the function looks for a campaign with this domain and creates a new one if there is none.\n\nReference: references/api-campaigns.md#set",
+    "description": "Changes the parameters of a filter campaign or creates a new one. If you pass the campaign ID in the `uid` field, the function changes the existing campaign with this ID. If you pass only the campaign name in the `domain` field, the function looks for a campaign with this name and creates a new one if there is none.\n\nReference: references/api-campaigns.md#set",
     "parameters": [
      {
       "name": "scope",
@@ -53,7 +53,7 @@
      {
       "name": "domain",
       "in": "query",
-      "description": "Domain or name of the filter campaign (use unique names).",
+      "description": "Name of the filter campaign (use unique names).",
       "schema": {
        "type": "string"
       }
@@ -453,7 +453,7 @@
    "post": {
     "operationId": "filterSetPost",
     "summary": "Campaign setup",
-    "description": "Changes the parameters of a filter campaign or creates a new one. If you pass the campaign ID in the `uid` field, the function changes the existing campaign with this ID. If you pass only the campaign domain in the `domain` field, the function looks for a campaign with this domain and creates a new one if there is none.\n\nReference: references/api-campaigns.md#set",
+    "description": "Changes the parameters of a filter campaign or creates a new one. If you pass the campaign ID in the `uid` field, the function changes the existing campaign with this ID. If you pass only the campaign name in the `domain` field, the function looks for a campaign with this name and creates a new one if there is none.\n\nReference: references/api-campaigns.md#set",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -466,7 +466,7 @@
          },
          "domain": {
           "type": "string",
-          "description": "Domain or name of the filter campaign (use unique names)."
+          "description": "Name of the filter campaign (use unique names)."
          },
          "mode": {
           "type": "integer",
@@ -702,7 +702,7 @@
          },
          "domain": {
           "type": "string",
-          "description": "Domain or name of the filter campaign (use unique names)."
+          "description": "Name of the filter campaign (use unique names)."
          },
          "mode": {
           "type": "integer",
@@ -992,7 +992,7 @@
       "name": "domain",
       "in": "query",
       "required": true,
-      "description": "Domain or name of the new campaign (use unique names).",
+      "description": "Name of the new campaign (use unique names).",
       "schema": {
        "type": "string"
       }
@@ -1074,7 +1074,7 @@
          },
          "domain": {
           "type": "string",
-          "description": "Domain or name of the new campaign (use unique names)."
+          "description": "Name of the new campaign (use unique names)."
          },
          "user": {
           "type": "integer",
@@ -1101,7 +1101,7 @@
          },
          "domain": {
           "type": "string",
-          "description": "Domain or name of the new campaign (use unique names)."
+          "description": "Name of the new campaign (use unique names)."
          },
          "user": {
           "type": "integer",
@@ -1411,7 +1411,7 @@
    "get": {
     "operationId": "filterGetGet",
     "summary": "Get a campaign",
-    "description": "Returns the data of a filter campaign. If you pass the campaign ID in the `uid` field, the function uses the campaign with this ID. If you pass the campaign domain in the `domain` field, the function looks for a campaign with this domain.\n\nReference: references/api-campaigns.md#get",
+    "description": "Returns the data of a filter campaign. If you pass the campaign ID in the `uid` field, the function uses the campaign with this ID. If you pass the campaign name in the `domain` field, the function looks for a campaign with this name.\n\nReference: references/api-campaigns.md#get",
     "parameters": [
      {
       "name": "scope",
@@ -1438,7 +1438,7 @@
      {
       "name": "domain",
       "in": "query",
-      "description": "Domain or name of the filter campaign (use unique names).",
+      "description": "Name of the filter campaign (use unique names).",
       "schema": {
        "type": "string"
       }
@@ -1670,7 +1670,7 @@
    "post": {
     "operationId": "filterGetPost",
     "summary": "Get a campaign",
-    "description": "Returns the data of a filter campaign. If you pass the campaign ID in the `uid` field, the function uses the campaign with this ID. If you pass the campaign domain in the `domain` field, the function looks for a campaign with this domain.\n\nReference: references/api-campaigns.md#get",
+    "description": "Returns the data of a filter campaign. If you pass the campaign ID in the `uid` field, the function uses the campaign with this ID. If you pass the campaign name in the `domain` field, the function looks for a campaign with this name.\n\nReference: references/api-campaigns.md#get",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -1683,7 +1683,7 @@
          },
          "domain": {
           "type": "string",
-          "description": "Domain or name of the filter campaign (use unique names)."
+          "description": "Name of the filter campaign (use unique names)."
          },
          "user": {
           "type": "integer",
@@ -1706,7 +1706,7 @@
          },
          "domain": {
           "type": "string",
-          "description": "Domain or name of the filter campaign (use unique names)."
+          "description": "Name of the filter campaign (use unique names)."
          },
          "user": {
           "type": "integer",
@@ -1949,7 +1949,7 @@
    "get": {
     "operationId": "filterDelGet",
     "summary": "Delete a campaign",
-    "description": "Deletes a filter campaign together with its visit log. If you pass the campaign ID in the `uid` field, the function deletes the campaign with this ID. If you pass the campaign domain in the `domain` field, the function looks for a campaign with this domain. A deleted campaign and its log cannot be restored.\n\nReference: references/api-campaigns.md#del",
+    "description": "Deletes a filter campaign together with its visit log. If you pass the campaign ID in the `uid` field, the function deletes the campaign with this ID. If you pass the campaign name in the `domain` field, the function looks for a campaign with this name. A deleted campaign and its log cannot be restored.\n\nReference: references/api-campaigns.md#del",
     "parameters": [
      {
       "name": "scope",
@@ -1976,7 +1976,7 @@
      {
       "name": "domain",
       "in": "query",
-      "description": "Domain or name of the filter campaign (use unique names).",
+      "description": "Name of the filter campaign (use unique names).",
       "schema": {
        "type": "string"
       }
@@ -2039,7 +2039,7 @@
    "post": {
     "operationId": "filterDelPost",
     "summary": "Delete a campaign",
-    "description": "Deletes a filter campaign together with its visit log. If you pass the campaign ID in the `uid` field, the function deletes the campaign with this ID. If you pass the campaign domain in the `domain` field, the function looks for a campaign with this domain. A deleted campaign and its log cannot be restored.\n\nReference: references/api-campaigns.md#del",
+    "description": "Deletes a filter campaign together with its visit log. If you pass the campaign ID in the `uid` field, the function deletes the campaign with this ID. If you pass the campaign name in the `domain` field, the function looks for a campaign with this name. A deleted campaign and its log cannot be restored.\n\nReference: references/api-campaigns.md#del",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -2052,7 +2052,7 @@
          },
          "domain": {
           "type": "string",
-          "description": "Domain or name of the filter campaign (use unique names)."
+          "description": "Name of the filter campaign (use unique names)."
          },
          "user": {
           "type": "integer",
@@ -2075,7 +2075,7 @@
          },
          "domain": {
           "type": "string",
-          "description": "Domain or name of the filter campaign (use unique names)."
+          "description": "Name of the filter campaign (use unique names)."
          },
          "user": {
           "type": "integer",
@@ -2149,7 +2149,7 @@
    "get": {
     "operationId": "filterMakeGet",
     "summary": "Download the filtering file",
-    "description": "Downloads a ready-made file for a filter campaign. If you pass the campaign ID in the `uid` field, the function uses the campaign with this ID. If you pass the campaign domain in the `domain` field, the function looks for a campaign with this domain. The function returns the `index.php` file.\n\nReference: references/api-campaigns.md#make",
+    "description": "Downloads a ready-made file for a filter campaign. If you pass the campaign ID in the `uid` field, the function uses the campaign with this ID. If you pass the campaign name in the `domain` field, the function looks for a campaign with this name. The function returns the `index.php` file.\n\nReference: references/api-campaigns.md#make",
     "parameters": [
      {
       "name": "scope",
@@ -2176,7 +2176,7 @@
      {
       "name": "domain",
       "in": "query",
-      "description": "Domain or name of the filter campaign (use unique names).",
+      "description": "Name of the filter campaign (use unique names).",
       "schema": {
        "type": "string"
       }
@@ -2220,7 +2220,7 @@
    "post": {
     "operationId": "filterMakePost",
     "summary": "Download the filtering file",
-    "description": "Downloads a ready-made file for a filter campaign. If you pass the campaign ID in the `uid` field, the function uses the campaign with this ID. If you pass the campaign domain in the `domain` field, the function looks for a campaign with this domain. The function returns the `index.php` file.\n\nReference: references/api-campaigns.md#make",
+    "description": "Downloads a ready-made file for a filter campaign. If you pass the campaign ID in the `uid` field, the function uses the campaign with this ID. If you pass the campaign name in the `domain` field, the function looks for a campaign with this name. The function returns the `index.php` file.\n\nReference: references/api-campaigns.md#make",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -2233,7 +2233,7 @@
          },
          "domain": {
           "type": "string",
-          "description": "Domain or name of the filter campaign (use unique names)."
+          "description": "Name of the filter campaign (use unique names)."
          },
          "user": {
           "type": "integer",
@@ -2256,7 +2256,7 @@
          },
          "domain": {
           "type": "string",
-          "description": "Domain or name of the filter campaign (use unique names)."
+          "description": "Name of the filter campaign (use unique names)."
          },
          "user": {
           "type": "integer",

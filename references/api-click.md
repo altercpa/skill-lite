@@ -46,7 +46,7 @@ In the request body, pass the fields of the `$_SERVER` array received from the v
 | `HTTP_HOST` | string | — | Domain of the visit. |
 | `HTTP_X_HOST`, `HTTP_X_FORWARDED_HOST` | string | — | Domain of the visit if your server is behind a proxy. Used instead of `HTTP_HOST`. |
 | `QUERY_STRING` | string | — | The visitor's GET parameter string without the question mark, the parameters are described below. |
-| `REQUEST_URI`, `HTTPS` | string | — | Address of the page the visitor opened. Needed to filter by words in the URL. |
+| `REQUEST_URI`, `HTTPS` | string | — | Address of the page the visitor opened. Needed to filter by words in the URL and for the path in the `{local}` macro. |
 | `HTTP_ACCEPT_LANGUAGE` | string | — | Browser languages. Needed to filter by language. |
 | `HTTP_REFERER`, `HTTP_VIA`, `HTTP_X_PURPOSE`, `HTTP_X_FB_HTTP_ENGINE` | string | — | Headers that help detect bots. |
 | `cookie[<name>]` | string | — | Visitor's [cookies](#cookies). The tracker uses them to recognize a repeat visit and the way shown before. |
@@ -61,7 +61,7 @@ Inside `QUERY_STRING`, the tracker uses these parameters:
 | `utm_term` | **UTM Term** tag. |
 | `utm_medium` | **UTM Medium** tag. |
 | `subid` | **SubID** tag. |
-| `customer` or `utm_user` | **Customer** tag. |
+| `customer` | **Customer** tag. |
 | `data1`…`data5` or `d1`…`d5` | Custom data. |
 | `fbclid`, `gclid`, `gbraid`, `wbraid`, `adclid`, `adsclid`, `rb_clickid`, `clid`, `ttclid`, `ttlid`, `twclid`, `msclkid`, `yclid`, `bbg`, `external_id`, `adid`, `unique_id`, `uid` | Ad network click ID. The first one found, in the order of this list, is saved. |
 | `cpc` | Click price, up to 6 decimal places. |
@@ -149,11 +149,11 @@ curl 'https://domain.com/track-tds/{flow}' \
 | `nocookie` | `true` if cookies should not be set. Depends on the "Additional headers and cookie" setting of the flow. |
 | `params` | Object with the [macros](#macros) to replace in the content. |
 
-If a visit does not pass the filters, the function returns the same successful response, but with `0` in the `way` field and the trafficback address. The "Storing clicks" setting of the flow determines whether such a click is recorded. The visitor goes to the trafficback if:
+If a visit does not pass the filters, the function returns the same successful response, but with `0` in the `way` field and the trafficback address. The "Storing clicks" setting of the flow determines whether such a click is recorded. The visitor goes to the trafficback in these cases:
 
-- the visit fails a check turned on in the [filtering settings](../docs/en/filter.md) of the flow: bots, country, browser language, blacklists or ad network click ID;
-- the filter campaign attached to the flow rejects the visit;
-- none of the enabled ways matches the visitor because of its settings or cap.
+- The visit fails a check turned on in the [filtering settings](../docs/en/filter.md) of the flow: bots, country, browser language, blacklists or ad network click ID.
+- The filter campaign attached to the flow rejects the visit.
+- None of the enabled ways matches the visitor because of its settings or cap.
 
 <a id="track-tds-errors"></a>
 ### Errors
@@ -378,15 +378,15 @@ The `method` field defines how to show the visitor the content at `url`. Read mo
 | Value | Description |
 | --- | --- |
 | `http302` | Redirect to the link with HTTP status 302. |
-| `http301` | Redirect to the link with HTTP status 301; the browser remembers the redirect. |
+| `http301` | Redirect to the link with HTTP status 301. The browser remembers the redirect. |
 | `redirect` | Redirect through a separate page with an HTML tag. |
 | `jsgo` | Redirect through an empty page with a script. |
 | `iframe` | Show the link in a full-screen IFrame. |
 | `proxy` | Load the content at the link and show it, with the macros replaced and the `base` tag added for resource paths. |
 | `curl` | Load the content at the link and show it, with the macros replaced. Resource paths are not changed. |
-| `local` | Show a local PHP or HTML file; `url` contains its relative path. |
+| `local` | Show a local PHP or HTML file. Its relative path is in `url`. |
 | `site` | Show a site from the storage. |
-| `error` | Show an error page. The HTTP error code is in `url`; if it is not there, the code is chosen based on the visitor's IP address. |
+| `error` | Show an error page. The HTTP error code is in `url`. If it is not there, the code is chosen based on the visitor's IP address. |
 | `blank` | Show an empty page with HTTP status 200. |
 | `gif` | Show a transparent 1×1 image. Comes in response to an [event](#events). |
 | `raw` | Output the `data` field with the type from the `type` field. Comes in response to a [confirmation file](#track-dom) request. |
@@ -407,7 +407,7 @@ The `params` object contains the macro values. The tracker replaces the macros i
 | `{host}` | Domain of the visit. |
 | `{query}` | The visitor's GET parameter string. |
 | `{next}` | Full link to the [second step](#second-step) with the domain and flow. Filled in if the way has a second step set up. |
-| `{local}` | Relative link to the second step, the parameter string only. |
+| `{local}` | Link to the [second step](#second-step) without the domain: the path from the `REQUEST_URI` field of the request and the parameter string, e.g. `/promo/go.php?next=...`. Without `REQUEST_URI`, and also inside `url` and `{direct}`, just `?next=...`. It goes into a page on its own, with nothing in front. |
 | `{direct}` | Direct second step link that does not go through the tracker. |
 | `{adid}` | Ad network click ID. |
 | `{data1}`…`{data5}` | Custom data. |
@@ -430,7 +430,7 @@ The `params` object contains the macro values. The tracker replaces the macros i
 
 You can show part of the text depending on whether a macro is filled in. Text between `{if-subid}` and `{/if-subid}` stays only if the SubID tag is filled in, and text between `{not-subid}` and `{/not-subid}` only if it is empty. All other macros work the same way. An example for a link:
 
-```
+```url
 https://offer.example.com/?click={click}{if-subid}&sub={subid}{/if-subid}
 ```
 

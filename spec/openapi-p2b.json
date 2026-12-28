@@ -800,7 +800,7 @@
      {
       "name": "goal",
       "in": "query",
-      "description": "List of goal numbers as an array or a comma-separated string. Any leads by default. To select only leads without a goal, pass an array: `goal[]=0`.",
+      "description": "List of goal numbers or codes as an array or a comma-separated string. Any leads by default. To select only leads without a goal, pass an array: `goal[]=0`.",
       "schema": {
        "type": "array",
        "items": {}
@@ -942,7 +942,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `no-name`, `no-url`, `no-post`, `no-header`, `bad-filter`, `db`.",
+      "description": "An error. Error codes: `no-name`, `no-url`, `no-post`, `no-header`, `bad-filter`, `bad-goal`, `db`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1066,7 +1066,7 @@
          "goal": {
           "type": "array",
           "items": {},
-          "description": "List of goal numbers as an array or a comma-separated string. Any leads by default. To select only leads without a goal, pass an array: `goal[]=0`."
+          "description": "List of goal numbers or codes as an array or a comma-separated string. Any leads by default. To select only leads without a goal, pass an array: `goal[]=0`."
          },
          "auth": {
           "type": "integer",
@@ -1228,7 +1228,7 @@
          "goal": {
           "type": "array",
           "items": {},
-          "description": "List of goal numbers as an array or a comma-separated string. Any leads by default. To select only leads without a goal, pass an array: `goal[]=0`."
+          "description": "List of goal numbers or codes as an array or a comma-separated string. Any leads by default. To select only leads without a goal, pass an array: `goal[]=0`."
          },
          "auth": {
           "type": "integer",
@@ -1352,7 +1352,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `no-name`, `no-url`, `no-post`, `no-header`, `bad-filter`, `db`.",
+      "description": "An error. Error codes: `no-name`, `no-url`, `no-post`, `no-header`, `bad-filter`, `bad-goal`, `db`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1576,7 +1576,7 @@
      {
       "name": "goal",
       "in": "query",
-      "description": "List of goal numbers as an array or a comma-separated string. To select only leads without a goal, pass an array: `goal[]=0`.",
+      "description": "List of goal numbers or codes as an array or a comma-separated string. To select only leads without a goal, pass an array: `goal[]=0`.",
       "schema": {
        "type": "array",
        "items": {}
@@ -1718,7 +1718,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `no-id`, `not-found`, `access`, `bad-filter`, `db`.",
+      "description": "An error. Error codes: `no-id`, `not-found`, `access`, `bad-filter`, `bad-goal`, `db`.",
       "content": {
        "application/json": {
         "schema": {
@@ -1854,7 +1854,7 @@
          "goal": {
           "type": "array",
           "items": {},
-          "description": "List of goal numbers as an array or a comma-separated string. To select only leads without a goal, pass an array: `goal[]=0`."
+          "description": "List of goal numbers or codes as an array or a comma-separated string. To select only leads without a goal, pass an array: `goal[]=0`."
          },
          "auth": {
           "type": "integer",
@@ -2027,7 +2027,7 @@
          "goal": {
           "type": "array",
           "items": {},
-          "description": "List of goal numbers as an array or a comma-separated string. To select only leads without a goal, pass an array: `goal[]=0`."
+          "description": "List of goal numbers or codes as an array or a comma-separated string. To select only leads without a goal, pass an array: `goal[]=0`."
          },
          "auth": {
           "type": "integer",
@@ -2150,7 +2150,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `no-id`, `not-found`, `access`, `bad-filter`, `db`.",
+      "description": "An error. Error codes: `no-id`, `not-found`, `access`, `bad-filter`, `bad-goal`, `db`.",
       "content": {
        "application/json": {
         "schema": {
@@ -2897,7 +2897,7 @@
    "get": {
     "operationId": "p2bGoalsGet",
     "summary": "Goals",
-    "description": "Returns the user's enabled goals. Pass the goal number in the `goal` parameter. For a team, the list is empty because each member sets their own goals, but in a team postback you can specify goal numbers from 1 to 5.\n\nReference: references/api-p2b.md#goals",
+    "description": "Returns the enabled goals for the `goal` parameter: numbers and names for a user, codes such as `=reg` and names for a team.\n\nReference: references/api-p2b.md#goals",
     "parameters": [
      {
       "name": "scope",
@@ -2916,7 +2916,15 @@
      {
       "name": "user",
       "in": "query",
-      "description": "Administrator only: ID of the user whose goals you need.",
+      "description": "Team and administrator only: ID of the user or team member whose goals you need.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "Administrator only: ID of the team, to get the goals by code, as for a team.",
       "schema": {
        "type": "integer"
       }
@@ -2937,7 +2945,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Goal names keyed by goal number, `0` is a lead without a goal. If the enabled goals are not consecutive, you get an object instead of an array."
+           "description": "Goal names keyed by goal number, `0` is a lead without a goal. If the enabled goals are not consecutive, you get an object instead of an array. For a team it is always an object keyed by goal code."
           }
          }
         },
@@ -2967,7 +2975,7 @@
    "post": {
     "operationId": "p2bGoalsPost",
     "summary": "Goals",
-    "description": "Returns the user's enabled goals. Pass the goal number in the `goal` parameter. For a team, the list is empty because each member sets their own goals, but in a team postback you can specify goal numbers from 1 to 5.\n\nReference: references/api-p2b.md#goals",
+    "description": "Returns the enabled goals for the `goal` parameter: numbers and names for a user, codes such as `=reg` and names for a team.\n\nReference: references/api-p2b.md#goals",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -2976,7 +2984,11 @@
         "properties": {
          "user": {
           "type": "integer",
-          "description": "Administrator only: ID of the user whose goals you need."
+          "description": "Team and administrator only: ID of the user or team member whose goals you need."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team, to get the goals by code, as for a team."
          }
         }
        }
@@ -2987,7 +2999,11 @@
         "properties": {
          "user": {
           "type": "integer",
-          "description": "Administrator only: ID of the user whose goals you need."
+          "description": "Team and administrator only: ID of the user or team member whose goals you need."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team, to get the goals by code, as for a team."
          }
         }
        }
@@ -3025,7 +3041,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Goal names keyed by goal number, `0` is a lead without a goal. If the enabled goals are not consecutive, you get an object instead of an array."
+           "description": "Goal names keyed by goal number, `0` is a lead without a goal. If the enabled goals are not consecutive, you get an object instead of an array. For a team it is always an object keyed by goal code."
           }
          }
         },

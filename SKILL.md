@@ -1,6 +1,6 @@
 ---
 name: altercpa-lite-api
-description: AlterCPA Lite tracker - the full API reference plus the user guide. Use whenever calling the tracker API, building integrations or writing code against it, and whenever explaining how the tracker works (flows and ways, split tests, domain parking, postbacks and pixels, goals and events, leads and statistics, teams, site storage, visit filtering/cloaking, blacklists, spend analytics). Triggers on any mention of the tracker's API functions, postbacks, flows, domains, filter campaigns, visit log, statistics, IP/network/header blacklists, click registration, lead details, tracker settings, team management (create, join, members, join key), the site file manager, API request and postback logs, profile, API token by login and password, API key reset, ad-spend connectors (Facebook, TikTok, VK and others), and the add-on modules fbpix (Facebook Conversions API), ttpix (TikTok Events API), bgpix (BIGO Ads Web Events API), gclid (Google offline conversions) and p2b (Postback 2.0, HTTP and Telegram).
+description: AlterCPA Lite tracker - the full API reference plus the user guide. Use whenever calling the tracker API or writing code against it, and whenever explaining how the tracker works (flows and ways, split tests, macros, domain parking, site storage and site preparation, postbacks and pixels, goals and events, statistics and ad spend, teams, filtering/cloaking, blacklists). Triggers on any mention of the tracker API functions, postbacks, flows, domains, filter campaigns, visit log, click registration, tracker settings, team management and join key, the site file manager, API and postback logs, API token by login and password, API key reset, ad-spend connectors (Facebook, TikTok, VK and others), and the add-on modules fbpix (Facebook Conversions API), ttpix (TikTok Events API), bgpix (BIGO Ads), gclid (Google offline conversions), p2b (Postback 2.0, HTTP and Telegram), fbmod (Facebook comment moderation), the Telegram bot, Offio offers, the AI assistant and the inclusive design interface.
 ---
 
 # AlterCPA Lite: API and user guide
@@ -27,10 +27,10 @@ The full rules are in `references/api.md`: how to send a request, the response, 
 
 Easy to mix up:
 
-- **Two things are called filtering.** A flow's own filtering is a few switches inside a flow or way (`docs/en/filter.md`, functions `flows/*`). A *filter campaign* is a separate product with its own domain, file and statistics (`docs/en/start.md`, functions `filter/*` and `/fltr/`). Blacklists serve both.
+- **Two things are called filtering.** A flow's own filtering is a few switches inside a flow or way (`docs/en/filter.md`, functions `flows/*`). A *filter campaign* is a separate product with its own file and statistics (`docs/en/start.md`, functions `filter/*` and `/fltr/`). Blacklists serve both.
 - **Two postbacks.** Incoming ones tell the tracker about a lead: send them to `/postbacks/{key}`. The postback key in the address is not the API key (`tracker/status` returns it) and only lets you send postbacks, so the link may be given to an affiliate network. `tracker/postback` does the same with the API token and is not recommended: whoever gets that link gets the whole account. Outgoing postbacks tell an ad network about a lead (flow settings, `docs/en/tags.md`; the `p2b` module).
 - **`gangs` holds two sets**: team versions of the tracker functions (`stats`, `leads`, `postback` and others), and management of the caller's own team (page `api-team`).
-- **Add-on modules** `fbpix`, `ttpix`, `bgpix`, `gclid`, `p2b` (pages `api-fbpix`, `api-ttpix`, `api-bgpix`, `api-gclid`, `api-p2b`) may be absent on a tracker: the call then returns `func`. In them the record ID is `pb` or `doc`; `id` is always the token.
+- **Add-on modules** `fbpix`, `ttpix`, `bgpix`, `gclid`, `p2b` (pages `api-fbpix`, `api-ttpix`, `api-bgpix`, `api-gclid`, `api-p2b`) may be absent on a tracker: the call then returns `func`. In them the record ID is `pb` or `doc`; `id` is always the token. The other modules of the [User guide](#user-guide) (Facebook moderation, the Telegram bot, Offio, inclusive design, the AI assistant) have no API in this skill: do not guess one.
 - **Your own account** is the `profile` section, page `api-profile`: `profile/login` issues the API token for a login and password; name, contacts, API key reset.
 
 ## Reference files
@@ -49,11 +49,11 @@ Easy to mix up:
 | `references/api-campaigns.md` | 21 | **Filter campaigns API.** Filter campaign functions create and set up campaigns, return their data and provide a ready-made filtering file for a site. |
 | `references/api-filter.md` | 23 | **Visit check API.** Filtering functions let you check visits to your sites as fast as possible. |
 | `references/api-blacklist.md` | 40 | **Blacklists API.** Blacklist functions let you create your own lists of IP addresses, subnets and headers, fill them and attach them to traffic filtering. |
-| `references/api-fbpix.md` | 22 | **Facebook pixel API.** Facebook pixel functions control how events about your leads are sent to Facebook. |
-| `references/api-ttpix.md` | 22 | **TikTok pixel API.** TikTok pixel functions control how events about your leads are sent to TikTok. |
-| `references/api-bgpix.md` | 21 | **BIGO pixel API.** BIGO pixel functions control how events about your leads are sent to BIGO Ads. |
+| `references/api-fbpix.md` | 23 | **Facebook pixel API.** Facebook pixel functions control how events about your leads are sent to Facebook. |
+| `references/api-ttpix.md` | 23 | **TikTok pixel API.** TikTok pixel functions control how events about your leads are sent to TikTok. |
+| `references/api-bgpix.md` | 22 | **BIGO pixel API.** BIGO pixel functions control how events about your leads are sent to BIGO Ads. |
 | `references/api-gclid.md` | 22 | **Google conversions API.** The Google conversions API manages offline conversion exports that Google Ads downloads from a link as a CSV file. |
-| `references/api-p2b.md` | 27 | **Postbacks 2.0 API.** The Postbacks 2.0 API manages the rules by which the tracker sends an HTTP request or a Telegram message when a lead changes. |
+| `references/api-p2b.md` | 28 | **Postbacks 2.0 API.** The Postbacks 2.0 API manages the rules by which the tracker sends an HTTP request or a Telegram message when a lead changes. |
 | `references/api-profile.md` | 11 | **Profile API.** Profile functions let you get your API token and manage your account data. |
 | `references/api-team.md` | 14 | **Team API.** The team functions let you create an affiliate team, join one, and manage its members and settings. |
 | `references/api-settings.md` | 11 | **Settings API.** Settings functions cover the state of your account and the tracker settings: site storage, domain notifications, goals and events. |
@@ -206,7 +206,7 @@ Easy to mix up:
 | `fbpix/del` | GET/POST | Delete a pixel | Deletes a pixel. |
 | `fbpix/events` | GET/POST | Facebook event list | Returns the events you can use in the `new`, `hold` and `approve` fields. |
 | `fbpix/tags` | GET/POST | Tag list | Returns the tags and other lead fields that a pixel can use to find its leads. |
-| `fbpix/goals` | GET/POST | Goal list | Returns the numbers and names of the enabled goals for the `goal` field. |
+| `fbpix/goals` | GET/POST | Goal list | Returns the enabled goals for the `goal` field: numbers and names for a user, codes such as `=reg` and names for a team. |
 
 ### TikTok pixel API: `references/api-ttpix.md`
 
@@ -220,7 +220,7 @@ Easy to mix up:
 | `ttpix/del` | GET/POST | Delete a pixel | Deletes a pixel. |
 | `ttpix/events` | GET/POST | TikTok event list | Returns the events you can use in the `new`, `hold` and `approve` fields. |
 | `ttpix/tags` | GET/POST | Tag list | Returns the tags and other lead fields that a pixel can use to find its leads. |
-| `ttpix/goals` | GET/POST | Goal list | Returns the numbers and names of the enabled goals for the `goal` field. |
+| `ttpix/goals` | GET/POST | Goal list | Returns the enabled goals for the `goal` field: numbers and names for a user, codes such as `=reg` and names for a team. |
 
 ### BIGO pixel API: `references/api-bgpix.md`
 
@@ -234,7 +234,7 @@ Easy to mix up:
 | `bgpix/del` | GET/POST | Delete a pixel | Deletes a pixel. |
 | `bgpix/events` | GET/POST | BIGO event list | Returns the events you can use in the `new`, `hold` and `approve` fields. |
 | `bgpix/tags` | GET/POST | Tag list | Returns the tags and other lead fields that a pixel can use to find its leads. |
-| `bgpix/goals` | GET/POST | Goal list | Returns the numbers and names of the enabled goals for the `goal` field. |
+| `bgpix/goals` | GET/POST | Goal list | Returns the enabled goals for the `goal` field: numbers and names for a user, codes such as `=reg` and names for a team. |
 
 ### Google conversions API: `references/api-gclid.md`
 
@@ -264,7 +264,7 @@ Easy to mix up:
 | `p2b/del` | GET/POST | Delete a postback | Deletes a postback together with its deliveries still waiting in the queue. |
 | `p2b/events` | GET/POST | Events | Returns the list of events with names in your interface language. |
 | `p2b/tags` | GET/POST | Tags | Returns the lead fields that a postback can use to select leads. |
-| `p2b/goals` | GET/POST | Goals | Returns the user's enabled goals. |
+| `p2b/goals` | GET/POST | Goals | Returns the enabled goals for the `goal` parameter: numbers and names for a user, codes such as `=reg` and names for a team. |
 | `p2b/formats` | GET/POST | Body formats | Returns the names of the formats you can send the request body in. |
 | `p2b/types` | GET/POST | Delivery types | Returns the delivery types: `0` - HTTP request, `1` - Telegram message. |
 
@@ -301,25 +301,28 @@ Easy to mix up:
 
 ## User guide
 
-How the tracker behaves: what a setting does, why traffic went where it did. Pages are short: open the one or two that fit. They describe the web interface; pictures are only in the repository, not in the release zip. When a page and a reference disagree on a parameter or an error code, the reference wins.
+How the tracker behaves: what a setting does, why traffic went where it did. Open the one or two pages that fit; some are long, so list their sections with `grep -n '^## '` first. They describe the web interface; pictures are only in the repository, not in the release zip. When a page and a reference disagree on a parameter or an error code, the reference wins.
 
 **Tracker**
 
 | Page | Read it when the question is about |
 |---|---|
-| `docs/en/flows.md` | Flow setup overview: creating or cloning a flow, per-way settings (geo, probability, device, pause), next step, link versus local file, URL macros such as {click}. |
-| `docs/en/split.md` | Choosing between ways: probabilities, lead caps per period and status, work schedule and time zone, multi-armed bandit optimization, best-option share, new way on every visit. |
-| `docs/en/method.md` | Which working method a way or trafficback uses: 302/301/meta/JS redirects, iframe, curl, local file, stored site, error or blank page, replacement macros ({next}, {local}). |
+| `docs/en/flows.md` | Flow setup overview: creating, cloning or deleting a flow, the flow list, flow link versus downloaded file or bundle, binding a domain, affiliate network integration, tags and cost per click, hidden data. |
+| `docs/en/split.md` | Ways of a flow: adding and pausing, second step (prelanding and landing, {next}/{local}/{direct}), way filters (countries, device, words in the URL), priority and probability, lead caps and schedule, multi-armed bandit, rotation, copying a way. |
+| `docs/en/method.md` | Which working method a way or trafficback uses: 302/301/meta/JS redirects, iframe, curl, local file, stored site, error or blank page; methods of filter campaigns (include file, WordPress). |
+| `docs/en/macros.md` | Replacement macros of flows ({click}, {geo}, {next}, {local}, encrypted tags, {hide1}), where they are replaced, conditional blocks ({if-...}, {not-...}); passing the click ID and tags to the affiliate network, encrypted tags in statistics, hidden data uses (headline split test, optional button, pixel per flow). |
 | `docs/en/domain.md` | Parking own domains: DNS A/AAAA records, Cloudflare modes, status and SSL, where to park, gluing a domain to a flow's main page, domain verification files, bulk actions, expiry and status alerts, automatic removal of broken domains, team domains. |
 | `docs/en/postback.md` | Incoming server-side postbacks (network to tracker): integration templates, query parameters, custom status mapping, meaning of hold, leads by flow ID without click ID, error log. |
 | `docs/en/team.md` | Teamwork: joining or creating a team, what a team lead and a member may see and do, team statistics, flows, domains, site storage, spend import, filter campaigns, blacklists, add-on modules, team postback and API; the tracker with AlterCPA Cloud through Offio. |
-| `docs/en/sites.md` | Own site storage: installing it, uploading ZIP sites, white screen or 403 after upload, adding {click} and {next} to pages, mirroring a site, changing keys. |
+| `docs/en/sites.md` | Site storage: the tracker's, the team's or your own, installing it, changing keys, uploading and updating a site, downloading one by link, site types, the site list. |
+| `docs/en/prepare.md` | Preparing a site archive: {click} in order forms, {next} links on a prelanding, the white page, macros and PHP, paths and the base tag, file manager and editor, edits by the AI assistant, a test order, white screen or 403 after upload. |
+| `docs/en/tricks.md` | Beyond one storage: a network of satellite storages and their syncing, a front server (reverse proxy), PrivateFlare, hiding or moving the main storage, their troubleshooting. |
 | `docs/en/server.md` | Choosing a VPS: server size by daily clicks, supported OS, hosting provider pros and cons (Inferno, Hetzner, BulletProof, Timeweb). |
-| `docs/en/filter.md` | Filtering inside a flow or way: bot, blacklist, country, language, ad click ID checks, trafficback for blocked visits, attaching a filter campaign to a flow. |
+| `docs/en/filter.md` | Filtering inside a flow or way: bot, blacklist, country, language, ad click ID checks, trafficback for blocked visits, attaching a filter campaign to a flow, cookies and storing clicks, which filter fired. |
 | `docs/en/tags.md` | Outgoing postbacks to ad networks on lead events: source templates, UTM/SubID/data tags and which reach statistics, event types, macros, Facebook events, POST/JSON format, outgoing log. |
 | `docs/en/pixel.md` | Client-side pixel tracking instead of postbacks: click ID cookie, img or JSON pixel URL, lead versus success pixel, status/goal/price parameters, cheating risk. |
 | `docs/en/stats.md` | Reading reports: lead table, click statistics by date/flow/way/geo/device/tags, metric definitions (CR, EPC, EPL, approve, ROI, CPL), hierarchical analytics, clicks log, filters and Excel export. |
-| `docs/en/spend.md` | Getting ad costs into statistics: four import methods (auto loaders, cpc in link, manual, API), UTM tag needed to match spend, per-network tips (Facebook, Dolphin). |
+| `docs/en/spend.md` | Getting ad costs into statistics: four methods (automatic import, cpc in the link, manual, API), how spend finds its clicks by a tag, the request log, per-network setup (Facebook, Dolphin, TikTok, BIGO, VK and others). |
 | `docs/en/goal.md` | Up to five goals (registration versus deposit, RevShare): goal code in postbacks, per-goal columns, uid and status=approve rules for new leads versus goal changes. |
 | `docs/en/event.md` | Small custom events on your own site without a lead (page view, scroll, click, time spent): the five event slots, sending one by request or image with the click ID, duplicates, event conversion and bounce rates in statistics. |
 
@@ -327,17 +330,33 @@ How the tracker behaves: what a setting does, why traffic went where it did. Pag
 
 | Page | Read it when the question is about |
 |---|---|
-| `docs/en/start.md` | Creating a filter campaign (not a flow's built-in filter): domain, work modes, countries, target and dummy sites, IP/OS/browser/language checks, when to re-download the file. |
-| `docs/en/code.md` | The campaign's file: what target and dummy sites mean, how each shows (redirects, iframe, curl, PHP include, WordPress, blank), {geo} target files, re-download after method change. |
+| `docs/en/start.md` | Creating a filter campaign (not a flow's built-in filter): work modes, countries, target and dummy sites, device/OS/browser/IP/language checks, schedule, words in the URL, IP white list, blacklist sets, the campaign list and its postbacks. |
+| `docs/en/code.md` | The campaign's file: downloading it and where to put it, how the target and dummy sites show (redirects, iframe, curl, PHP include, WordPress, blank), {geo} files, when to download it again, testing the filter. |
 | `docs/en/visits.md` | Why a visitor of a filter campaign got the dummy site: the visit log, visit statistics by site and by date, why a visit is missing from the log. |
 | `docs/en/tracker.md` | Counting success in filter campaigns: mini-tracker counters and metrics, its uid/status/payout postbacks (no duplicate handling), and where the full Tracker is for lead data and statistics. |
-| `docs/en/blacklist.md` | The blacklists themselves (not filter switches): system versus personal lists, types, active versus default flags, subnet sizes, regex header rules, team sharing, CSV import/export. |
+| `docs/en/blacklist.md` | The blacklists themselves (not filter switches): system versus personal lists, types, active versus default flags, subnet sizes, regex header rules, loading a list from a link, team sharing, CSV import/export. |
+
+**Add-on modules** (a tracker may not have them)
+
+| Page | Read it when the question is about |
+|---|---|
+| `docs/en/fbpix.md` | Facebook conversions from the tracker server: which pixel gets a lead (by the traffic domain, or a tag in the ad link), adding a pixel, which statuses send events, checks, team pixels, getting the pixel ID and token. |
+| `docs/en/ttpix.md` | TikTok conversions from the tracker server: which pixel gets a lead (by the traffic domain, or a tag in the ad link), adding a pixel, which statuses send events, checks, team pixels, getting the pixel ID and token. |
+| `docs/en/bgpix.md` | BIGO conversions from the tracker server: which pixel gets a lead (by the traffic domain, or a tag), `bbg` in the ad link, adding a pixel, events, checks, team pixels, getting the pixel ID, a test event. |
+| `docs/en/gclid.md` | Offline conversions for Google Ads: the export file and its lead selection, setup and production mode, connecting it in Google Ads, uploading again, missing conversions. |
+| `docs/en/p2b.md` | Rule postbacks apart from flow postbacks: when a rule fires, HTTP postback, authorisation before sending, own Telegram bot, checks, team rules. |
+| `docs/en/fbmod.md` | Comment moderation on Facebook pages: the Meta app and user token, adding an account, the webhook, hide, delete or block, checks and logs, token expiry, team accounts. No API. |
+| `docs/en/tgbot.md` | The Telegram bot of the tracker: connecting a chat, lead messages, digests, alerts, tracker mail, commands, team bot, silent bot. |
+| `docs/en/offio.md` | Offers of the partner platform: access, finding an offer, connecting it to a flow by link or as a site, flows on the platform. |
+| `docs/en/lighter.md` | Inclusive design, the second interface at `/app/`: turning it on and off, its names (campaign, stream, landing) and where each section of the classic menu went. |
+| `docs/en/aibot.md` | The AI assistant chat: what to ask, changes by card, trust levels, action journal and undo, files, dialogs, settings, what it sees. |
 
 **Account**
 
 | Page | Read it when the question is about |
 |---|---|
 | `docs/en/profile.md` | The user's own account in the web interface: personal details, password, the API token and its reissue, two-factor authentication, signing in and lockout, password recovery. |
+| `docs/en/settings.md` | The tracker settings in one place: goals and events, table columns and graph, currency and report time zone, site storage, PrivateFlare, domain notifications. |
 
 ## OpenAPI specs
 

@@ -165,22 +165,22 @@
            "description": "User email."
           },
           "access": {
-           "description": "Account rights and flags; its fields are described below."
+           "description": "Account rights and flags. The fields are described below."
           },
           "info": {
-           "description": "General information about the account; its fields are described below."
+           "description": "General information about the account. Its fields are described below."
           },
           "meta": {
            "description": "Saved contacts and profile settings. Contacts are listed under the codes from the `contacts` field."
           },
           "gang": {
-           "description": "Your team; its fields are described below."
+           "description": "Your team. Its fields are described below."
           },
           "contacts": {
-           "description": "List of contacts you can fill in on this tracker; their fields are described below."
+           "description": "List of contacts you can fill in on this tracker. Their fields are described below."
           },
           "tz": {
-           "description": "Time zones; their fields are described below."
+           "description": "Time zones. Their fields are described below."
           }
          }
         },
@@ -275,22 +275,22 @@
            "description": "User email."
           },
           "access": {
-           "description": "Account rights and flags; its fields are described below."
+           "description": "Account rights and flags. The fields are described below."
           },
           "info": {
-           "description": "General information about the account; its fields are described below."
+           "description": "General information about the account. Its fields are described below."
           },
           "meta": {
            "description": "Saved contacts and profile settings. Contacts are listed under the codes from the `contacts` field."
           },
           "gang": {
-           "description": "Your team; its fields are described below."
+           "description": "Your team. Its fields are described below."
           },
           "contacts": {
-           "description": "List of contacts you can fill in on this tracker; their fields are described below."
+           "description": "List of contacts you can fill in on this tracker. Their fields are described below."
           },
           "tz": {
-           "description": "Time zones; their fields are described below."
+           "description": "Time zones. Their fields are described below."
           }
          }
         },

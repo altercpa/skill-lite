@@ -1,0 +1,4 @@
+# GitHub's "Source code" archives stay compact: the pictures and the repository's own dressing are left out
+# (a clone keeps them; the release zip is built without them by the factory).
+docs/*/img export-ignore
+.github export-ignore

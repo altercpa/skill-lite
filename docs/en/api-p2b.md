@@ -1,6 +1,6 @@
 # Postbacks 2.0 API
 
-The Postbacks 2.0 API manages the rules by which the tracker sends an HTTP request or a Telegram message when a lead changes. Unlike [flow postbacks](tags.md#postback), one rule covers all leads of its owner. The token, request format, errors and workspaces are described in [API interface](api.md).
+The [Postbacks 2.0](p2b.md) API manages the rules by which the tracker sends an HTTP request or a Telegram message when a lead changes. Unlike [flow postbacks](tags.md#postback), one rule covers all leads of its owner. The token, request format, errors and workspaces are described in [API interface](api.md).
 
 > [!NOTE]
 > **Add-on module.** These functions are available only on trackers with the "Postbacks 2.0" module installed. Without it, any `p2b` call returns the `func` error.
@@ -18,7 +18,7 @@ The Postbacks 2.0 API manages the rules by which the tracker sends an HTTP reque
 | [Delete a postback](#del) | Delete a postback and cancel its queued deliveries |
 | [Events](#events) | Find out the numbers and names of events |
 | [Tags](#tags) | Find out which fields you can use to select leads |
-| [Goals](#goals) | Find out the goal numbers for lead selection |
+| [Goals](#goals) | Find out the goal numbers and codes for lead selection |
 | [Body formats](#formats) | Find out which formats you can send data in |
 | [Delivery types](#types) | Find out which delivery methods are available |
 
@@ -53,7 +53,9 @@ To select leads by tag, specify the tag code in the `filter` field and the requi
 | `*` | Leads whose tag is filled in. |
 | Empty string | Leads whose tag is not filled in. |
 
-To select leads by goal, list the goal numbers in the `goal` field. The number `0` means a lead without a goal.
+To select leads by goal, list goal numbers or [codes](goal.md#setup) in the `goal` field: `reg` and `=reg` are the same. The number `0` means a lead without a goal.
+
+A number is compared with the number of the lead's goal, a code with the code the lead's owner gave that goal. In a team postback and in a system postback, use codes: different users may have different goals under the same number.
 
 <a id="send"></a>
 ## How it is sent
@@ -115,7 +117,7 @@ The functions that get, create, edit and clone a postback return it with all its
 | `auth` | Send an [authorization request](#auth) before the postback, `0` or `1`. |
 | `user` | ID of the user who owns the postback, `0` for a team or system postback. |
 | `gang` | ID of the team that owns the postback, `0` for a user or system postback. |
-| `goal` | List of goal numbers (array), empty for any leads. |
+| `goal` | List of [goals](#goals) (array): numbers as integers, codes as strings such as `=reg`. Empty for any leads. |
 | `url` | Request URL. For Telegram, the bot token. |
 | `post` | Request body. For Telegram, the message text. |
 | `format` | [Request body format](#formats). |
@@ -336,7 +338,7 @@ Creates a new postback and enables it right away. Remember to select at least on
 |---|---|---|---|
 | `filter` | string | — | Code of the [tag](#tags) used to select leads. All leads by default. |
 | `value` | string | — | [Tag value](#when) for selection. |
-| `goal` | list | — | List of [goal](#goals) numbers as an array or a comma-separated string. Any leads by default. To select only leads without a goal, pass an array: `goal[]=0`. |
+| `goal` | list | — | List of [goal](#goals) numbers or codes as an array or a comma-separated string. Any leads by default. To select only leads without a goal, pass an array: `goal[]=0`. |
 
 **Authorization before sending**
 
@@ -398,6 +400,7 @@ Returns the [data of the new postback](#record) in the same format as [Get a pos
 | `no-post` | The message text for Telegram is missing. |  |
 | `no-header` | The chat ID for Telegram is missing. |  |
 | `bad-filter` | There is no tag with this code. | Choose a code from the list of [tags](#tags). |
+| `bad-goal` | None of the goals sent fits the field (200 characters), so the list is not saved. | Send fewer goals. |
 | `db` | A system database error occurred. |  |
 
 <a id="edit"></a>
@@ -447,7 +450,7 @@ Changes the postback settings, pauses it or enables it again. Pass only the para
 |---|---|---|---|
 | `filter` | string | — | Code of the [tag](#tags) used to select leads. |
 | `value` | string | — | [Tag value](#when) for selection. |
-| `goal` | list | — | List of [goal](#goals) numbers as an array or a comma-separated string. To select only leads without a goal, pass an array: `goal[]=0`. |
+| `goal` | list | — | List of [goal](#goals) numbers or codes as an array or a comma-separated string. To select only leads without a goal, pass an array: `goal[]=0`. |
 
 **Authorization before sending**
 
@@ -491,6 +494,7 @@ Returns the updated [postback data](#record) in the same format as [Get a postba
 | `not-found` | There is no postback with this ID. |  |
 | `access` | The postback belongs to another owner. |  |
 | `bad-filter` | There is no tag with this code. | Choose a code from the list of [tags](#tags). |
+| `bad-goal` | None of the goals sent fits the field (200 characters), so the list is not saved. | Send fewer goals. |
 | `db` | A system database error occurred. |  |
 
 <a id="clone"></a>
@@ -703,14 +707,17 @@ Returns the lead fields that a postback can use to select leads. Pass the field 
 - Team: `https://domain.com/api/p2b/goals.json?id={token}&scope=gang`
 - Administrator: `https://domain.com/api/p2b/goals.json?id={token}&scope=admin`
 
-Returns the user's enabled [goals](goal.md). Pass the goal number in the `goal` parameter. For a team, the list is empty because each member sets their own goals, but in a team postback you can specify goal numbers from 1 to 5.
+Returns the enabled [goals](goal.md) for the `goal` parameter: numbers and names for a user, codes such as `=reg` and names for a team.
+
+A team has no goals of its own, so you get the goals of the member in the `user` parameter, or your own without it.
 
 <a id="goals-params"></a>
 ### Parameters
 
 | Parameter | Type | Req. | Description |
 |---|---|---|---|
-| `user` | int | — | Administrator only: ID of the user whose goals you need. |
+| `user` | int | — | Team and administrator only: ID of the user or team member whose goals you need. |
+| `gang` | int | — | Administrator only: ID of the team, to get the goals by code, as for a team. |
 
 <a id="goals-response"></a>
 ### Response
@@ -726,9 +733,22 @@ Returns the user's enabled [goals](goal.md). Pass the goal number in the `goal` 
 }
 ```
 
+For a team
+
+```json
+{
+  "status": "ok",
+  "data": {
+    "0": "No goal",
+    "=reg": "Registration",
+    "=dep": "Deposit"
+  }
+}
+```
+
 | Field | Description |
 | --- | --- |
-| `data` | Goal names keyed by goal number, `0` is a lead without a goal. If the enabled goals are not consecutive, you get an object instead of an array. |
+| `data` | Goal names keyed by goal number, `0` is a lead without a goal. If the enabled goals are not consecutive, you get an object instead of an array. For a team it is always an object keyed by goal code. |
 
 <a id="formats"></a>
 ## p2b/formats - Body formats

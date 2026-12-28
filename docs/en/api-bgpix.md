@@ -1,6 +1,6 @@
 # BIGO pixel API
 
-BIGO pixel functions control how events about your leads are sent to BIGO Ads. These are the same server pixels as on the "BIGO pixels" page in your account. The token, request format, errors and workspaces are described in [API interface](api.md).
+BIGO pixel functions control how events about your leads are sent to BIGO Ads. These are the same [server pixels](bgpix.md) as on the "BIGO pixels" page in your account. The token, request format, errors and workspaces are described in [API interface](api.md).
 
 > [!NOTE]
 > **Add-on module.** These functions work only if the BIGO pixel module is installed on your tracker. Without it you get the `func` error.
@@ -18,7 +18,7 @@ BIGO pixel functions control how events about your leads are sent to BIGO Ads. T
 | [Delete a pixel](#del) | Delete a pixel |
 | [BIGO event list](#events) | Find out which events you can send |
 | [Tag list](#tags) | Find out which tags a pixel can use to find its leads |
-| [Goal list](#goals) | Find out the goal numbers for lead selection |
+| [Goal list](#goals) | Find out the goal numbers and codes for lead selection |
 
 <a id="rules"></a>
 ## Good to know
@@ -34,6 +34,7 @@ A pixel monitors your leads and sends an event to BIGO Ads when a new lead arriv
 
 - A pixel finds its leads by a tag: choose the tag in the `sub` field and specify its value in the `value` field. If you do not specify a value, the tag must contain the BIGO Pixel ID itself.
 - A personal pixel works with your leads, a team pixel with the leads of all team members.
+- A goal in the `goal` field is given as a number or a [code](goal.md#setup): `reg` and `=reg` are the same. A number is compared with the number of the lead's goal, a code with the code the lead's owner gave that goal. In a team pixel, use codes: the members may have different goals under the same number.
 - If a lead matches several pixels, each of them sends the event.
 - BIGO does not need an access token, the Pixel ID is enough.
 - The lead's name, phone and email are not sent to BIGO.
@@ -79,7 +80,7 @@ These fields are returned only with the full pixel data:
 | --- | --- |
 | `user` | Owner ID, `0` if the pixel belongs to a team. |
 | `gang` | Team ID, `0` if the pixel is personal. |
-| `goal` | Array of [goal](#goals) numbers whose leads the pixel sends. An empty array means any leads. |
+| `goal` | Array of the [goals](#goals) whose leads the pixel sends: numbers as integers, codes as strings such as `=reg`. An empty array means any leads. |
 
 <a id="macros"></a>
 ### Page URL macros
@@ -277,7 +278,7 @@ Creates a pixel and enables it right away. By default, the pixel sends only the 
 | `new` | string | — | Event code for a new lead from the [event list](#events), default `form`. |
 | `hold` | string | — | Event code for a lead on hold, not sent by default. |
 | `approve` | string | — | Event code for an approved lead, not sent by default. |
-| `goal` | list | — | Numbers of the [goals](#goals) whose leads to send, an array or a comma-separated list. Any leads by default. |
+| `goal` | list | — | Numbers or codes of the [goals](#goals) whose leads to send, an array or a comma-separated list. Any leads by default. |
 | `domain` | string | — | Page URL sent with the event. You can use [macros](#macros). |
 | `proxy` | string | — | Proxy server for sending events: `proto://user:pass@host:port` or `host:port:user:pass`, the login and password are optional. By default, the tracker's proxy is used if one is set up. |
 
@@ -377,7 +378,7 @@ Changes the settings of a pixel, pauses it and enables it again. Parameters you 
 | `new` | string | — | Event code for a new lead from the [event list](#events). |
 | `hold` | string | — | Event code for a lead on hold. |
 | `approve` | string | — | Event code for an approved lead. |
-| `goal` | list | — | Numbers of the [goals](#goals) whose leads to send, an array or a comma-separated list. |
+| `goal` | list | — | Numbers or codes of the [goals](#goals) whose leads to send, an array or a comma-separated list. |
 | `domain` | string | — | Page URL sent with the event. You can use [macros](#macros). |
 | `proxy` | string | — | Proxy server for sending events: `proto://user:pass@host:port` or `host:port:user:pass`, the login and password are optional. |
 
@@ -661,16 +662,17 @@ For the `flow_id` and `way_id` tags, pass the numeric ID of the [flow or way](ap
 - Team: `https://domain.com/api/bgpix/goals.json?id={token}&scope=gang`
 - Administrator: `https://domain.com/api/bgpix/goals.json?id={token}&scope=admin`
 
-Returns the numbers and names of the enabled [goals](goal.md) for the `goal` field. The number `0` means leads without a goal. To send only these leads, pass an array with a single zero: `goal[]=0`, or `[0]` in JSON.
+Returns the enabled [goals](goal.md) for the `goal` field: numbers and names for a user, codes such as `=reg` and names for a team. The number `0` means leads without a goal. To send only these leads, pass an array with a single zero: `goal[]=0`, or `[0]` in JSON.
 
-A team has no goals of its own, so its list is always empty. In a team pixel, you can specify the goal numbers of the team's members.
+A team has no goals of its own, so you get the goals of the member in the `user` parameter, or your own without it.
 
 <a id="goals-params"></a>
 ### Parameters
 
 | Parameter | Type | Req. | Description |
 |---|---|---|---|
-| `user` | int | — | Administrator only: ID of the user whose goals you need. |
+| `user` | int | — | Team and administrator only: ID of the user or team member whose goals you need. |
+| `gang` | int | — | Administrator only: ID of the team, to get the goals by code, as for a team. |
 
 <a id="goals-response"></a>
 ### Response
@@ -686,6 +688,19 @@ A team has no goals of its own, so its list is always empty. In a team pixel, yo
 }
 ```
 
+For a team
+
+```json
+{
+  "status": "ok",
+  "data": {
+    "0": "No goal",
+    "=reg": "Registration",
+    "=dep": "Deposit"
+  }
+}
+```
+
 | Field | Description |
 | --- | --- |
-| `data` | List of goals: the key is the goal number, the value is its name. |
+| `data` | List of goals: the key is the goal number, the value is its name. For a team the key is the goal code, and `0` is leads without a goal. |

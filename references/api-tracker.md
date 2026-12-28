@@ -21,7 +21,7 @@ Integration functions connect third-party services and pass conversion data. The
 
 The main function for working with the tracker: it creates a new lead or changes the status and other data of an existing one by the click ID or flow code you send. No token is needed: the address contains the postback key, which can only be used to send postbacks, so you can give this link to an affiliate network.
 
-The "Postbacks" button on the Flows page shows the links with your key and with the team key. You can also get your own key from the [Account status](api-settings.md#status) function. With your key, the postback works with your own clicks and flows; with the team key, it works with the clicks and flows of all team members. There are two ways to call it:
+The "Postbacks" button on the Flows page shows the links with your key and with the team key. You can also get your own key from the [Account status](api-settings.md#status) function. With your key, the postback works with your own clicks and flows. With the team key, it works with the clicks and flows of all team members. There are two ways to call it:
 
 - **The standard way**: with the `click` parameter. The lead data comes from the click. This is the default and the recommended approach.
 - **The fallback way**: with the `flow` and `subid` parameters. The lead data comes from the flow, and `subid` identifies each unique request. Use it when there is no click and no link to follow, for example when integrating an app.
@@ -30,7 +30,7 @@ When a lead is created or changed, the tracker sends the [outgoing postbacks](..
 
 Use this function to [set up postbacks](../docs/en/postback.md#manual) in affiliate networks. For example, this link approves a lead:
 
-```
+```url
 https://domain.com/postbacks/{key}?click={click}&status=approve&price=12.5
 ```
 

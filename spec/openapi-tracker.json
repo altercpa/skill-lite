@@ -3338,7 +3338,7 @@
      {
       "name": "show",
       "in": "query",
-      "description": "Number of rows per page. Turns on pagination; without it the function returns all rows.",
+      "description": "Number of rows per page. Turns on pagination. Without it the function returns all rows.",
       "schema": {
        "type": "integer"
       }
@@ -3640,7 +3640,7 @@
          },
          "show": {
           "type": "integer",
-          "description": "Number of rows per page. Turns on pagination; without it the function returns all rows."
+          "description": "Number of rows per page. Turns on pagination. Without it the function returns all rows."
          },
          "page": {
           "type": "integer",
@@ -3772,7 +3772,7 @@
          },
          "show": {
           "type": "integer",
-          "description": "Number of rows per page. Turns on pagination; without it the function returns all rows."
+          "description": "Number of rows per page. Turns on pagination. Without it the function returns all rows."
          },
          "page": {
           "type": "integer",
@@ -3972,7 +3972,7 @@
    "get": {
     "operationId": "trackerClicksGet",
     "summary": "Click list",
-    "description": "Returns the list of clicks as an array in the `data` field. One request can return at most 10000 clicks; for large exports, turn on pagination with the `show` parameter.\n\nReference: references/api-stats.md#clicks",
+    "description": "Returns the list of clicks as an array in the `data` field. One request can return at most 10000 clicks. For large exports, turn on pagination with the `show` parameter.\n\nReference: references/api-stats.md#clicks",
     "parameters": [
      {
       "name": "scope",
@@ -4335,7 +4335,7 @@
    "post": {
     "operationId": "trackerClicksPost",
     "summary": "Click list",
-    "description": "Returns the list of clicks as an array in the `data` field. One request can return at most 10000 clicks; for large exports, turn on pagination with the `show` parameter.\n\nReference: references/api-stats.md#clicks",
+    "description": "Returns the list of clicks as an array in the `data` field. One request can return at most 10000 clicks. For large exports, turn on pagination with the `show` parameter.\n\nReference: references/api-stats.md#clicks",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -5294,7 +5294,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Account data; its fields are described below."
+           "description": "Account data. Its fields are described below."
           }
          }
         },
@@ -5344,7 +5344,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Account data; its fields are described below."
+           "description": "Account data. Its fields are described below."
           }
          }
         },
@@ -5428,7 +5428,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Tracker settings; their fields are described below."
+           "description": "Tracker settings. Their fields are described below."
           }
          }
         },
@@ -5553,7 +5553,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Tracker settings; their fields are described below."
+           "description": "Tracker settings. Their fields are described below."
           }
          }
         },
@@ -5614,7 +5614,7 @@
    "get": {
     "operationId": "trackerReconfGet",
     "summary": "Change settings",
-    "description": "Changes the tracker settings. Pass at least one field; the other settings stay unchanged.\n\nReference: references/api-settings.md#reconf",
+    "description": "Changes the tracker settings. Pass at least one field. The other settings stay unchanged.\n\nReference: references/api-settings.md#reconf",
     "parameters": [
      {
       "name": "scope",
@@ -6126,7 +6126,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Tracker settings; their fields are described below."
+           "description": "Tracker settings. Their fields are described below."
           },
           "slots": {
            "description": "Numbers of the two goals or events with the same code."
@@ -6188,7 +6188,7 @@
    "post": {
     "operationId": "trackerReconfPost",
     "summary": "Change settings",
-    "description": "Changes the tracker settings. Pass at least one field; the other settings stay unchanged.\n\nReference: references/api-settings.md#reconf",
+    "description": "Changes the tracker settings. Pass at least one field. The other settings stay unchanged.\n\nReference: references/api-settings.md#reconf",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -6798,7 +6798,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Tracker settings; their fields are described below."
+           "description": "Tracker settings. Their fields are described below."
           },
           "slots": {
            "description": "Numbers of the two goals or events with the same code."

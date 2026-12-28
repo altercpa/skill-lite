@@ -1,52 +1,70 @@
-# Built-in tracker
+# Mini-tracker
 
-Our traffic filtering service allows you to track the success of your filters and actions on target sites. Two tracking options are available to you - a simplified mini-tracker inside the campaigns themselves and a powerful tracker in a separate section.
+Every [filter campaign](start.md) can count the clicks and leads that have passed through it. It's the simplest of counters: it doesn't follow changes in leads or store their data, it only counts how many there were. If you need the leads themselves and detailed statistics, head for the [full tracker](#full).
 
 <a id="mini"></a>
-## Mini-tracker
+## What does the mini-tracker count?
 
-Each filtering campaign can count the number of clicks and leads that have passed through it. This is the simplest counter that does not take into account changes in leads, does not save their data, only counting the number.
+The numbers are right in the campaign list: open the "Cloaker" section (in the collapsed menu it's called "My campaigns"). Most columns have icons instead of names, and the name pops up when you hover over one:
 
-The following columns are used in the filter section:
+- **Clicks** - all visits processed by the filter: target and dummy together.
+- **Target** - the number of target visits, used in the calculations below.
+- **Dummy** - the number of junk visits rejected by the filter.
+- **Leads arrived** - the total number of leads or actions on the target site.
+- **Leads approved** - the number of approved leads or successful actions.
+- **Leads cancelled** - the number of cancelled leads or failed actions.
+- **Money earned** - the total earnings on approved leads.
+- **CR** - conversion rate: the ratio of all leads to target visits.
+- **EPC** - earnings per click: the ratio of earnings to target visits.
+- **Approve** - the ratio of approved leads to all leads.
 
-- **Total number of visits** that were processed by the filter.
-- **Number of targeted visits**, used for further calculations.
-- **Number of junk visits** rejected by the filter.
-- **Total number of leads** or actions on the target site.
-- **Number of approved leads** or successful actions.
-- **Number of rejected leads** or failed actions.
-- **Total earnings** on approved leads.
-- **CR**: conversion - the ratio of total leads to target visits.
-- **EPC**: earnings per click - the ratio of earnings to target visits.
-- **Approve**: The ratio of the number of approved leads to their total number.
+![The campaign list with the counters: clicks, target and dummy visits, leads, approvals, cancellations, earnings, CR, EPC and the approval rate](img/start-list.png)
 
-In order to connect the mini-tracker to the affiliate network, you need to set up postbacks for lead creation, lead approval and lead rejection. Ready-made postbacks can be found by clicking on the "Settings" of your filtering campaign and scrolling to the bottom of the page.
+The numbers in the "Clicks", "Target" and "Dummy" columns open the [visit log](visits.md) of the campaign: all visits, only the target ones or only the dummy ones.
+
+Everything is counted over the whole life of the campaign, with no breakdown by date. A copy of a campaign starts from zero. Postbacks of the full tracker add nothing to these columns: the mini-tracker has [its own](#postback). Visits from [flows with a campaign connected](filter.md#campaign) aren't counted here either, although they do get into the log.
+
+<a id="postback"></a>
+## Connecting an affiliate network
+
+To connect the mini-tracker to an affiliate network, you need to set up postbacks for a new lead, an approved lead and a cancelled lead.
+
+1. Open the "Cloaker" section and click "Settings" (the button with a pencil) next to your filter campaign.
+2. Scroll down to the "Postbacks" block, it's almost at the very bottom.
+3. Copy the ready-made addresses and paste each one into the matching status on the affiliate network's side.
+
+There are four addresses:
+
+- **New leads** - for the new lead status.
+- **Lead approved** - for an approval without an amount, so the earnings don't grow.
+- **Lead approved with amount** - also for an approval: replace `{payout}` with your affiliate network's macro for the amount.
+- **Lead cancelled** - for cancelled leads.
+
+Use only one of the two approval addresses, otherwise every approval is counted twice. At the very least, set up the new lead and the approval with an amount. The new lead must always be sent, along with its approval or cancellation: it's the only thing that raises the number of leads, and without it the CR and the approval rate will be wrong.
+
+![The "Postbacks" block of the campaign settings: four ready addresses](img/tracker-postbacks.png)
+
+The address looks like this:
+
+```url
+https://.../api/filter/postback.json?id=...&uid=4567&status=new
+```
 
 The postback function has three parameters:
 
-- `uid` - ID of your filtering campaign.
-- `status` - lead status (`new`, `approve`, `cancel`).
-- `payout` - earnings per lead (taken into account only for `approve` status).
+- `uid` - the ID of your filter campaign.
+- `status` - the lead status (`new`, `approve`, `cancel`). The other status names the postback understands are listed in the [API description](../../references/api-filter.md#postback).
+- `payout` - the amount for the lead (only counted for the `approve` status). A negative amount reduces the earnings, but the approval is still counted.
+
+The address also has an `id` in it: that's your [API token](profile.md#token). You can't use such an address to top up someone else's campaign: the token must belong to its owner. If you change the token, replace the addresses with new ones.
 
 > [!WARNING]
-> **Very important!** These postbacks can't handle duplicates or incorrect submissions. Each time a postback is called, it increments the counter for the number of leads in the selected status. Add postbacks only to those statuses on the side of the affiliate network, which will not be sent several times.
+> **Important!** The token gives access to your account, and the affiliate network will see all of it. Only paste these addresses where you trust the other side, and don't show them to anyone else. Don't want to hand over the token? Use the [full tracker](#full): [its postbacks](postback.md) carry a separate key instead of the token.
+
+> [!WARNING]
+> **Very important!** These postbacks can't handle duplicates or incorrect submissions. Every time a postback is called, it increases the counter of leads in the chosen status. Only add postbacks to those statuses on the affiliate network's side that won't be sent more than once.
 
 <a id="full"></a>
-## Powerful tracker
+## Full tracker
 
-You can use the full AlterCPA Lite tracker right inside our traffic filtering service. Its main sections are located in the main menu:
-
-- **Flows**: this is where you set up your tracking campaigns and split tests.
-- **Leads**: this section collects data about your leads.
-- **Statistics**: this section collects summary statistics for leads and clicks.
-- **Domains**: this tool parks domains for the traffic.
-- **Sites**: this section enables working with local sites.
-
-The tracker provides you with full-featured traffic tools:
-
-- Built-in simple mechanisms of [traffic filtering](filter.md) and the ability to connect flows to full-featured filtering campaigns with deep visit analytics.
-- Smart [split testing](split.md) with no limit on the number of ways and flexible visit filtering settings.
-- Extended [statistics](stats.md) with support for goals and UTM tags analytics.
-- Parking [domains](domain.md) to work with traffic with the ability to link flows to the main page.
-- Various [methods](method.md) of working with links, including proxy requests and the ability to work as a local file on your hosting.
-- Support for [local sites](sites.md) in your own repository.
+You can use the full AlterCPA Lite tracker right inside our traffic filtering service, with lead data and summary statistics. Its main sections are in the main menu, or under "Tracker" in the collapsed menu. Start with [flows](flows.md), and see the numbers on the [Leads and statistics](stats.md) page.

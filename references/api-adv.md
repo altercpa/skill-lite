@@ -412,7 +412,7 @@ curl 'https://domain.com/api/adv/form.json?id={token}' \
         "value": ""
       }
     ],
-    "desc": "To integrate with Facebook directly, provide your API token. Register on developers.facebook.com, create an application like Other - Business. After creation, go to the Marketing API, in the Tools section, check all the boxes and click Get Token. The recommended review period is yesterday and today. The recommended check frequency is three times a day. You can specify a list of account IDs for which you want to display statistics. Accounts are separated by commas. If no accounts are specified, the statistics are downloaded for all accounts."
+    "desc": "To integrate with Facebook directly, provide your API token. Register on developers.facebook.com, create an application like Other - Business. After creation, go to the Marketing API, in the Tools section, check all the boxes and click Get Token. The recommended review period is yesterday and today. The recommended check frequency is three times a day. Spend is downloaded for all the ad accounts available to the token."
   },
   "dataset": {
     "auths": [
@@ -621,7 +621,7 @@ Download period `period`:
 | `0` | Today. |
 | `1` | Yesterday. |
 | `2` | Today and yesterday (recommended). |
-| `3` | Three previous days and today. |
+| `3` | Two previous days and today. |
 | `4` | Week: six previous days and today. |
 
 **Access keys**

@@ -15,13 +15,13 @@ All you need to check your access to the API is a browser.
 
     The flow list is a good first request because it needs no parameters. Pass the token in the `id` parameter:
 
-    ```
+    ```url
     https://domain.com/api/flows/list.json?id={token}
     ```
 
 3. **Open the address in a browser**
 
-    You will see the list of your flows in JSON format. The response below is shortened; all flow fields are described on the [Flows and ways API](api-flows.md) page:
+    You will see the list of your flows in JSON format. The response below is shortened, and all flow fields are described on the [Flows and ways API](api-flows.md) page:
 
     ```json
     {
@@ -43,7 +43,7 @@ If you have no flows yet, the `data` field is empty. If you get the `key` error 
 
 The token is your user ID and API key joined by a hyphen, for example `123-abdce`. Pass it in the address of every request in the `id` parameter: `?id={token}`. Only the functions that [issue a token by email and password](api-profile.md#login) and [recover a password](api-profile.md#recover) work without a token.
 
-To change the token, click "Generate new API token" below the token field in your profile or call the [API key reset](api-profile.md#reset) function. The old token stops working immediately. Replace it in your scripts and in any postbacks that contain it, download the filter files again and [set up the site storage](sites.md#change) on your server again.
+To change the token, click "Generate new API token" below the token field in your profile or call the [API key reset](api-profile.md#reset) function. The old token stops working immediately. Replace it in your scripts and in any postbacks that contain it, download the [filter files](code.md#download) again and [set up the site storage](sites.md#change) on your server again.
 
 > [!WARNING]
 > **Important!** The token gives access to all the data of your account. Do not publish it and do not put it in the code of pages that visitors can see.
@@ -53,7 +53,7 @@ To change the token, click "Generate new API token" below the token field in you
 
 The address of a function consists of the API section, the function name and the response format:
 
-```
+```url
 https://domain.com/api/{app}/{function}.json?id={token}
 ```
 
@@ -115,16 +115,16 @@ You can tag an API request or a postback with the `z` parameter in the address, 
 
 There is no limit on the number of requests. To make your scripts faster:
 
-- request long lists page by page with the `page` and `show` parameters;
-- limit the period in requests for statistics, leads and clicks;
-- get new lead statuses from [outgoing postbacks](tags.md#postback) instead of constantly polling the leads list.
+- Request long lists page by page with the `page` and `show` parameters.
+- Limit the period in requests for statistics, leads and clicks.
+- Get new lead statuses from [outgoing postbacks](tags.md#postback) instead of constantly polling the leads list.
 
 <a id="response"></a>
 ## Response format
 
 The result is JSON in UTF-8. To get the same JSON indented for easier reading, use the `jsone` extension in the address instead of `json`.
 
-A function returns an object. The `status` field contains `ok` on success and `error` on failure, and the `error` field contains the error code. The other fields are described on the function page. Some functions return data without the `status` field or return a file; their descriptions say so.
+A function returns an object. The `status` field contains `ok` on success and `error` on failure, and the `error` field contains the error code. The other fields are described on the function page. Some functions return data without the `status` field or return a file, and their descriptions say so.
 
 You can also see the result in the HTTP status and the response headers: `X-API-Status` repeats the `status` field, and `X-API-Error` contains the error code. For example, this is the response to a request with a wrong token:
 
@@ -172,7 +172,7 @@ Functions can work with your own data, your team's data or the data of the whole
 | `gang` | Data of your team. | Team leads |
 | `admin` | Data of all tracker users. | Administrators |
 
-If a function works in several workspaces, its page gives the address for each of them, and the caption above the address names the workspace. To work at the team level, use the team address with the token of any team lead. For ad spend and statistics, this is a separate address in the `gangs` section, and it needs no `scope` parameter. To receive team postbacks, use the [team key](api-tracker.md#postback); no token is needed.
+If a function works in several workspaces, its page gives the address for each of them, and the caption above the address names the workspace. To work at the team level, use the team address with the token of any team lead. For ad spend and statistics, this is a separate address in the `gangs` section, and it needs no `scope` parameter. To receive team postbacks, use the [team key](api-tracker.md#postback). No token is needed.
 
 In the team workspace, the `user` parameter narrows the request to one member. In the administrator workspace, you can specify a user in the `user` parameter or a team in the `gang` parameter. Not every function has these parameters, so check its description. Read more about teams on the [Teamwork](team.md) page.
 

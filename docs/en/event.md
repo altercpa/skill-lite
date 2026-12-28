@@ -1,74 +1,76 @@
 # Events
 
-You can track arbitrary small events on your websites without creating new leads or conversions for them. This is useful, for example, if you want to know the bounce rate of visitors who spent less than 10 seconds on your site, or the number of visitors who fully opened the site and who scrolled. Each event is assigned to a click, allowing you to later evaluate the number of events, their conversions, and the bounce rate.
+You can track any small events on your sites without creating new leads and conversions for them. This is useful if, say, you want to know the bounce rate (visitors who spent less than 10 seconds on the site), or the number of visitors for whom the site opened fully and who scrolled it. Each event is attached to a click, so later you can see the number of events, their conversion and the bounce rate.
 
 <a id="setup"></a>
 ## Setting up events
 
-Events can be configured in the "Statistics" and "Analytics" sections. Go to one of these sections and click on the two-lines button with the "Event settings" hint above the table.
+Events are set up in the "Statistics" and "Analytics" sections. Open either of them and click the button with two bars and the "Event settings" hint above the table.
 
-![Setting up events](img/event.png)
+![The "Event settings" window: five events with codes and names, pageview, scroll and click ticked](img/event-window.png)
 
-A pop-up window with event settings will open:
+A window with the event settings will open:
 
-- **Activity checkbox**: enables the corresponding event.
-- **Code**: specifies the character code to use in the `ev` parameter of the request.
-- **Title**: used in reports to visually identify the event.
+- **Active checkbox**: switches the event on.
+- **Code**: the character code to use in the `ev` parameter of the request.
+- **Name**: what the event is called in reports.
 
-You can use up to five different events at the same time. After activating the events, you can set up a special kind of statistics section.
+You can use up to five different events at once. Once the events are on, you can set up a special view of the statistics section.
 
 <a id="stats"></a>
 ## Statistics by events
 
-In the statistics section, you can enable additional columns for each of the events: the number, conversion, and bounce rates for clicks, uniques, or next-step transitions. The bounce rate (decline rate) in this case is simply the inverse of the conversion rate.
+In the statistics section you can switch on extra columns for each event: the number of events, and the conversion and bounce rates by clicks, uniques or visits to the [second step](split.md#step2). The bounce rate (the tracker calls it "Decline rate") is simply the opposite of the conversion rate here.
 
-The following fields are used in the event statistics:
+The statistics of each event use the following fields:
 
-- Number of events of this type.
-- CR: conversion rate of unique clicks to the event.
-- DR: bounce rate of unique clicks.
-- CRt: conversion rate of all clicks to the event.
-- DRt: bounce rate of all clicks.
-- CRn: conversion rate to the event among next-step transitions.
-- DRn: bounce rate among next-step transitions.
+- The number of events of this type.
+- CR: the conversion rate from unique clicks to the event.
+- DR: the bounce rate by unique clicks.
+- CRt: the conversion rate from all clicks to the event.
+- DRt: the bounce rate by all clicks.
+- CRn: the conversion rate to the event among visits to the second step.
+- DRn: the bounce rate by visits to the second step.
+
+![Statistics by three sites: clicks and uniques, CRt and DRt for Page View, count and CR for Scroll, count and CRt for Click button. The site Big Win has a bounce rate of 91% against 26-28% on the others](img/event-stats.png)
 
 <a id="send"></a>
 ## How do I send an event?
 
-To create an event, you need to send a GET request to your flow link and specify the event parameters:
+To create an event, send a GET request to [your flow link](flows.md#link) with the event parameters in it:
 
-- `event` - the click ID for which the event should be sent, usually `{click}`.
-- `ei` - the numeric event ID.
-- `ev` - the symbolic event ID.
-- `dup=1` - allow creating duplicates of an event for a single click; without it a repeat of the same event for the same click is not counted.
+- `event` - the ID of the click the event belongs to, usually the `{click}` [macro](macros.md#macros).
+- `ei` - the numeric ID of the event.
+- `ev` - the character code of the event.
+- `dup=1` - allow duplicates of the event for one click. Without it, a repeated event of the same type for the same click isn't counted.
 
-You can specify either a symbolic or numeric event ID. Required fields are `event+ev` or `event+ei`, respectively.
+You can give either the character code or the numeric ID of the event. The required fields are `event+ev` or `event+ei` respectively.
 
 > [!NOTE]
-> Use the `dup=1` parameter only if you really need to collect the same event multiple times for the same click. This can result in a negative bounce rate in your statistics, and conversion rate exceeding 146%.
+> Use the `dup=1` parameter only if you really need to collect the same event for the same click several times. The bounce rate in the statistics may then go negative, and the hit rate will shoot past 146%.
 
-**Example link for sending an event:**
+**Example of a link that sends an event:**
 
-```
+```url
 https://click.domain.com/a1b2c3d4e5f6?event={click}&ev=pageview
 ```
 
-Instead of `https://click.domain.com/a1b2c3d4e5f6`, you should use your flow link. Not the postback, but the actual flow link, the one you're sending traffic. You can use the tracker's standard domain, or any parked domain. And it must be the very flow the click came through: an event sent to the link of another flow is not counted. The click must also be stored: if it was not written to the log (the "Storing clicks" flow setting or the "Don't store clicks for this way in the log" way checkbox), the event is not counted, and the request does nothing else: no redirect and no new click.
+Replace `https://click.domain.com/a1b2c3d4e5f6` with your flow link. Not the postback link but the flow link, the very one you send traffic to. You can use the standard domain of the tracker or any [parked domain](domain.md). And it has to be the same flow the click came through: an event sent to the link of another flow won't be counted. The click also has to be stored: if it isn't in the [click log](stats.md#log) (the "[Storing clicks](filter.md#privacy)" setting of the flow or the "Don't store clicks for this way in the log" checkbox of the [way](split.md#ways)), the event won't be counted, and the request itself won't do anything else: no redirect, no new click.
 
 > [!NOTE]
-> If you plan to track events via a postback, for example, counting mobile app installs, pass the flow ID to one of the target site's tags. For example: `subid={click}&source={flow}`. This way, you can use a link like `http://domain/{source}?event={subid}&ev=install` with all flows at once.
+> If you plan to track events by [postback](postback.md), to count mobile app installs for example, pass the flow ID in one of the tags of the target site. For example: `subid={click}&source={flow}`. Then a single link like `http://domain/{source}?event={subid}&ev=install` will work for all your flows at once.
 
 <a id="scenarios"></a>
 ## Popular scenarios
 
-The most common use case for custom events is to analyze teaser traffic for bots. In this case, we track three events: `pageview` for the visit time, `scroll` for page scrolling, and `click` for a click somewhere on the page. This code must be added to your sites in the storage, it won't work on third-party sites.
+The most common use of custom events is checking teaser traffic for bots. Here we track three events: `pageview` for the time of the visit, `scroll` for scrolling the page and `click` for a click anywhere on the page. Add the code below to your sites in the [storage](sites.md). It won't work on third-party sites.
 
 <a id="pageview"></a>
-### Pageview and bounce rate
+### Page view and bounce rate
 
-For tracking, we create an event called `pageview` and include conversion and bounce rates in the statistics based on the total number of clicks.
+To track it, create an event with the code `pageview` and switch on the conversion and bounce rates by all clicks in the statistics.
 
-**Implementation via request:**
+**With a request:**
 
 ```html
 <script type="text/javascript">
@@ -78,7 +80,7 @@ setTimeout(() => {
 </script>
 ```
 
-**Implementation via image:**
+**With an image:**
 
 ```html
 <script type="text/javascript">
@@ -89,11 +91,11 @@ setTimeout(() => {
 ```
 
 <a id="scroll"></a>
-### Page scroll
+### Scrolling the page
 
-For tracking, create an event named `scroll` and include conversion to clicks or uniques and the number of events in the statistics.
+To track it, create an event with the code `scroll` and switch on the conversion by clicks or uniques and the number of events in the statistics.
 
-**Implementation via request:**
+**With a request:**
 
 ```html
 <script type="text/javascript">
@@ -104,7 +106,7 @@ addEventListener('scroll', function f() {
 </script>
 ```
 
-**Implementation via image:**
+**With an image:**
 
 ```html
 <script type="text/javascript">
@@ -116,11 +118,11 @@ addEventListener('scroll', function f() {
 ```
 
 <a id="click"></a>
-### Page click
+### Clicking the page
 
-For tracking, create an event named `click` and include the click conversion rate and event count in the statistics.
+To track it, create an event with the code `click` and switch on the conversion by clicks and the number of events in the statistics.
 
-**Implementation via request:**
+**With a request:**
 
 ```html
 <script type="text/javascript">
@@ -131,7 +133,7 @@ addEventListener('click', function f() {
 </script>
 ```
 
-**Implementation via image:**
+**With an image:**
 
 ```html
 <script type="text/javascript">

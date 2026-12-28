@@ -1,128 +1,155 @@
 # Statistics and analytics
 
-The tracker provides two main sections of statistics - detailed data on leads and summary statistics on clicks. Detailed click data is available in the log.
+The tracker's statistics live on three screens: detailed lead data in the "Leads" section, summary click statistics in the "Statistics" section, and the same statistics in depth in the "Analytics" section. Individual visits, one by one, are in the [click log](#log).
 
 > [!WARNING]
-> **Important!** Dates are not the only way to group statistics! Just select the criterion you need in the first drop-down list of filters. When working from a mobile device, open the filter settings by the button. And you will see a full set of all available items by which you can group statistics.
+> **Important!** Dates are not the only way to look at your statistics! Just pick the criterion you need in the first drop-down list of the filters. On a mobile device, open the filter settings with the button first. You'll get the full set of tags you can group the statistics by.
 
 <a id="leads"></a>
 ## Lead statistics
 
-All postback applications are collected in the "Leads" section of the tracker.
+Every lead that arrives by [postback](postback.md) ends up in the "Leads" section. Open it, and you'll see all the leads in the tracker: newest first, 50 per page, with no limit on the period.
 
-![Lead statistics](img/leads.png)
+![The "Leads" section: search by dates and status, and the eight newest leads of two flows with statuses from "New" to "Trash", prices, domains and tags](img/stats-leads.png)
 
-All leads are organized in a table that shows the following information:
+The table shows the date, flow, way, site, status, country, price, the five UTM tags, domain and SubID right away. The gear button, "Column settings", lets you add the real status, IP address, goal, cost, customer, name, phone, email and comment. The tracker remembers your choice.
 
-- The date when the lead entered the tracker. It does not change when the lead status changes.
-- The flow and way this lead came from.
-- Storage site, if it was used when submitting the lead.
-- The internal status of the lead (new, hold, approve, cancel or trash) and the actual status that was received in the postback.
-- Country and IP address of the lead received.
-- Lead price (displayed regardless of status).
-- Data about the lead source: domain, subid, UTM tags.
-- Internal data of the lead: name, phone, email, comment.
-
-You can choose the visibility of columns in the table by clicking the gear button. Regardless of which columns you have selected in your report, when you download a file in Excel, it will contain all the available data except the way, the UID and the additional lead fields.
+- **Date** - when the lead reached the tracker. It doesn't change when the status does.
+- **Status** - "New", "Hold", "Approve", "Cancel" or "Trash". The "Real status" column holds the status text exactly as it came to us.
+- **Price** - the payout for the lead, shown whatever the status. **Cost** - the order amount, not what you paid for the lead. An amount sent without a currency is taken as USD.
+- **Customer** - the value passed along with the lead or taken from its click.
 
 > [!WARNING]
-> **Important!** The `hold` status in our tracker **is not a pending status**. This is a delayed confirmation - leads that are confirmed but not yet paid. It is involved in the calculation of approval and EPC. Don't use it as pending status.
+> **Important!** The `hold` status in our tracker **is not a pending status**. It's a delayed confirmation: leads that have been approved but not paid for yet. It counts towards the approval rate and EPC. Don't use it for leads that are still waiting for a decision.
 
-By the `[i]` button, you can view additional information about the incoming lead:
+<a id="leadfind"></a>
+### How to find a lead
 
-- Click ID where the lead came from.
-- User-Agent and its derived browser and operating system.
-- Additional lead fields passed during creation.
+Set the start and end dates in the top bar, add a status if you like, and click "Find". On a phone these fields are tucked away under the "Filter" button.
 
-Search for leads is carried out by status and the date of lead creation. To search for leads by other criteria, click on the funnel button and an advanced search form will open in front of you. It contains: flow, geo, site, goal, domain, tags, IP, lead ID, devices and filtering results.
+Need to search by something else? Click the funnel button to open the advanced search: flow, country, site, goal, domain, SubID, UTM tags, customer, IP, lead ID, click ID, device, OS, browser and filtering result. The site and goal fields only appear if you have sites and active goals. The number on the funnel shows how many conditions are on right now.
+
+The tags have an "empty value" checkbox: tick it to find the leads that don't have that tag.
+
+You can also do without the form: click a flow, way, site, goal, country, IP, status or tag right in the table, and the list is filtered by that value. For a way it's the only option, since the advanced search has no such field.
+
+<a id="leadcard"></a>
+### Lead card
+
+Click the `[i]` button in the lead's row. The card holds everything known about the lead:
+
+- Lead ID, date, flow, way, site and goal.
+- Statuses, price and cost with their currencies.
+- Click ID, UID, ad click ID, domain and tags.
+- Contacts and any additional fields passed when the lead was created.
+- IP address and country, User-Agent and the browser and operating system worked out from it. Click the IP to open whois in a new tab.
+
+At the bottom of the card is the change history: when it happened, which status replaced which, and at what price and cost. A record appears when the status, price or cost changes. If none of them ever has, the history is empty.
+
+![A lead card: flow, way, click ID, site, IP and country, goal, status, price and cost, tags, contacts, device and the status history from "New" through "Hold" to "Approve"](img/stats-lead-card.png)
+
+To take your leads with you, use the "Excel" button. The file gets every lead that matches the current search, not just the page you have open. It also gets all their data except the way, the UID and the additional fields, no matter which columns you've chosen on the screen.
 
 <a id="clicks"></a>
 ## Click statistics
 
-Summary analytics on clicks and leads is available in the "Statistics" section. It collects data about your visits and leads.
+The summary of your visits and leads lives in the "Statistics" section. In the first list, choose what to group the report by:
 
-![Statistics by the way](img/stats.png)
+- **Time**: Date and Hour.
+- **Source**: [Flow](flows.md), [Way](split.md#ways) and [Site](sites.md).
+- **[Traffic filtering result](filter.md#log)**: Filter.
+- **Geography**: Country and IP-address.
+- **Visitor**: Device, OS and Browser.
+- **[Tags](tags.md#tags)**: Domain, SubID, UTM Source, UTM Campaign, UTM Content, UTM Term, UTM Medium and Customer.
 
-The statistics report is generated according to one of the selected parameters:
+The team sections and the "All" mode also have the "User" grouping.
 
-- **Lead arrival time**: Date and Hour.
-- **Lead Source**: Flow, Way, and Site.
-- **Traffic Filtering Result**: Filter.
-- **Geography of the lead**: Country and IP address.
-- **Lead Sender**: Device, OS, Browser.
-- **Tags**: Domain, SubID, UTM Source, UTM Content, UTM Term, UTM Medium.
+Then set the period and click "Show". The report opens on the last 7 days, today included, and there are buttons for a quick choice: "Today", "Yesterday", "Week" (the same 7 days) and "Month".
 
-You can choose the period for displaying the report on the selected parameter and the currency in which the amounts will be displayed. The funnel button opens a list of advanced filters: flows, geo, sites, tags, devices, filters. The graph for the selected indicator is hidden by default, to open it, click on the "The graph is hidden, press here to show" line at the top of the table.
+As long as the currency list says "— $ —", lead currencies are ignored altogether and the amounts are simply added up as they are. Choose a currency, and all amounts are converted to it. The choice lasts until the end of your session.
+
+The funnel button opens the advanced filters: flow, country, site, domain, SubID, UTM tags, customer, IP, device, OS, browser and filtering result. You can't filter by goal or way here. This is also where you change the time zone: normally it's the one from your [profile](profile.md), and if you choose another, the days and hours are recalculated.
+
+![A week by date: the line "The graph is hidden, press here to show", clicks, uniques, CR, EPC, approval rate, leads by status, amounts and the total row](img/stats-report.png)
+
+Dates run from newest to oldest, hours start from midnight, and everything else goes by name. When there are two rows or more, a row with totals appears. The lead counts in a row (the total and each status) are links: click one to see those very leads in the "Leads" section.
 
 > [!WARNING]
-> **Important!** The `hold` status in our tracker **is not a pending status**. This is a delayed confirmation - leads that are confirmed but not yet paid. It is involved in the calculation of approval and EPC. Don't use it as pending status.
+> **Important!** Clicks aren't kept forever: they're deleted after a year, unless the tracker's administrator has set a different period. The leads stay, so a report for an old period will have no visits and no spend, and its CR, EPC and ROI will be zero. If you need the history, [download the report to Excel](#graph) in advance.
 
-By default, the lead currency is not taken into account at all and payouts are simply summed up. When choosing a currency, all amounts are converted to it. The default currency is USD.
+If you can see more than just your own traffic, there's a "My" / "All" switch. The team screens are covered in the article on [teamwork](team.md#stats).
 
-The following fields are used in the statistics table:
+<a id="columns"></a>
+### Report columns
 
-- Total visits and unique clicks.
-- Number of jumps to the second step (landing) and their percentage of unique visits.
-- CR and CRt: conversion percentage from unique clicks to valid and any leads.
-- EPC: the ratio of earnings to unique clicks.
-- EPL: the ratio of earnings to approved and holded leads.
-- Approve: the ratio of confirmed and hold leads to valid leads.
-- Approve with trash: the ratio of confirmed and hold leads to the total number of leads.
-- Total number of leads received.
-- Valid leads: the number of incoming leads excluding trash.
-- Number of leads by status: new, hold, approve, cancel and trash.
-- Finance: total payout amount for leads in hold and approve statuses, separate amounts for these statuses.
-- ROI: cost per click, amount of expense and profit, percentage of earnings.
-- CPL: total cost of any, valid (CPLv) or approved (CPLa) lead.
+What you see right away is clicks, uniques, CR, EPC, approval among valid leads, all leads, the five statuses and the three earnings amounts. Everything else, including spend, goals and events, is ticked under the "Settings" gear button. The tracker remembers your choice.
 
-If you enable goal support, the following will also be available for each goal:
+Valid leads are all leads except trash.
 
-- Metrics: CR, EPC, EPL, two types of approval.
-- Number of leads in total, valid and by status.
-- Finance: total, hold and approve.
+| Column | What it shows |
+|---|---|
+| Total clicks, Unique clicks | Visits and the unique ones among them |
+| Unique rate | Unique clicks as a percentage of all clicks |
+| Jumps to next, Percent of jumps | Jumps to the second step (landing page) and their percentage of unique clicks |
+| CR, CRt | Conversion of unique clicks into valid leads and into all leads |
+| EPC | Earnings per unique click |
+| EPL | Earnings per lead in hold or approve |
+| EPLv, EPLt | Earnings per valid lead and per any lead |
+| Approve among valid, among all | Hold and approve as a share of valid leads and of all leads |
+| Total leads, Valid leads, by status | Number of leads |
+| Total earnings, Amount in hold, Paid amount | Total earnings are hold plus paid |
+| Total cost, Cost in hold, Paid cost | The same for order amounts |
+| Mean cost (three columns) | Order amount per lead: for hold and approve together, for hold and for approve |
+| CPC | Spend per unique click |
+| CPL, CPLv, CPLa | What any lead, a valid lead and an approved lead costs you |
+| Spend, Profit, ROI | Money spent, profit and the percentage on top of the spend: red below zero, green above |
 
-The visibility of the columns is adjusted using the button with gears. Goal breakdown columns are hidden by default, you need to manually select them after activating the goal.
+Spend comes from the [click price](flows.md#tags) received with the visit or [via the API](../../references/api-adv.md#spend), and from [spend import](spend.md).
+
+<a id="graph"></a>
+### Graph, sorting and Excel
+
+The graph is hidden by default. To open it, click the line "The graph is hidden, press here to show" above the table. Use the checkboxes above the columns to choose what to draw, and click "On the graph" to hide it again. The tracker remembers all of this.
+
+![A report on three ways with the graph open: bars for uniques, all leads and total earnings, the column checkboxes below them and "On the graph"](img/stats-graph.png)
+
+Click a column header to sort by it. Hold Shift to add a second column.
+
+The download icon saves the report to Excel: with the current period and filters, and only with the columns shown on the screen, goal columns included.
 
 <a id="anal"></a>
 ## Traffic analytics
 
-The analytics section is an alternative way to display click statistics. It allows you to hierarchically organize statistics and view them in depth. There are no graphics in this report, but all filters and columns are available.
+The "Analytics" section is another way to look at click statistics. It arranges them in a hierarchy and lets you drill down into it.
 
-![Click analytics](img/anal.png)
+Drag the tags in the row above the table into the order you need (on a phone this row is tucked away under the "Source" button) and click "Show". You'll get a hierarchical report built in that order. Click the plus sign in a row to open the next level. If a filter is set for one of the tags, that tag is skipped in the hierarchy.
 
-Move the tags with the mouse in the order you need and click on the "Show" button. A hierarchical report will be built for the specified tag sequence. Click on the plus sign in the statistics line to expand it further. If a filter is specified for any of the tags, it will be skipped in the hierarchy.
+![Analytics: the row of tags above the table, two flows opened down to countries and Excel icons at the end of the rows](img/stats-anal.png)
+
+The period, quick buttons, currency, funnel with the time zone, column settings, goals and events all work as they do in "Statistics". There's no graph here, though. Clicking a header sorts every level at once, and Shift adds another column.
+
+Excel works here too: the icon at the top downloads the report, and the icon at the end of a row downloads the next level of that particular row.
 
 <a id="goals"></a>
-## Setting goals
+## Goals and events
 
-When working with statistics, you can enable goal support. Goals will allow you to further break down leads into groups and analyze the necessary indicators within these groups.
+Goals let you split leads further into groups, up to five of them, each with its own columns. Set them up with the "Goal" button in "Leads" or the target icon in "Statistics" and "Analytics". And to count what visitors do without creating leads, use [events](event.md#setup): their "Event settings" icon is in the same "Statistics" and "Analytics".
 
 [Learn more about goals](goal.md)
 
 <a id="log"></a>
-## Clicks log
+## Click log
 
-Recent visits that the tracker records are saved in the tracker's "Clicks" log.
+Recent visits recorded by the tracker are kept one by one in the "Clicks" log: newest first, 50 per page. By default it shows the clicks of the last 15 days. The period is set by the tracker's administrator. For older ones, turn to the "Statistics" and "Analytics" reports.
 
-![Clicks log](img/click.png)
+![The click log: eight visits with date, ID, flow, way, site, country, filtering result and tags, two of them turned away as a bot and by geo](img/stats-click.png)
 
-The clicks are organized into a table that shows the following information:
+The table shows the date, click ID (use it to find the leads it produced), flow, way, site, filtering result, country, the five UTM tags, domain and SubID right away. The gear button lets you add the marks of a unique click and of a jump to the second step (landing page), the IP address, the price (if it was received with the visit or via the API) and the customer.
 
-- The date the click entered into the tracker.
-- Click ID by which you can find created leads.
-- Marks of a unique click and jump to the second step (landing page).
-- The flow through which this click came and the path where it was sent.
-- Site from storage, if it was used when sending the click.
-- Click filtering results: valid or blocked click.
-- Country and IP address of the click.
-- Click price, if it was received during the visit or via the API.
-- Data about the source of the click: domain, subid, UTM tags.
+Search by dates and filtering result. The funnel button opens the advanced search: flow, country, site, domain, SubID, UTM tags, customer, IP, click ID, device, OS and browser.
 
-You can select the visibility of columns in the table using the gear button. Regardless of which columns you select in your report, when you download the file to Excel, it will contain all the available data except the way.
+The `[i]` button opens the click details, including the ad click ID, the User-Agent and the browser and operating system worked out from it.
 
-By the `[i]` button, you can view additional information about the click:
+The "Excel" button downloads every click that matches the current search, with all the data except the way, no matter which columns you've chosen on the screen.
 
-- Advertising click ID and additional fields.
-- User-Agent and its derived browser and operating system.
-
-Search for clicks is carried out by filtering status and the date of click creation. To search for clicks by other criteria, click on the funnel button and an advanced search form will open in front of you. It contains: flow, geo, site, domain, tags, IP, click ID and devices.
+Visits checked by the filter of your campaigns are recorded separately, in the [visit log](visits.md#log).

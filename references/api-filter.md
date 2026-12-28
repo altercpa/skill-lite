@@ -1,6 +1,6 @@
 # Visit check API
 
-Filtering functions let you check visits to your sites as fast as possible. The visit check has a separate interface built for minimal response time and maximum performance. The other functions work with the visit log and statistics, blacklists and the mini-tracker. To create and set up filter campaigns, use the [Filter campaigns API](api-campaigns.md).
+Filtering functions let you check visits to your sites as fast as possible. The visit check has a separate interface built for minimal response time and maximum performance. The other functions work with the [visit log and statistics](../docs/en/visits.md), [blacklists](../docs/en/blacklist.md) and the [mini-tracker](../docs/en/tracker.md). To create and set up filter campaigns, use the [Filter campaigns API](api-campaigns.md).
 
 The token, request format, errors and workspaces are described in [API interface](api.md).
 
@@ -545,7 +545,7 @@ Inside `data`, each statistics row is an object with these fields:
 Deletes the visit log records that match the conditions you pass. The conditions are the same as in [Visit log](#log). Deleted records cannot be restored. The counters in the campaign list do not change.
 
 > [!WARNING]
-> **Important!** Without conditions, the function deletes the entire log: for a user, the visits of all their campaigns; for an administrator, the visits of all users. To clear the log of a single campaign, always pass its ID in `site`.
+> **Important!** Without conditions, the function deletes the entire log. For a user, that means the visits of all their campaigns, and for an administrator, the visits of all users. To clear the log of a single campaign, always pass its ID in `site`.
 
 <a id="clear-params"></a>
 ### Parameters

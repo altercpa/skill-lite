@@ -30,7 +30,7 @@
 
 Подходит для [настройки постбеков](postback.md#manual) в партнёрских сетях. Например, ссылка для подтверждения лида:
 
-```
+```url
 https://domain.com/postbacks/{key}?click={click}&status=approve&price=12.5
 ```
 

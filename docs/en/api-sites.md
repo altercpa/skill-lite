@@ -1,6 +1,6 @@
 # Sites API
 
-The site storage functions let you upload sites, edit and download them, and work with single files. To learn how to set up the storage and prepare a site, read [Site storage](sites.md).
+The site storage functions let you upload sites, edit and download them, and work with single files. To learn how to set up the storage, read [Site storage](sites.md). To learn how to get a site ready for work, read [Preparing a site](prepare.md).
 
 The token, request format, errors and workspaces are described in [API interface](api.md).
 
@@ -377,7 +377,7 @@ Works with individual files and folders of a site: lists a folder and downloads,
 |---|---|---|---|
 | `uid` | int | yes | Numeric site ID. Aliases: sid |
 | `act` | string | yes | Action on a file or folder. |
-| `file` | string | — | Path to a file or folder inside the site, for example `css/style.css`. Without it, `dir` and `get` work with the site root; the other actions require the path. |
+| `file` | string | — | Path to a file or folder inside the site, for example `css/style.css`. Without it, `dir` and `get` work with the site root. The other actions require the path. |
 | `code` | string | — | `put` only: the file text, sent by POST. |
 | `upload` | file | — | `put` only: a file to upload, used instead of `code`. Suitable for images and large files. |
 | `zip` | bool | — | `get` only: add the `.zip` extension to the archive name when you download a folder. |

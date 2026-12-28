@@ -663,7 +663,7 @@
      {
       "name": "goal",
       "in": "query",
-      "description": "Numbers of the goals whose leads to send, an array or a comma-separated list. Any leads by default.",
+      "description": "Numbers or codes of the goals whose leads to send, an array or a comma-separated list. Any leads by default.",
       "schema": {
        "type": "array",
        "items": {}
@@ -833,7 +833,7 @@
          "goal": {
           "type": "array",
           "items": {},
-          "description": "Numbers of the goals whose leads to send, an array or a comma-separated list. Any leads by default."
+          "description": "Numbers or codes of the goals whose leads to send, an array or a comma-separated list. Any leads by default."
          },
          "data": {
           "type": "integer",
@@ -920,7 +920,7 @@
          "goal": {
           "type": "array",
           "items": {},
-          "description": "Numbers of the goals whose leads to send, an array or a comma-separated list. Any leads by default."
+          "description": "Numbers or codes of the goals whose leads to send, an array or a comma-separated list. Any leads by default."
          },
          "data": {
           "type": "integer",
@@ -1149,7 +1149,7 @@
      {
       "name": "goal",
       "in": "query",
-      "description": "Numbers of the goals whose leads to send, an array or a comma-separated list.",
+      "description": "Numbers or codes of the goals whose leads to send, an array or a comma-separated list.",
       "schema": {
        "type": "array",
        "items": {}
@@ -1331,7 +1331,7 @@
          "goal": {
           "type": "array",
           "items": {},
-          "description": "Numbers of the goals whose leads to send, an array or a comma-separated list."
+          "description": "Numbers or codes of the goals whose leads to send, an array or a comma-separated list."
          },
          "data": {
           "type": "integer",
@@ -1428,7 +1428,7 @@
          "goal": {
           "type": "array",
           "items": {},
-          "description": "Numbers of the goals whose leads to send, an array or a comma-separated list."
+          "description": "Numbers or codes of the goals whose leads to send, an array or a comma-separated list."
          },
          "data": {
           "type": "integer",
@@ -2238,7 +2238,7 @@
    "get": {
     "operationId": "fbpixGoalsGet",
     "summary": "Goal list",
-    "description": "Returns the numbers and names of the enabled goals for the `goal` field. The number `0` means leads without a goal. To send only these leads, pass an array with a single zero: `goal[]=0`, or `[0]` in JSON.\n\nReference: references/api-fbpix.md#goals",
+    "description": "Returns the enabled goals for the `goal` field: numbers and names for a user, codes such as `=reg` and names for a team. The number `0` means leads without a goal. To send only these leads, pass an array with a single zero: `goal[]=0`, or `[0]` in JSON.\n\nReference: references/api-fbpix.md#goals",
     "parameters": [
      {
       "name": "scope",
@@ -2257,7 +2257,15 @@
      {
       "name": "user",
       "in": "query",
-      "description": "Administrator only: ID of the user whose goals you need.",
+      "description": "Team and administrator only: ID of the user or team member whose goals you need.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "gang",
+      "in": "query",
+      "description": "Administrator only: ID of the team, to get the goals by code, as for a team.",
       "schema": {
        "type": "integer"
       }
@@ -2278,7 +2286,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Goal names in the order of their numbers, starting from `0`. If the numbers of the enabled goals are not consecutive, you get an object keyed by goal number."
+           "description": "Goal names in the order of their numbers, starting from `0`. If the numbers of the enabled goals are not consecutive, you get an object keyed by goal number. For a team it is always an object keyed by goal code, with `0` for leads without a goal."
           }
          }
         },
@@ -2308,7 +2316,7 @@
    "post": {
     "operationId": "fbpixGoalsPost",
     "summary": "Goal list",
-    "description": "Returns the numbers and names of the enabled goals for the `goal` field. The number `0` means leads without a goal. To send only these leads, pass an array with a single zero: `goal[]=0`, or `[0]` in JSON.\n\nReference: references/api-fbpix.md#goals",
+    "description": "Returns the enabled goals for the `goal` field: numbers and names for a user, codes such as `=reg` and names for a team. The number `0` means leads without a goal. To send only these leads, pass an array with a single zero: `goal[]=0`, or `[0]` in JSON.\n\nReference: references/api-fbpix.md#goals",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -2317,7 +2325,11 @@
         "properties": {
          "user": {
           "type": "integer",
-          "description": "Administrator only: ID of the user whose goals you need."
+          "description": "Team and administrator only: ID of the user or team member whose goals you need."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team, to get the goals by code, as for a team."
          }
         }
        }
@@ -2328,7 +2340,11 @@
         "properties": {
          "user": {
           "type": "integer",
-          "description": "Administrator only: ID of the user whose goals you need."
+          "description": "Team and administrator only: ID of the user or team member whose goals you need."
+         },
+         "gang": {
+          "type": "integer",
+          "description": "Administrator only: ID of the team, to get the goals by code, as for a team."
          }
         }
        }
@@ -2366,7 +2382,7 @@
            "description": "Error code, only when `status` is `error`."
           },
           "data": {
-           "description": "Goal names in the order of their numbers, starting from `0`. If the numbers of the enabled goals are not consecutive, you get an object keyed by goal number."
+           "description": "Goal names in the order of their numbers, starting from `0`. If the numbers of the enabled goals are not consecutive, you get an object keyed by goal number. For a team it is always an object keyed by goal code, with `0` for leads without a goal."
           }
          }
         },

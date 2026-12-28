@@ -61,7 +61,7 @@ If your team has its own storage or PrivateFlare, you'll see the team's addresse
 You can mix the options: keep one domain on the storage and another on a front server. To move a domain, just change the IP in the A record, and in the AAAA and www records too if you have them. When the DNS updates, the tracker will show "Wrong!" once, and then the domain will be back in action and get a certificate on the new server.
 
 > [!NOTE]
-> Note for administrators: it's worth preparing a list of IP addresses for users to park their domains on. It's set in the tracker's general settings or in the settings of a personal or team site storage. Separate the addresses with a space or a comma; both IPv4 and IPv6 will do.
+> Note for administrators: it's worth preparing a list of IP addresses for users to park their domains on. It's set in the tracker's general settings or in the settings of a personal or team site storage. Separate the addresses with a space or a comma. Both IPv4 and IPv6 will do.
 
 <a id="glue"></a>
 ## Binding a domain to a flow
@@ -146,7 +146,15 @@ For Telegram notifications you need any bot of yours and a chat ID:
 2. Open your bot and press Start, otherwise it won't be able to message you. If you want the notifications in a group, add the bot to it.
 3. Enter the chat ID. Telegram Desktop can show it: turn on Show Peer IDs in Profile in the experimental settings, and an id line will appear in the profile. Click the number to copy it without separators. Put a minus sign before a group ID and `-100` before a supergroup ID. Separate multiple chats with commas.
 
-If the Telegram bot module is installed on the tracker and you're connected to it, the settings won't have the token and chat fields. Just tick the notifications you want, and the tracker's bot will send them.
+If the [Telegram bot](tgbot.md) module is installed on the tracker and you're connected to it, the settings won't have the token and chat fields. Just tick the notifications you want: whatever goes to Telegram is sent by the tracker's bot. The bot's ["Mail"](tgbot.md#mail) setting applies to them too. When the email notification is ticked:
+
+- "By e-mail" - you get the email, plus a bot message only if the Telegram notification is ticked as well.
+- "Both ways" - you get the email and one Telegram message.
+- "In Telegram" - the bot's message replaces the email.
+
+With only the Telegram notification ticked, you get the bot's message and no email.
+
+When the [team's bot](tgbot.md#team) is connected, its chats get the message about a team domain if Telegram is ticked, and the email, if ticked, goes to the team owner under their own "Mail" setting.
 
 <a id="team"></a>
 ## Team domains

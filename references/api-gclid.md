@@ -1,6 +1,6 @@
 # Google conversions API
 
-The Google conversions API manages offline conversion exports that Google Ads downloads from a link as a CSV file. An export stores the conditions for selecting leads and the file settings. The token, request format, errors and workspaces are described in [API interface](api.md).
+The Google conversions API manages [offline conversion exports](../docs/en/gclid.md) that Google Ads downloads from a link as a CSV file. An export stores the conditions for selecting leads and the file settings. The token, request format, errors and workspaces are described in [API interface](api.md).
 
 > [!NOTE]
 > **Add-on module.** These functions are available only on trackers with the "Google conversions" module installed. Without it, any `gclid` call returns the `func` error.

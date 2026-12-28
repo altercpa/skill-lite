@@ -1,6 +1,6 @@
 # Profile API
 
-Profile functions let you get your API token and manage your account data. The token, request format, errors and workspaces are described on the [API interface](api.md) page.
+Profile functions let you get your API token and manage your [account data](../docs/en/profile.md). The token, request format, errors and workspaces are described on the [API interface](api.md) page.
 
 <a id="functions"></a>
 ## Functions
@@ -145,12 +145,12 @@ curl 'https://domain.com/api/profile/info.json?id={token}'
 | `api` | API key. |
 | `name` | User name. |
 | `email` | User email. |
-| `access` | Account rights and flags; its fields are described below. |
-| `info` | General information about the account; its fields are described below. |
+| `access` | Account rights and flags. The fields are described below. |
+| `info` | General information about the account. Its fields are described below. |
 | `meta` | Saved contacts and profile settings. Contacts are listed under the codes from the `contacts` field. |
-| `gang` | Your team; its fields are described below. |
-| `contacts` | List of contacts you can fill in on this tracker; their fields are described below. |
-| `tz` | Time zones; their fields are described below. |
+| `gang` | Your team. Its fields are described below. |
+| `contacts` | List of contacts you can fill in on this tracker. Their fields are described below. |
+| `tz` | Time zones. Their fields are described below. |
 
 The `access` field is an object with these fields:
 
@@ -308,7 +308,7 @@ The response does not include the new password.
 Creates a new API key and returns the complete token.
 
 > [!WARNING]
-> **Important!** The old token stops working immediately. Replace it in your scripts and in any postbacks that contain it, download the [filter files](../docs/en/code.md) again and [set up the site storage](../docs/en/sites.md#change) on your server again. Postbacks that use the [postback key](api-tracker.md#postback) keep working.
+> **Important!** The old token stops working immediately. Replace it in your scripts and in any postbacks that contain it, download the [filter files](../docs/en/code.md#download) again and [set up the site storage](../docs/en/sites.md#change) on your server again. Postbacks that use the [postback key](api-tracker.md#postback) keep working.
 
 <a id="reset-request"></a>
 ### Request

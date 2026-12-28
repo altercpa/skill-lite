@@ -26,7 +26,7 @@
    "get": {
     "operationId": "flowsListGet",
     "summary": "Flow list",
-    "description": "Returns a list of flows with their settings and metrics, newest first. The list does not include the ways of the flows; use Get a flow to get them.\n\nReference: references/api-flows.md#list",
+    "description": "Returns a list of flows with their settings and metrics, newest first. The list does not include the ways of the flows. Use Get a flow to get them.\n\nReference: references/api-flows.md#list",
     "parameters": [
      {
       "name": "scope",
@@ -233,7 +233,7 @@
    "post": {
     "operationId": "flowsListPost",
     "summary": "Flow list",
-    "description": "Returns a list of flows with their settings and metrics, newest first. The list does not include the ways of the flows; use Get a flow to get them.\n\nReference: references/api-flows.md#list",
+    "description": "Returns a list of flows with their settings and metrics, newest first. The list does not include the ways of the flows. Use Get a flow to get them.\n\nReference: references/api-flows.md#list",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {

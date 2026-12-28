@@ -80,11 +80,11 @@
          },
          "REQUEST_URI": {
           "type": "string",
-          "description": "Address of the page the visitor opened. Needed to filter by words in the URL."
+          "description": "Address of the page the visitor opened. Needed to filter by words in the URL and for the path in the `{local}` macro."
          },
          "HTTPS": {
           "type": "string",
-          "description": "Address of the page the visitor opened. Needed to filter by words in the URL."
+          "description": "Address of the page the visitor opened. Needed to filter by words in the URL and for the path in the `{local}` macro."
          },
          "HTTP_ACCEPT_LANGUAGE": {
           "type": "string",
@@ -285,7 +285,7 @@
          },
          "HTTPS": {
           "type": "string",
-          "description": "Address of the page the visitor opened. Needed to filter by words in the URL."
+          "description": "Address of the page the visitor opened. Needed to filter by words in the URL and for the path in the `{local}` macro."
          },
          "HTTP_ACCEPT_LANGUAGE": {
           "type": "string",

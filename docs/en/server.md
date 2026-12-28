@@ -1,64 +1,64 @@
-# Advices for choosing a server
+# Choosing a server
 
-You can use any VPS on any virtualization system. System requirements depend on traffic volumes:
+Any VPS on any virtualization system will do. System requirements depend on the traffic volume:
 
-- **Up to 1000 clicks** per day (solo work) - any option will do, about $5 per month.
-- **1000-10000 clicks** per day (small team) - server with 2-4 GB RAM, about $10-20 per month.
-- **10000-50000 clicks** per day (hard work) - server with 4-8 GB RAM and 4 cores, from $20 per month.
-- **From 50000 clicks** per day (affiliate networks) - multiple servers recommended.
+- **Up to 1000 clicks** a day (working solo) - any option will do, about $5 a month.
+- **1000-10000 clicks** a day (a small team) - a server with 2-4 GB RAM, about $10-20 a month.
+- **10000-50000 clicks** a day (serious work) - a server with 4-8 GB RAM and 4 cores, from $20 a month.
+- **Over 50000 clicks** a day (affiliate networks) - several servers are recommended.
 
 **Supported OS:** Debian 13 with PHP 8.4.
 
 <a id="inferno"></a>
 ## Inferno
 
-This is the best provider in terms of price, quality and reasonableness. A very suitable hosting not only for protection, but also for normal work.
+This is the best provider for its mix of price, quality and common sense. A really good hosting not only for protection, but for ordinary work too.
 
-- Extremely loyal and adequate support.
-- Average prices and the ability to pay by any method, including crypto.
-- Good uptime, didn't see them fall.
-- A huge selection of locations and services, including built-in DDoS protection.
+- Extremely loyal and sensible support.
+- Average prices and payment by any method, crypto included.
+- Good uptime, we have never caught them down.
+- A huge choice of locations and services, including built-in DDoS protection.
 
-I don't remember anything from the minuses at all. Recommended, definitely!
+No downsides come to mind at all. Recommended, no doubt about it!
 
-[Go and buy it](https://cp.inferno.name/aff.php?aff=3858)
+[Go and buy](https://cp.inferno.name/aff.php?aff=3858)
 
-We have been working with Inferno for a long time in various projects. Impressions are only positive. But I recommend to warn the support that there may be complaints about you. Like this:
+We have worked with Inferno for a long time in various projects. The impressions are positive only. But I recommend warning the support that complaints about you may come in. For example, like this:
 
 > [!NOTE]
-> Hello! I am engaged in affiliate marketing (arbitrageur) and work with weight loss. Theoretically, they can complain about me from Germany. Tell me, what is the best way to make everyone feel good?
+> Hello! I do affiliate marketing (I am a media buyer) and run traffic to weight-loss offers. In theory, complaints about me may come from Germany. Could you tell me how best to set things up so that everyone is happy?
 
-Most likely, you will immediately outline a plan of action and advise how to organize everything.
+Most likely, they will lay out a plan of action right away and advise you how to arrange everything.
 
 <a id="hetzner"></a>
 ## Hetzner
 
-Perfect provider for working white and shiny and more or less bright verticals.
+The perfect provider for white and more or less light-ish verticals.
 
-**Pros**: lowest prices with great configurations, very high performance, fast channels, good geography, instant deployment, IPv6 support.
+**Pros**: the lowest prices for excellent configurations, very high performance, fast channels, good geography, instant deployment, IPv6 support.
 
-**Cons**: required verification of identity with sending documents, totally zero bulletproofness.
+**Cons**: an identity check is obligatory - you pass it by sending documents or by sending money, from 25 euro. Practically zero abuse resistance.
 
-[Go and buy it](https://hetzner.cloud/?ref=H2e2ZCmU6L67)
+[Go and buy](https://www.hetzner.com/cloud/)
 
 <a id="bullerproof"></a>
 ## BulletProof
 
-A bulletproof provider for maximum protection in pleasant locations.
+An abuse-resistant provider for maximum protection in pleasant locations.
 
-**Pros**: suitable for all verticals without exception.
+**Pros**: suits any vertical, no exceptions.
 
-**Cons**: too fucking expensive, minimum $100 per server.
+**Cons**: just fucking expensive as hell, from $100 for the smallest server.
 
-[Go and buy it](https://bpw.sc/billing/aff.php?aff=131)
+[Go and buy](https://bpw.sc/billing/aff.php?aff=131)
 
 <a id="timeweb"></a>
 ## Timeweb
 
-A good average player with uptime in the "how lucky" format and not the most adequate support.
+A decent middle-of-the-road option with uptime of the "depends on your luck" kind and not the most sensible support.
 
-**Pros**: registers for any fictitious person, low price tags.
+**Pros**: signs you up under any made-up name, low prices.
 
-**Cons**: on abuse complaints, they first kill the server and only then go to deal with it.
+**Cons**: on abuse complaints they kill the server first and only then go and look into it.
 
-[Go and buy it](https://timeweb.com/ru/services/vds/?i=65773)
+[Go and buy](https://timeweb.com/ru/services/vds/?i=65773)

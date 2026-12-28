@@ -702,7 +702,7 @@
             "value": ""
            }
           ],
-          "desc": "To integrate with Facebook directly, provide your API token. Register on developers.facebook.com, create an application like Other - Business. After creation, go to the Marketing API, in the Tools section, check all the boxes and click Get Token. The recommended review period is yesterday and today. The recommended check frequency is three times a day. You can specify a list of account IDs for which you want to display statistics. Accounts are separated by commas. If no accounts are specified, the statistics are downloaded for all accounts."
+          "desc": "To integrate with Facebook directly, provide your API token. Register on developers.facebook.com, create an application like Other - Business. After creation, go to the Marketing API, in the Tools section, check all the boxes and click Get Token. The recommended review period is yesterday and today. The recommended check frequency is three times a day. Spend is downloaded for all the ad accounts available to the token."
          },
          "dataset": {
           "auths": [
@@ -878,7 +878,7 @@
             "value": ""
            }
           ],
-          "desc": "To integrate with Facebook directly, provide your API token. Register on developers.facebook.com, create an application like Other - Business. After creation, go to the Marketing API, in the Tools section, check all the boxes and click Get Token. The recommended review period is yesterday and today. The recommended check frequency is three times a day. You can specify a list of account IDs for which you want to display statistics. Accounts are separated by commas. If no accounts are specified, the statistics are downloaded for all accounts."
+          "desc": "To integrate with Facebook directly, provide your API token. Register on developers.facebook.com, create an application like Other - Business. After creation, go to the Marketing API, in the Tools section, check all the boxes and click Get Token. The recommended review period is yesterday and today. The recommended check frequency is three times a day. Spend is downloaded for all the ad accounts available to the token."
          },
          "dataset": {
           "auths": [
@@ -1524,7 +1524,7 @@
             "value": ""
            }
           ],
-          "desc": "To integrate with Facebook directly, provide your API token. Register on developers.facebook.com, create an application like Other - Business. After creation, go to the Marketing API, in the Tools section, check all the boxes and click Get Token. The recommended review period is yesterday and today. The recommended check frequency is three times a day. You can specify a list of account IDs for which you want to display statistics. Accounts are separated by commas. If no accounts are specified, the statistics are downloaded for all accounts."
+          "desc": "To integrate with Facebook directly, provide your API token. Register on developers.facebook.com, create an application like Other - Business. After creation, go to the Marketing API, in the Tools section, check all the boxes and click Get Token. The recommended review period is yesterday and today. The recommended check frequency is three times a day. Spend is downloaded for all the ad accounts available to the token."
          },
          "dataset": {
           "auths": [
@@ -1988,7 +1988,7 @@
             "value": ""
            }
           ],
-          "desc": "To integrate with Facebook directly, provide your API token. Register on developers.facebook.com, create an application like Other - Business. After creation, go to the Marketing API, in the Tools section, check all the boxes and click Get Token. The recommended review period is yesterday and today. The recommended check frequency is three times a day. You can specify a list of account IDs for which you want to display statistics. Accounts are separated by commas. If no accounts are specified, the statistics are downloaded for all accounts."
+          "desc": "To integrate with Facebook directly, provide your API token. Register on developers.facebook.com, create an application like Other - Business. After creation, go to the Marketing API, in the Tools section, check all the boxes and click Get Token. The recommended review period is yesterday and today. The recommended check frequency is three times a day. Spend is downloaded for all the ad accounts available to the token."
          },
          "dataset": {
           "auths": [

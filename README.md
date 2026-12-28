@@ -1,6 +1,6 @@
 # AlterCPA Lite API — a skill for Claude
 
-**Give your AI assistant the complete AlterCPA Lite API — every endpoint, parameter and error code, with OpenAPI specs — and the user guide that explains how the tracker works.**
+**Give your AI assistant the AlterCPA Lite API reference — endpoints, parameters and error codes, with OpenAPI specs — and the user guide that explains how the tracker works.**
 
 [![License: MIT](https://img.shields.io/github/license/altercpa/skill-lite)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/altercpa/skill-lite)](https://github.com/altercpa/skill-lite/releases/latest)
@@ -28,8 +28,9 @@ the user guide instead of guessing that too.
 | **Tracker data** | click registration (Click API), leads, statistics, postback templates, traffic-source books, API request and postback logs |
 | **Ad-spend connectors** | cost import from Facebook, TikTok, BIGO Ads, VK, MGid, LuckyAds, Dolphin and Dolphin Cloud, FBtool, MixAdvert, AdPartner |
 | **Add-on modules** | Facebook, TikTok and BIGO conversion pixels, Google Ads offline conversions, Postback 2.0 (HTTP and Telegram) — where the tracker has the module |
-| **Profile and team** | the API token by login and password, profile and API key reset, password recovery; creating and joining a team, its members and join key |
-| **How the tracker works** | the English user guide — flows and split tests, traffic processing methods, domains, postbacks and pixels, goals and events, statistics, teams, site storage, filtering and blacklists |
+| **Profile, team and settings** | the API token by login and password, profile and API key reset, password recovery; creating and joining a team, its members and join key; account status and tracker settings |
+| **How the tracker works** | the English user guide — flows and split tests, traffic processing methods and macros, domains, site storage and preparing sites, front servers and PrivateFlare, postbacks and pixels, goals and events, statistics and ad spend, teams, filtering and blacklists, profile and settings |
+| **Add-on modules in the guide only** | Facebook comment moderation, the Telegram bot, Offio offers, the AI assistant and the second interface (inclusive design): how to use them, no API |
 
 ## Install
 
@@ -80,10 +81,10 @@ notified, then download the new zip — or run `git pull` if you cloned.
 
 | Path | What |
 |---|---|
-| [`SKILL.md`](SKILL.md) | the skill's entry point: the rules of the API, an index of every function, the guide to the user manual |
+| [`SKILL.md`](SKILL.md) | the skill's entry point: the rules of the API, an index of the documented functions, the guide to the user manual |
 | [`references/`](references) | the reference: the common rules in `api.md`, one `api-*.md` file per API section (among them `api-profile`, `api-team`, `api-fbpix`, `api-ttpix`, `api-bgpix`, `api-gclid`, `api-p2b`) |
 | [`spec/`](spec) | OpenAPI 3.1 specifications generated from the reference, one `openapi-*.json` per API section |
-| [`docs/en/`](docs/en) · [`docs/ru/`](docs/ru) | the documentation in Markdown, pictures in `img/`: the user guide and the API pages. The skill reads the English user guide (the zip carries those pages, without pictures) and takes the API from `references/` |
+| [`docs/en/`](docs/en) · [`docs/ru/`](docs/ru) | the documentation in Markdown, pictures in `img/`: the user guide and the API pages. The skill reads the English user guide (the zip carries those pages, without pictures) and takes the API from `references/`. GitHub's "Source code" archives leave the pictures out too; a clone has them |
 
 ## License
 
