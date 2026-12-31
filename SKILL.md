@@ -283,7 +283,7 @@ Easy to mix up:
 | Function | Method | Heading | What it does |
 |---|---|---|---|
 | `gangs/info` | GET/POST | Get the team | Returns the card of your team. |
-| `gangs/make` | GET/POST | Create a team | Creates a new team and makes you its main team lead. |
+| `gangs/make` | GET/POST | Create a team | Creates a new team and makes you its team lead. |
 | `gangs/join` | GET/POST | Join a team | Adds you to a team by its ID and join key. |
 | `gangs/leave` | GET/POST | Leave the team | Removes you from the team. |
 | `gangs/edit` | GET/POST | Change the settings | Changes the team settings. |

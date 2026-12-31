@@ -22,7 +22,7 @@ The token, request format, errors and workspaces are described on the [API inter
 ## Good to know
 
 - The functions always work with the team you are in. You need to specify a team ID only when you [join](#join) one.
-- All team leads have equal rights to manage the team, including the right to take the role away from other team leads. The main team lead is the exception: they cannot lose the role or be removed from the team.
+- All team leads have equal rights to manage the team, including the right to take the role away from other team leads and to remove them from the team.
 - From the moment a member joins the team, their clicks and leads are available to the team leads. All the traffic they sent while in the team remains available even after they leave.
 - The tracker administrator can hide a team. You cannot manage or leave such a team: the functions return the `hidden` error.
 - The team's leads, clicks and statistics are described on the [Traffic statistics API](api-stats.md) page, its postback on the [Postbacks API](api-tracker.md#postback) page, and its ad spend on the [Ad spend import API](api-adv.md#spend) page.
@@ -36,7 +36,7 @@ The functions that get, create or join a team, change its settings or remove a m
 | --- | --- |
 | `id` | Team ID. |
 | `name` | Team name. |
-| `boss` | ID of the main team lead, `0` if none is appointed. |
+| `boss` | A technical ID of one of the team leads, kept for convenience and compatibility, `0` if there is none. It has no meaning for rights or work. |
 | `admin` | `true` if you are a team lead, `false` if not. |
 | `hide` | `true` if the administrator has hidden the team, `false` if not. |
 | `home` | Show members the team main page. |
@@ -58,7 +58,7 @@ Each member in the `members` field is an object with these fields:
 | `name` | User name. |
 | `mail` | User email. |
 | `admin` | Whether the member is a team lead. Team leads only. |
-| `boss` | Whether the member is the main team lead. Team leads only. |
+| `boss` | A technical flag kept for convenience and compatibility: `true` for the member whose ID is in the team's `boss` field. It has no meaning for rights or work. Team leads only. |
 | `ban` | Whether the member's account is blocked. Team leads only. |
 | `inactive` | `true` if the member's account is not activated, `false` if it is. Team leads only. |
 
@@ -142,7 +142,7 @@ If you are not in a team, the `data` field contains:
 
 **URL**: `https://domain.com/api/gangs/make.json?id={token}`
 
-Creates a new team and makes you its main team lead. Members of a new team can see the main page, the member list and the blacklists right away, but not the statistics. You can change this in the [settings](#edit).
+Creates a new team and makes you its team lead. Members of a new team can see the main page, the member list and the blacklists right away, but not the statistics. You can change this in the [settings](#edit).
 
 <a id="make-params"></a>
 ### Parameters
@@ -255,7 +255,7 @@ curl 'https://domain.com/api/gangs/join.json?id={token}' \
 
 **URL**: `https://domain.com/api/gangs/leave.json?id={token}`
 
-Removes you from the team. Only regular members can leave on their own, and only if the team's `home` setting is on. A team lead must first be [removed from the role](#edit) by another team lead, and the main team lead can only [delete the team](#del).
+Removes you from the team. Only regular members can leave on their own, and only if the team's `home` setting is on. A team lead must first be [removed from the role](#edit) by another team lead. If you are the only team lead, first [appoint](#edit) another one or [delete the team](#del).
 
 <a id="leave-request"></a>
 ### Request
@@ -281,7 +281,7 @@ curl 'https://domain.com/api/gangs/leave.json?id={token}'
 | `no-gang` | You are not in a team. |  |
 | `hidden` | The tracker administrator has hidden the team. | Contact the tracker administrator. |
 | `access` | The `home` setting is turned off in the team. | Ask a team lead to remove you from the team. |
-| `admin` | You are a team lead. | Ask another team lead to take the role away from you. |
+| `admin` | You are a team lead. | Ask another team lead to take the role away from you. If you are the only one, appoint another first. |
 
 <a id="edit"></a>
 ## gangs/edit - Change the settings
@@ -306,7 +306,7 @@ Changes the team settings. Available to team leads only. Parameters you do not p
 | `users` | bool | — | Show members the member list. |
 | `stats` | bool | — | Let all members see the team statistics in their account. |
 | `filter` | bool | — | Let all members use the [team blacklists](team.md#blacklist). |
-| `admin` | list | — | List of team lead IDs, passed as an array or a comma-separated string, for example `12,15`. You and the main team lead always stay team leads. |
+| `admin` | list | — | List of team lead IDs, passed as an array or a comma-separated string, for example `12,15`. You always stay a team lead, so an empty value leaves you as the only one. |
 
 <a id="edit-request"></a>
 ### Request
@@ -374,7 +374,6 @@ Returns the updated team card in the same form as [Get the team](#info).
 | `hidden` | The tracker administrator has hidden the team. | Contact the tracker administrator. |
 | `no-member` | No member is specified, or the user is not in your team. |  |
 | `self` | You cannot remove yourself from the team. |  |
-| `boss` | You cannot remove the main team lead from the team. |  |
 
 <a id="reset"></a>
 ## gangs/reset - New join key

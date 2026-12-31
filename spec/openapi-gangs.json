@@ -4089,7 +4089,7 @@
    "get": {
     "operationId": "gangsMakeGet",
     "summary": "Create a team",
-    "description": "Creates a new team and makes you its main team lead. Members of a new team can see the main page, the member list and the blacklists right away, but not the statistics. You can change this in the settings.\n\nReference: references/api-team.md#make",
+    "description": "Creates a new team and makes you its team lead. Members of a new team can see the main page, the member list and the blacklists right away, but not the statistics. You can change this in the settings.\n\nReference: references/api-team.md#make",
     "parameters": [
      {
       "name": "name",
@@ -4166,7 +4166,7 @@
    "post": {
     "operationId": "gangsMakePost",
     "summary": "Create a team",
-    "description": "Creates a new team and makes you its main team lead. Members of a new team can see the main page, the member list and the blacklists right away, but not the statistics. You can change this in the settings.\n\nReference: references/api-team.md#make",
+    "description": "Creates a new team and makes you its team lead. Members of a new team can see the main page, the member list and the blacklists right away, but not the statistics. You can change this in the settings.\n\nReference: references/api-team.md#make",
     "requestBody": {
      "content": {
       "application/x-www-form-urlencoded": {
@@ -4460,7 +4460,7 @@
    "get": {
     "operationId": "gangsLeaveGet",
     "summary": "Leave the team",
-    "description": "Removes you from the team. Only regular members can leave on their own, and only if the team's `home` setting is on. A team lead must first be removed from the role by another team lead, and the main team lead can only delete the team.\n\nReference: references/api-team.md#leave",
+    "description": "Removes you from the team. Only regular members can leave on their own, and only if the team's `home` setting is on. A team lead must first be removed from the role by another team lead. If you are the only team lead, first appoint another one or delete the team.\n\nReference: references/api-team.md#leave",
     "responses": {
      "200": {
       "description": "Success.",
@@ -4498,7 +4498,7 @@
    "post": {
     "operationId": "gangsLeavePost",
     "summary": "Leave the team",
-    "description": "Removes you from the team. Only regular members can leave on their own, and only if the team's `home` setting is on. A team lead must first be removed from the role by another team lead, and the main team lead can only delete the team.\n\nReference: references/api-team.md#leave",
+    "description": "Removes you from the team. Only regular members can leave on their own, and only if the team's `home` setting is on. A team lead must first be removed from the role by another team lead. If you are the only team lead, first appoint another one or delete the team.\n\nReference: references/api-team.md#leave",
     "responses": {
      "200": {
       "description": "Success.",
@@ -4607,7 +4607,7 @@
      {
       "name": "admin",
       "in": "query",
-      "description": "List of team lead IDs, passed as an array or a comma-separated string, for example `12,15`. You and the main team lead always stay team leads.",
+      "description": "List of team lead IDs, passed as an array or a comma-separated string, for example `12,15`. You always stay a team lead, so an empty value leaves you as the only one.",
       "schema": {
        "type": "array",
        "items": {}
@@ -4731,7 +4731,7 @@
          "admin": {
           "type": "array",
           "items": {},
-          "description": "List of team lead IDs, passed as an array or a comma-separated string, for example `12,15`. You and the main team lead always stay team leads."
+          "description": "List of team lead IDs, passed as an array or a comma-separated string, for example `12,15`. You always stay a team lead, so an empty value leaves you as the only one."
          }
         }
        },
@@ -4789,7 +4789,7 @@
          "admin": {
           "type": "array",
           "items": {},
-          "description": "List of team lead IDs, passed as an array or a comma-separated string, for example `12,15`. You and the main team lead always stay team leads."
+          "description": "List of team lead IDs, passed as an array or a comma-separated string, for example `12,15`. You always stay a team lead, so an empty value leaves you as the only one."
          }
         }
        }
@@ -4926,7 +4926,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `no-gang`, `access`, `hidden`, `no-member`, `self`, `boss`.",
+      "description": "An error. Error codes: `no-gang`, `access`, `hidden`, `no-member`, `self`.",
       "content": {
        "application/json": {
         "schema": {
@@ -5024,7 +5024,7 @@
       }
      },
      "default": {
-      "description": "An error. Error codes: `no-gang`, `access`, `hidden`, `no-member`, `self`, `boss`.",
+      "description": "An error. Error codes: `no-gang`, `access`, `hidden`, `no-member`, `self`.",
       "content": {
        "application/json": {
         "schema": {

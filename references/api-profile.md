@@ -177,7 +177,7 @@ The `gang` field is an object with these fields:
 | `id` | Team ID, `0` - you are not in a team. |
 | `name` | Team name, or `false` if you are not in a team. |
 | `admin` | `true` if you are a team lead, `false` if not. |
-| `boss` | `true` if you are the main team lead, `false` if not. |
+| `boss` | A technical flag kept for convenience and compatibility: `true` if the ID in the team's [`boss` field](api-team.md#record) is yours, `false` if not. It has no meaning for rights or work. |
 | `make` | Whether users may [create teams](api-team.md#make) on this tracker. |
 
 In the `contacts` field, each contact is an object with these fields:

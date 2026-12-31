@@ -154,7 +154,7 @@ If the [Telegram bot](tgbot.md) module is installed on the tracker and you're co
 
 With only the Telegram notification ticked, you get the bot's message and no email.
 
-When the [team's bot](tgbot.md#team) is connected, its chats get the message about a team domain if Telegram is ticked, and the email, if ticked, goes to the team owner under their own "Mail" setting.
+When the [team's bot](tgbot.md#team) is connected, its chats get the message about a team domain if Telegram is ticked, and the email, if ticked, goes to one of the team leads, under their own "Mail" setting.
 
 <a id="team"></a>
 ## Team domains

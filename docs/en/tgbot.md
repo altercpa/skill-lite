@@ -155,7 +155,7 @@ A [team lead](team.md) has one more "Telegram bot" page, in the "Team" block. Th
 
 ![The bot of a team: two connected groups and the setting tiles](img/tgbot-team.png)
 
-One more thing: a team has no breakdown by goal, and the time of digests, alerts and quiet hours follows the time zone of the team owner.
+One more thing: a team has no breakdown by goal, and the time of digests, alerts and quiet hours follows the time zone of one of the team leads.
 
 Remember that one chat can only be tied to one account. If your private chat with the bot is already connected to your own account, create a group for the team.
 
